@@ -13,7 +13,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-PARSER_VERSION = "0.1"
+PARSER_VERSION = "0.2"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -33,6 +33,7 @@ def norm(s: str) -> str:
 
 
 _DIPNOT_TOKEN = re.compile(r"^\d{1,2}([.,]\d{1,2}){0,3}$")
+_BRACKET_DIPNOT = re.compile(r"^\[(\d{1,2}([.,]\d{1,2}){0,3})\]$")
 
 
 def parse_amount(tok: str) -> float | int | None:
@@ -40,7 +41,7 @@ def parse_amount(tok: str) -> float | int | None:
     t = tok.strip()
     neg = t.startswith("(") and t.endswith(")")
     t = t.strip("()").strip()
-    if t in {"-", "–", "—", "--"}:
+    if t in {"-", "–", "—", "−", "--"}:
         return 0
     if re.fullmatch(r"\d{1,3}(\.\d{3})+(,\d+)?", t) or re.fullmatch(r"\d+(,\d+)?", t):
         v = float(t.replace(".", "").replace(",", "."))
@@ -57,10 +58,15 @@ def interpret_values(vals: list[str]) -> tuple[str | None, list[float | int], st
         return None, [], None
     dipnot: str | None = None
     rest = list(vals)
+    # bracketed dipnot refs ("[16]", "[5,20]") are unambiguous — never amounts
+    m_br = _BRACKET_DIPNOT.match(rest[0]) if rest else None
+    if m_br:
+        dipnot = m_br.group(1)
+        rest.pop(0)
     # multi-ref dipnot lists print as "3, 16" — the comma-suffixed token is
     # unambiguously a ref (amounts never end with a comma)
     refs: list[str] = []
-    while rest and re.fullmatch(r"\d{1,2},", rest[0]):
+    while dipnot is None and rest and re.fullmatch(r"\d{1,2},", rest[0]):
         refs.append(rest.pop(0).rstrip(","))
     if refs:
         if rest and _DIPNOT_TOKEN.match(rest[0]) and "." not in rest[0] and \
@@ -154,11 +160,17 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
                 ("finans sektoru faaliyetleri hasilati",
                  "finans sektoru faaliyetlerinden hasilat")),
     CaptionSpec("esas_faaliyetlerden_diger_gelirler", "gelir", None,
-                ("esas faaliyetlerden diger gelirler",)),
+                ("esas faaliyetlerden diger gelirler",
+                 # PETKM 2026/3 prints the long-form caption (verified p6)
+                 "esas faaliyetlerden diger faaliyet gelirleri")),
     CaptionSpec("yatirim_faaliyetlerinden_gelirler", "gelir", None,
-                ("yatirim faaliyetlerinden gelirler",)),
+                ("yatirim faaliyetlerinden gelirler",
+                 # KRDMD 2026/3 variant (verified p5)
+                 "yatirim faaliyetlerinden elde edilen gelirler")),
     CaptionSpec("finansman_gelirleri", "gelir", None,
-                ("finansman gelirleri", "finansman gelirleri (+)")),
+                ("finansman gelirleri", "finansman gelirleri (+)",
+                 # PETKM 2026/3 prints "Finansal Gelirler" (verified p6)
+                 "finansal gelirler")),
     CaptionSpec("ozkaynak_yontemi_kz_paylari", "gelir", None,
                 ("ozkaynak yontemiyle degerlenen yatirimlarin",), prefix_ok=True),
 )

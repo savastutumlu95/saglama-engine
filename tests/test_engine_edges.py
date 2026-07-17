@@ -283,6 +283,10 @@ def _g_output(confidence: str = "full", **overrides) -> dict:
             "hasilat": {"value": 9000, "page": 8},
             "finansman_gelirleri": {"value": 1000, "page": 8},
             "ozkaynak_yontemi_kz_paylari": {"value": -50, "page": 8},
+            # liability-side scan evidence (parser >= 0.2): without these the
+            # adapter refuses to treat absent 6I captions as zeros
+            "toplam_kv_yukumlulukler": {"value": 4000, "page": 6},
+            "toplam_uv_yukumlulukler": {"value": 2000, "page": 7},
         },
         "not_found": ["turev_araclar_varlik_donen"],
         "warnings": [],
@@ -331,13 +335,41 @@ def test_ir_parser_missing_unit_noted_not_fabricated(rulesets):
     assert "birim raporda tespit edilemedi" in stmt.note
 
 
-def test_ir_parser_all_borc_captions_absent_flagged_for_hand_check():
+def test_ir_parser_all_borc_absent_WITH_evidence_is_a_factual_zero():
+    # a true zero with evidence is publishable — the KV/UV
+    # subtotals prove the liabilities pages were scanned, so absent 6I
+    # captions are factual zeros carrying the evidence note (not the alarm)
     g = _g_output()
     del g["line_items"]["kv_borclanmalar"]
     del g["line_items"]["diger_borclar_kv"]
     del g["line_items"]["diger_borclar_uv"]
     stmt = parse_statement(g, origin="GTEST.json")
     assert stmt.caption("kisa_vadeli_borclanmalar") == Decimal(0)
-    assert "hand-verify gate" in stmt.note      # zero-borrowings plausibility flag
-    # captions present -> no flag
-    assert "hand-verify gate" not in parse_statement(_g_output(), origin="x").note
+    assert "kanıtlı gerçek sıfır" in stmt.note
+    assert "DİKKAT" not in stmt.note
+    # captions present -> no zero-evidence note at all
+    assert "gerçek sıfır" not in parse_statement(_g_output(), origin="x").note
+
+
+def test_ir_parser_borc_absent_WITHOUT_evidence_refused_never_zero_filled():
+    # absence is not zero — a "full" parse lacking the KV/UV
+    # scan evidence (pre-0.2 parser output) must be refused, not zero-filled
+    g = _g_output()
+    del g["line_items"]["kv_borclanmalar"]
+    del g["line_items"]["diger_borclar_kv"]
+    del g["line_items"]["diger_borclar_uv"]
+    del g["line_items"]["toplam_kv_yukumlulukler"]
+    del g["line_items"]["toplam_uv_yukumlulukler"]
+    with pytest.raises(StatementError, match="absence is not zero"):
+        parse_statement(g, origin="GTEST.json")
+
+
+def test_ir_parser_caption_without_amounts_warning_refuses_the_olcum():
+    # a caption the parser saw but could not read amounts for
+    # (decomposed header, glyph damage) poisons the whole statement — the
+    # engine refuses instead of publishing a bound built on a silent zero
+    g = _g_output(warnings=[
+        "kv_borclanmalar: caption present WITHOUT amounts on page 6 "
+        "(decomposed into sub-lines?) — value not taken, never summed"])
+    with pytest.raises(StatementError, match="WITHOUT amounts"):
+        parse_statement(g, origin="GTEST.json")

@@ -286,6 +286,12 @@ def looks_like_ir_parser_output(data: dict[str, Any]) -> bool:
     return "line_items" in data and "captions" not in data
 
 
+# liability-side scan evidence the IR parser (>= v0.2) records: the KV/UV
+# section subtotals. Their presence proves the liabilities pages were read —
+# the precondition for treating ABSENT 6I captions as factual zeros.
+_LIAB_EVIDENCE_CODES = ("toplam_kv_yukumlulukler", "toplam_uv_yukumlulukler")
+
+
 def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict[str, Any]:
     """IR-parser output -> the engine statement shape.
 
@@ -295,6 +301,16 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
     statement genuinely lacks the line, so an explicit 0 is factual, not a
     fabricated unknown. Partial/failed parses are refused with the parser's own
     reason; they are reported as failures, never zero-filled.
+
+    Honesty guards:
+    * any caption the parser saw WITHOUT amounts => REFUSE the statement — a
+      decomposed header whose sub-rows could not be read is evidence-absence,
+      and absence is never published as zero;
+    * zero-filling the 6I borç captions additionally requires the liability-
+      side scan evidence (KV/UV subtotals in ``line_items``); without it the
+      statement is refused, whatever the confidence label says;
+    * a true all-zero 6I WITH evidence is publishable and carries a factual
+      note — not the DİKKAT alarm (that alarm marked the old zero-fill defect).
     """
     ticker = str(data.get("ticker", "?")).upper()
     ctx = f"ir-parser statement {origin} ({ticker})"
@@ -304,6 +320,13 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
             f"{ctx}: parse_confidence={conf!r} "
             f"({data.get('confidence_basis', 'no basis')}) — only 'full' parses "
             "enter the engine; partial extractions are failures, not zeros"
+        )
+    no_amount_warns = [str(w) for w in (data.get("warnings") or [])
+                       if "WITHOUT amounts" in str(w)]
+    if no_amount_warns:
+        raise StatementError(
+            f"{ctx}: caption(s) present WITHOUT amounts — ölçüm REFUSED, "
+            "absence is not zero: " + " | ".join(no_amount_warns)
         )
     period_end = data.get("statement_date")
     if not period_end:
@@ -316,6 +339,16 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
             raise StatementError(f"{ctx}: null value in line_items for {eng_key}")
         # absent under a FULL parse = the statement lacks the line -> explicit 0
         captions[eng_key] = sum(vals) if vals else 0
+
+    liab_evidence = all(c in items for c in _LIAB_EVIDENCE_CODES)
+    borc_absent = [k for k in BORC_SUSPECTS
+                   if not any(c in items for c in _IR_PARSER_MAP[k])]
+    if borc_absent and not liab_evidence:
+        raise StatementError(
+            f"{ctx}: 6I captions absent ({borc_absent}) WITHOUT liability-side "
+            "scan evidence (KV/UV subtotals not in line_items — pre-v0.2 parse?) "
+            "— absence is not zero; ölçüm REFUSED"
+        )
 
     src = data.get("source") or {}
     source = {
@@ -332,10 +365,12 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
     if data.get("warnings"):
         note_bits.append("parser uyarıları: " + "; ".join(map(str, data["warnings"])))
     if all(captions[k] == 0 for k in BORC_SUSPECTS):
+        # reachable only WITH liability evidence (the guard above) — a factual
+        # zero, stated as such; the page still deserves the hand-verify gate
         note_bits.append(
-            "DİKKAT: 6I borç kalemlerinin hiçbiri raporda bulunamadı — sıfır "
-            "faizli-borçlanma nadirdir; yayın öncesi el doğrulaması şart "
-            "(hand-verify gate)"
+            "6I borç kalemleri raporda yok; KV/UV ara toplamları okundu "
+            "(yükümlülük sayfası tarandı) — kanıtlı gerçek sıfır olarak "
+            "yayımlanıyor, el doğrulaması yine de önerilir"
         )
     return {
         "ticker": ticker,
