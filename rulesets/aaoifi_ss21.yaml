@@ -15,7 +15,7 @@ effective:
 
 sources:
   dossier:
-    title: "ISLAMIC_PIVOT_DOSSIER §1.5 — Equity screening criteria, precisely (repo içi, doğrulanmış)"
+    title: "ISLAMIC_PIVOT_DOSSIER §1.5 — pay senedi tarama ölçütleri, birebir (repo içi, doğrulanmış)"
     file: "docs/ISLAMIC_PIVOT_DOSSIER.md"
     lines: "118-141"
     note: "Alıntı zinciri: AAOIFI SS-21 s.562-567 excerpt'leri → halal.ninja/what-is-aaoifi; FCNA restatement (fiqhcouncil.org, 2024-01-18); AAOIFI SG deck (oicexchanges.org PDF); resmi sayfa aaoifi.com/ss-21-financial-paper-shares-and-bonds/?lang=en"
@@ -72,8 +72,8 @@ screens:
 
 activity_exclusions:
   note: >
-    SS-21 faaliyet yasakları (riba kurumları, haram mal/hizmet üreticileri) genel
-    fıkıh hükümlerine dayanır; ayrıntılı sektör listesi endeks sağlayıcılarına
+    SS-21 faaliyet yasakları (riba kurumları, haram mal/hizmet üreticileri) fıkhın
+    genel yasak esaslarına dayanır; ayrıntılı sektör listesi endeks sağlayıcılarına
     bırakılmıştır (ikincil kaynaklar karşılaştırma tablosu: DJIM/S&P/FTSE/MSCI listeleri
     farklıdır). v0: TR ürününde AAOIFI kartı YALNIZ üç finansal ekranı ve arındırmayı
     hesaplar; faaliyet eleği TKBB/KAFİF katmanından gelir ve kart üzerinde

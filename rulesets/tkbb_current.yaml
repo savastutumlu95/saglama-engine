@@ -239,6 +239,9 @@ activity_exclusions:
 # 3. BANT (eşik aşım toleransı) + statü mekaniği
 # ---------------------------------------------------------------------------
 grace_band:
+  # Makine-okunur ayna (motor için): aşım toleransı = eşiğin %10'u (33→36,3; 5→5,5).
+  # Hüküm kaynağı aşağıdaki alıntılardır; bu sayı onların birebir sayısallaştırmasıdır.
+  exceedance_tolerance: 0.10
   rule: >
     Eşik aşıldığında, aşım eşiğin %10'unu (yani 33→36,3; 5→5,5) geçmiyorsa bir
     sonraki dönemsel değerlemeye kadar beklenir; SONRAKİ değerlemede üç kriterden
@@ -383,3 +386,4 @@ versions:
 
 changelog:
   - "2026-07-17 v1: İlk sürüm — birincil metinlerden (Standart 18.07.2024, Rehber, Kural Seti Ağustos 2025, KAFİF formu, duyuru-23384) alıntılarla oluşturuldu."
+  - "2026-07-17 v1 (Wave-2F, kural değişikliği DEĞİL): grace_band bloğuna makine-okunur exceedance_tolerance: 0.10 alanı eklendi — Standart 3.5 + Kural Seti 6.8.f alıntılarının sayısal aynası; motor eşik bandını buradan okur, kod içinde gömülü sayı yoktur."
