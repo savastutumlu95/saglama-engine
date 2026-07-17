@@ -1,0 +1,65 @@
+# FIXTURE — OTKAR × aaoifi_ss21 — ELLE HESAPLANMIŞ birim-test çapası
+# Aynı şirket + aynı tablo (30.06.2024); girdiler tkbb_current fixture'ından,
+# piyasa değeri bmd_legacy fixture'ından referanslanır. AAOIFI parametreleri
+# REPORTED-quoted (bkz. aaoifi_ss21.yaml kaynak politikası).
+
+fixture_id: otkar_2024h1_aaoifi_ss21
+ruleset: aaoifi_ss21
+company: {ticker: OTKAR, name: "Otokar Otomotiv ve Savunma Sanayi A.Ş."}
+statement:
+  period_end: "2024-06-30"
+  same_inputs_as: otkar_2024h1_tkbb_current
+  sha256: "eb4eea5746b0cfc11bf381997c0b62901960695294b72b482318716b81e81cc2"
+market_value:
+  same_as: otkar_2024h1_bmd_legacy
+  piyasa_degeri_bin_tl: 79080000    # 659,00 TL (2024-06-28, Yahoo, arşivli) × 120.000.000 pay
+  window_note: "v0 = tek nokta (implementation_notes/mcap-window); 12/24/36 aylık ortalama pencere CONTESTED — pencere değişirse bu fixture yeni versiyonla yeniden hesaplanır."
+
+computation:
+  screen_3_4_2_interest_debt:
+    formula: "faizli borç (KV+UV krediler + faizli tahvil) / piyasa değeri <= %30"
+    pay:
+      banka_kredileri: 18080350
+      faizli_tahviller: 1582261
+      kiralama_haric_notu: "IFRS-16 kiralama yükümlülükleri 'loan raised on interest' değildir → v0 hariç (179.356)"
+      toplam: 19662611
+    payda: 79080000
+    oran: 0.2486                    # 0,248642
+    oran_pct: "%24,86"
+    esik: "%30"
+    sonuç: "GEÇER"
+  screen_3_4_3_interest_deposits:
+    formula: "faiz getirili mevduat + faizli menkul kıymetler / piyasa değeri <= %30"
+    pay:
+      vadeli_mevduat: 2004884
+      faiz_tahakkuku: 6854
+      toplam: 2011738
+    payda: 79080000
+    oran: 0.0254                    # 0,025439
+    oran_pct: "%2,54"
+    esik: "%30"
+    sonuç: "GEÇER"
+  screen_3_4_4_impure_income:
+    formula: "mahzurlu gelir / toplam gelir <= %5"
+    pay: 669658                     # faiz 503.634 + türev 104.364 + açıklamasız 60.839 + 821 (ihtiyat kuralı TKBB eşlemesinden taşındı, ruleset notunda)
+    payda: 15324008
+    oran: 0.0437
+    oran_pct: "%4,37"
+    esik: "%5"
+    sonuç: "GEÇER"
+  liquidity_screen: "HESAPLANMADI — alıntısız kural motora girmez (aaoifi_ss21.yaml implementation_notes/liquidity-screen)."
+
+purification:
+  ratio: 0.0437
+  rule: "Temettü/getirinin %4,37'si hayra verilir (örnek: 100$ temettüde 4,37$); vergi avantajı alınmaz. H1-2024'te OTKAR temettü ödemesi: 780.517 bin TL kar payı dağıtımı özkaynak tablosunda (sayfa 7) — pay-gün yöntemli yatırımcı hesabı Wave-2 arındırma modülünün işi."
+  tkbb_contrast: "TKBB 3.6.2 enflasyon-aşan-faiz matrahı AAOIFI'de yok → aynı pozisyon için AAOIFI arındırması TKBB'den BÜYÜK çıkar; yan-yana kart bu farkı tarihiyle gösterecek."
+
+verdict:
+  status: "SS-21 finansal ekranları GEÇER (%24,86 · %2,54 · %4,37) + arındırma %4,37"
+  standard_badge: "AAOIFI SS-21 (Mayıs 2004) · veri 2024/6A"
+  cross_ruleset_summary: >
+    ÜÇ RULESET TEK TABLODA: TKBB-current = Ölçütlere uygun değil (borç %52,75 /
+    TA) · BMD-legacy finansal = geçer (%24,86 / PD; faaliyet eleği: silah
+    belirsizliği) · AAOIFI SS-21 = geçer (%24,86 / mcap). "Hangi standarda göre?"
+    sorusu OLMADAN "uygun mu?" sorusunun cevabı YOKTUR — ürünün varlık sebebi,
+    tek gerçek şirkette, tamamı arşivli belgelerle.

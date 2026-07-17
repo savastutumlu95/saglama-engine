@@ -1,0 +1,147 @@
+# Sağlama ruleset — BMD Katılım 30 (legacy rejim)
+# Bizim Menkul Değerler A.Ş. endeks danışmanlığındaki Katılım 30 Endeksi kural
+# kitapçığı. Endeks 31.12.2008 başlangıçlı; 06.01.2011'den itibaren eşanlı;
+# 09.07.2014'te "Katılım Endeksi" adı "Katılım 30" oldu. BIST Katılım endeksleri
+# devraldıktan sonra bu rejim kapandı; www.katilimendeksi.org bugün
+# borsaistanbul.com/endeksler/bist-pay/katilim adresine yönleniyor (yönlendirme
+# 2026-07-17'de doğrulandı ve arşivlendi). PIT/backtest katmanı için tutulur.
+
+ruleset_id: bmd_legacy
+version: "2014-07.v1"        # kitapçığın kendi içindeki son büyük revizyon izi (11.07.2014 ilk değerleme)
+status: legacy               # hesaplanmıyor; tarihsel karşılaştırma/backtest için
+effective:
+  from: "2008-12-31"
+  to: null                   # kapanış tarihi birincil kaynakla henüz pinlenmedi — AMBIGUITIES #6
+  note: "Dossier §3.1 legacy seriyi ~2011'den itibaren REPORTED olarak izler; devir/kapanış duyurusu aranacak."
+
+sources:
+  kitapcik:
+    title: "Katılım 30 Endeksi Kural Kitapçığı (BMD; tkbbegitim.org.tr kopyası)"
+    url: "https://tkbbegitim.org.tr/Documents/Yonetmelikler/katilim_endeksi_30_kural_kitapcik.pdf"
+    file: "saglama/pipeline/data/raw/rules/bmd_katilim30_kural_kitapcigi.pdf"
+    sha256: "02299010ec5ae76b95db2bda661d59f9d30f882c81f9992f380cdfe932b92500"
+    fetched_at: "2026-07-17T13:55:36+00:00"
+  yonlendirme_kaniti:
+    title: "katilimendeksi.org ana sayfa fetch'i — borsaistanbul.com katılım sayfasına redirect"
+    url: "http://www.katilimendeksi.org/"
+    final_url: "https://borsaistanbul.com/endeksler/bist-pay/katilim"
+    file: "saglama/pipeline/data/raw/rules/katilimendeksi_org_home.html"
+    sha256: "cc90585f713bcb50f8ea9e96b30ca0f40c6f9d51da56759588b235b6a8b32f38"
+    fetched_at: "2026-07-17T14:00:59+00:00"
+
+screens:
+  - id: faizli_krediler
+    name: "Toplam faizli krediler / Piyasa değeri"
+    threshold: 0.30
+    comparator: "<"           # metin '< %30' biçiminde kesin
+    quote:
+      text: "A. Toplam faizli krediler / Piyasa değeri < %30"
+      source: kitapcik
+      clause: "6.1-b-i-A"
+      pdf_page: 9
+    numerator:
+      definition: >
+        Toplam faizli krediler (banka kredileri + ihraç edilmiş faizli borçlanma
+        araçları). İstisna: 'Katılım Bankacılığı prensiplerine uygun varlıkların
+        kiralanması amacı ile alınan leasing kredileri faizli kredilerin toplamına
+        dahil edilmez.' (6.1-b-i, s.9)
+    denominator:
+      definition: "Piyasa değeri = sermayeyi temsil eden toplam pay sayısı × pay fiyatı (madde 4.1; MKK geçici paylar dahil)."
+      averaging: "yok — Değerleme Günü itibarıyla tek nokta (madde 4.7)"
+
+  - id: faiz_getirili_nakit_menkul
+    name: "Faiz getirili nakit ve menkul kıymetler / Piyasa değeri"
+    threshold: 0.30
+    comparator: "<"
+    quote:
+      text: "B. Faiz getirili nakit ve menkul kıymetler / Piyasa değeri < %30"
+      source: kitapcik
+      clause: "6.1-b-i-B"
+      pdf_page: 9
+    numerator:
+      definition: "Faiz getirili nakit (vadeli mevduat + faiz tahakkukları) ve faiz getirili menkul kıymetler (bono/tahvil vb.)."
+    denominator:
+      definition: "Piyasa değeri (madde 4.1)."
+      averaging: "yok"
+
+  - id: mahzurlu_gelir
+    name: "6.1-a faaliyet gelirleri / Toplam gelir"
+    threshold: 0.05
+    comparator: "<"
+    quote:
+      text: "C. 6.1-a maddesinde belirtilen faaliyetlerden gelir / Toplam gelir < %5 … Gelir ile şirketin tüm gelirleri kastedilmektedir. Bu gelirler şirketin satış gelirleri, faiz gelirleri, diğer faaliyet gelirleri ve esas faaliyet dışı finansal gelirlerini içermektedir."
+      source: kitapcik
+      clause: "6.1-b-i-C"
+      pdf_page: 9
+    numerator:
+      definition: "6.1-a listesindeki faaliyetlerden elde edilen gelirler + faiz gelirleri; iştirak/ortaklık yoluyla dolaylı gelirler iştirak oranıyla dahil (6.1-b-iii)."
+    denominator:
+      definition: "Toplam gelir = satış gelirleri + faiz gelirleri + diğer faaliyet gelirleri + esas faaliyet dışı finansal gelirler."
+      averaging: "yok — Değerleme Günü itibarıyla açıklanmış en son mali tablolar (4.7)"
+
+activity_exclusions:
+  quote:
+    text: "Faize dayalı finans, ticaret, hizmet, aracılık (bankacılık, sigorta, finansal kiralama, faktoring ve diğer faize dayalı faaliyet alanlarını kapsar); alkollü içecek; kumar, şans oyunu; domuz eti ve benzer gıda; basın, yayın, reklam; turizm, eğlence; tütün mamulleri; silah; vadeli altın, gümüş ve döviz ticareti."
+    source: kitapcik
+    clause: "6.1-a"
+    pdf_page: 9
+  notes:
+    - "TKBB-current'ten FARKLAR: (1) 'silah' burada DIŞLANIR — BIST Katılım rejiminde dışlanmaz; (2) 'basın, yayın, reklam' ve 'turizm, eğlence' burada kayıtsız-şartsız dışlanır — Rehber 1.B bunları beyana bağlar; (3) 'vadeli altın, gümüş ve döviz ticareti' burada açık dışlamadır."
+    - "Ana sözleşme esas alınır; sözleşmede yasak faaliyet olsa bile 'fiilen iştigal etmediği sabit ise' Ana Listeye alınabilir (6.1-a son paragraf)."
+
+charter_exemption_rule:
+  quote:
+    text: "Şirket esas sözleşmesinde Katılım Bankaları prensiplerine uygun faaliyet göstereceği yönünde bir hüküm olması halinde ayrıca oranları sağlamasına bakılmaz."
+    source: kitapcik
+    clause: "6.1-b-i (son cümle)"
+    pdf_page: 9
+  note: "TKBB-current'te KARŞILIĞI YOK — legacy rejime özgü bir muafiyet; PIT karşılaştırmalarında işaretlenmeli."
+
+estimation_rule:
+  quote:
+    text: "Eğer bir şirketin yukarıdaki maddelerle ilgili bir faaliyetinin olduğu biliniyor ancak resmi kaynaklara göre gelir ayrıştırması yapılması mümkün olmuyor ise, en iyi gayret ile kamuya açık ve/veya şirketten doğrudan alınan bilgiye dayanarak bir değer veya aralık bulunur. Eğer bu bulunan değer veya değer aralığı ile şirket madde 6.1-b-i'deki oranları sağlamıyorsa veya sağladığına dair yeterli bilgiye ulaşmak mümkün olmuyor ise şirket listeden elenir."
+    source: kitapcik
+    clause: "6.1-b-iv"
+    pdf_page: "9-10"
+  note: "İhtiyat ilkesinin legacy formülasyonu — bizim 'ayrıştırılamayan kalem mahzurludur' v0 kuralının tarihsel emsali."
+
+kafif_interplay: "YOK — KAFİF mekanizması BIST rejimine aittir. BMD rejimi kamuya açık mali tablolar + şirketten doğrudan bilgi ile çalışırdı (6.1-b-iv). Öz-beyan formu yoktur."
+
+purification: "Kitapçıkta arındırma hükmü YOKTUR; yalnız 6.1-b-iii'te endeks şirketlerinin C-oranı ortalamasının Değerleme Günleri itibarıyla İLAN edileceği yazar (yatırımcı arındırması için veri yayını). Arındırma yükümlülüğü dönemin BMD/katilimendeksi.org yayınlarında ayrı duyurulurdu — birincil metni bulunursa eklenecek."
+
+index_operations:
+  donem:
+    periods: ["Ocak – Mart", "Nisan – Haziran", "Temmuz – Eylül", "Ekim – Aralık"]
+    announcement: "İlgili Endeks Dönemi başından en az 2 iş günü önce (4.9)"
+    quote:
+      text: "Katılım 30 Endeksi için Ocak-Mart, Nisan-Haziran, Temmuz-Eylül ve Ekim-Aralık olmak üzere 4 endeks dönemi vardır."
+      source: kitapcik
+      clause: "4.8"
+      pdf_page: 5
+  valuation_day:
+    quote:
+      text: "Değerleme günü, piyasa değeri verileri için Aralık, Haziran ve Eylül aylarında ayın ilk Cuma, Mart ayında ayın ikinci Cuma günüdür (Tatile denk gelmesi halinde önceki iş günüdür)."
+      source: kitapcik
+      clause: "4.7"
+      pdf_page: "4-5"
+    financials: "Değerleme Günü itibarıyla açıklanmış EN SON mali tablolar (4.7) — denetim şartı yazmaz (TKBB-current'teki 6/12-aylık denetimli kısıtından fark)."
+  selection:
+    universe: "Ulusal Pazar şirketleri + Kurumsal Ürünler Pazarı'ndaki GYO ve Girişim Sermayesi YO'larından A/B listesindekiler (4.6)"
+    ranking: "FDP piyasa değeri büyükten küçüğe; ilk 30 + 3 yedek (31.–33.)"
+    founder_banks_rule: "Sıralamaya giremeyen Kurucu Katılım Bankaları (kural kitapçığında adlarıyla sayılan dört banka) — en fazla 4 olmak üzere — en küçük şirketlerin yerine endekse alınır (6.1-c). TKBB-current'te karşılığı yok."
+    ipo_seasoning: "İlk kez işlem görenler için Değerleme Günü itibarıyla en az 10 gün işlem şartı (7.1)."
+  governance: "Endekse alma/çıkarma: Endeks Danışma Kurulu onayı ile Endeks Danışmanı Bizim Menkul Değerler A.Ş.; hesaplama Borsa İstanbul (2.1–2.2)."
+
+implementation_notes:
+  - id: total-income-ozkaynak
+    choice: "v0: özkaynak yöntemi kâr payları BMD toplam gelirine DAHİL EDİLMEZ (metin saymaz); zarar durumu 0."
+    rationale: "6.1-b-i-C'nin dört kalemli listesi kapalı sayım olarak okunur; TKBB-current'ten bilinçli fark olarak belgelenir."
+  - id: leasing-purpose-test
+    choice: "v0: 'uygun varlık kiralaması amacı' testi kamu verisinden yapılamadığından TÜM kiralama/leasing borçları faizli krediler dışında tutulur; not düşülür."
+    rationale: "Amaç testi dipnotlardan görünmez; dışlama metnin lehine geniş okunur, sapma fixture'da işaretlenir."
+  - id: market-value-timing
+    choice: "v0: Piyasa değeri = Değerleme Günü kapanışı × toplam pay sayısı; fixture'larda en yakın işlem günü kapanışı + kaynak."
+    rationale: "4.1 tek nokta tanımlar; ortalama yoktur."
+
+changelog:
+  - "2026-07-17 v1: Kitapçık tam metni okunarak oluşturuldu (12 sayfa)."

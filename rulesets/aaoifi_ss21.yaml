@@ -1,0 +1,116 @@
+# Sağlama ruleset — AAOIFI Shariah Standard No. 21 "Financial Paper (Shares and Bonds)"
+# KAYNAK POLİTİKASI: AAOIFI ana metni ücretlidir ve YENİDEN FETCH EDİLMEMİŞTİR
+# . Parametreler ikincil kaynaklardan derlenmiş nottan 'ten
+# alınmıştır; dossier oradaki her alıntıyı ikincil-güvenilir kaynaklara karşı
+# doğrulamıştır (halal.ninja alıntı metni + FCNA restatement + AAOIFI Genel
+# Sekreteri'nin OIC Exchanges sunumu). Bu ruleset'in kanıt düzeyi bu yüzden
+# REPORTED-quoted'dır (clause metinleri alıntı kaynaklarından aynen).
+
+ruleset_id: aaoifi_ss21
+version: "2004-05.v1"        # standardın yayım tarihi Mayıs 2004; parametreler o metnin
+status: active_parallel      # üründe TKBB ile YAN YANA hesaplanan ikinci standart
+effective:
+  from: "2004-05-01"
+  to: null
+
+sources:
+  dossier:
+    title: "ISLAMIC_PIVOT_DOSSIER §1.5 — Equity screening criteria, precisely (repo içi, doğrulanmış)"
+    file: "docs/ISLAMIC_PIVOT_DOSSIER.md"
+    lines: "118-141"
+    note: "Alıntı zinciri: AAOIFI SS-21 s.562-567 excerpt'leri → halal.ninja/what-is-aaoifi; FCNA restatement (fiqhcouncil.org, 2024-01-18); AAOIFI SG deck (oicexchanges.org PDF); resmi sayfa aaoifi.com/ss-21-financial-paper-shares-and-bonds/?lang=en"
+  aaoifi_official_page:
+    title: "AAOIFI SS-21 resmi sayfa (tam metin ücretli)"
+    url: "https://aaoifi.com/ss-21-financial-paper-shares-and-bonds/?lang=en"
+
+default_rule:
+  quote_reported: "The fundamental rule is prohibition of acquiring shares of… corporations that sometimes undertake transactions in riba… even when their primary activity is permissible (şartlı muafiyet 3/4/1 vd. ile)."
+  clause: "3/4/1 ff."
+
+screens:
+  - id: interest_debt
+    name: "Faizli borçlar (uzun+kısa vadeli) / piyasa değeri"
+    threshold: 0.30
+    comparator: "<="
+    quote_reported:
+      text: "the collective amount raised as loan on interest — whether long-term or short-term debt — does not exceed 30% of the market capitalization of the corporation, knowingly that raising loans on interest is prohibited whatsoever the amount is."
+      clause: "3/4/2"
+      via: "ikincil kaynaklar (halal.ninja + FCNA + AAOIFI SG deck)"
+    numerator:
+      definition: "Faiz üzerine alınmış toplam borç (kredi + faizli tahvil), kısa+uzun vade. TR uygulama eşlemesi (v0): KAFİF I-tablosu kalemleri − kiralama borçları − katılım/sukuk kalemleri (TKBB eşlemesiyle aynı kalem seti; fark paydadadır)."
+    denominator:
+      definition: "Piyasa değeri (market capitalization)."
+      averaging: "METİN PENCERE BELİRTMEZ — CONTESTED: uygulayıcı kaynaklar 12/24/36 ay raporlar (ikincil kaynaklar, invest-like 36m iddiası vs FaithScreener 12m). v0 seçimi: implementation_notes/mcap-window."
+
+  - id: interest_deposits
+    name: "Faiz getirili mevduat + menkul kıymetler / piyasa değeri"
+    threshold: 0.30
+    comparator: "<="
+    quote_reported:
+      text: "the total amount of interest-taking deposits… shall not exceed 30% of the market capitalization of total equity…"
+      clause: "3/4/3"
+      via: "ikincil kaynaklar"
+    numerator:
+      definition: "Faiz getiren mevduat ve faizli menkul kıymetler (vadeli mevduat, bono/tahvil/eurobond, faiz tahakkukları). v0 TR eşlemesi: KAFİF F−G mantığındaki faiz-getirili altküme."
+    denominator:
+      definition: "Piyasa değeri."
+      averaging: "aynı CONTESTED pencere sorunu"
+
+  - id: impure_income
+    name: "Mahzurlu gelir / toplam gelir"
+    threshold: 0.05
+    comparator: "<="
+    quote_reported:
+      text: "the amount of income generated from prohibited component does not exceed 5% of the total income of the corporation…"
+      clause: "3/4/4"
+      via: "ikincil kaynaklar"
+    numerator:
+      definition: "Yasak bileşenden elde edilen gelir (faiz + haram faaliyet gelirleri). v0 TR eşlemesi: TKBB mahzurlu-gelir payı ile aynı kalem seti (fark: TKBB'nin tütün-perakende ve kira-%25 gibi Rehber ayrıntıları AAOIFI metninde yoktur; v0 aynı ihtiyatlı seti kullanır ve notta ayrışmayı belirtir)."
+    denominator:
+      definition: "Toplam gelir. v0 TR eşlemesi: KAFİF E-tablosu toplamı (özkaynak zararı=0 kuralı TKBB'den taşınır, not düşülür)."
+      averaging: none
+
+activity_exclusions:
+  note: >
+    SS-21 faaliyet yasakları (riba kurumları, haram mal/hizmet üreticileri) genel
+    fıkıh hükümlerine dayanır; ayrıntılı sektör listesi endeks sağlayıcılarına
+    bırakılmıştır (ikincil kaynaklar karşılaştırma tablosu: DJIM/S&P/FTSE/MSCI listeleri
+    farklıdır). v0: TR ürününde AAOIFI kartı YALNIZ üç finansal ekranı ve arındırmayı
+    hesaplar; faaliyet eleği TKBB/KAFİF katmanından gelir ve kart üzerinde
+    "faaliyet eleği: TKBB Rehberi" ibaresi taşır.
+
+purification:
+  rule_reported: >
+    Zorunlu — temettü/getirinin gayrimeşru-gelir oranına düşen kısmı hayra verilir;
+    yatırımcının K/Z'sine dahil edilemez ('Purification means that non-Halal income
+    will have to be donated to charity and cannot be included in the investor's
+    P&L' — AAOIFI SG deck, ikincil kaynaklar). FCNA/FaithScreener mekanik örneği: %3
+    kirli gelir → 100$ temettüde 3$ bağış, vergi avantajı alınmaz.
+  contrast_tkbb: "TKBB 3.6.2'deki enflasyon-aşan-kısım indirimi AAOIFI'de YOKTUR; ürünün yan-yana arındırma hesabı bu farkı gösterecek (Türkiye enflasyonunda büyük fark üretir)."
+
+rationale_notes:
+  - "%30 eşiği 'üçte bir çoktur' hadisindeki 1/3 işaretinin altında kalmak için seçilmiştir (FCNA, ikincil kaynaklar VERIFIED)."
+  - "Piyasa-değeri paydası bilinçli tercihtir: maddi olmayan değeri yakalar, kaldıraç olaylarına duyarlıdır (FCNA)."
+  - "%5 de-minimis içtihadidir (muhasebe önemlilik pratiğine bağlanır)."
+
+implementation_notes:
+  - id: mcap-window
+    choice: "v0: piyasa değeri = mali tablo dönemi sonuna en yakın işlem günü kapanışı × toplam pay sayısı (tek nokta; ortalama yok)."
+    rationale: >
+      Standardın alıntılanan metni pencere belirtmez; 12/24/36 ay uygulayıcı
+      yorumları CONTESTED (ikincil kaynaklar). Tek-nokta seçimi (a) metnin lafzına en
+      yakın, (b) tekrarlanabilir, (c) TKBB tek-nokta tablolarıyla simetriktir.
+      Kart üzerinde 'hesap tarihi + fiyat kaynağı' zaten zorunlu (T4); pencere
+      değişikliği yeni ruleset versiyonu üretir.
+  - id: equity-vs-mcap
+    choice: "v0: 3/4/3'teki 'market capitalization of total equity' ifadesi 3/4/2 ile AYNI payda (piyasa değeri) olarak uygulanır."
+    rationale: "Alıntı metnindeki ifade belirsiz; tüm bilinen uygulayıcılar iki ekranda aynı paydayı kullanır; fark üretirse versiyonlanır."
+  - id: liquidity-screen
+    choice: "v0: likidite/tradability ekranı (nakit+alacak %'si) HESAPLANMAZ; kartta 'SS-21 tradability kuralları uygulanmadı' notu."
+    rationale: "Dossier §1.5 bu ekranı 'reported variably (commonly liquid assets < 70%)' diye işaretler — birincil clause metni elimizde yok; alıntısız kural motora giremez (README doktrin #1). AAOIFI tam metni edinilirse eklenir (AMBIGUITIES #7)."
+  - id: primary-text-upgrade
+    choice: "AAOIFI 2015/2017 Shariah Standards külliyatının resmî İngilizce PDF'i (iefpedia aynası ikincil kaynaklarda) Wave-2'de indirilip SS-21 tam metni doğrulanacak; bu dosya o zaman VERIFIED'a yükseltilir."
+    rationale: "Şu an clause numaraları + metinler alıntı-kaynaklı (REPORTED). Ürün kartındaki kanıt çipi bunu 'kaynak: AAOIFI SS-21 (aktaran FCNA/AAOIFI SG)' diye dürüstçe gösterir."
+
+changelog:
+  - "2026-07-17 v1: ikincil kaynaklardan oluşturuldu; AAOIFI paywall'ı yeniden fetch edilmedi (talimat gereği)."

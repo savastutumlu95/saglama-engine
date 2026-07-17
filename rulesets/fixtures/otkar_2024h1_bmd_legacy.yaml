@@ -1,0 +1,84 @@
+# FIXTURE — OTKAR × bmd_legacy — ELLE HESAPLANMIŞ birim-test çapası
+# Aynı şirket + aynı tablo (30.06.2024) tkbb_current fixture'ı ile; girdi kalemleri
+# oradan referanslanır (tek doğruluk kaynağı). BMD rejimi 2024'te fiilen
+# YÜRÜMÜYORDU — bu fixture "bu kitapçık bu tabloya ne derdi?" egzersizidir ve
+# payda farkının (piyasa değeri vs toplam varlıklar) hükmü NASIL ÇEVİRDİĞİNİN
+# birim testidir.
+
+fixture_id: otkar_2024h1_bmd_legacy
+ruleset: bmd_legacy
+company: {ticker: OTKAR, name: "Otokar Otomotiv ve Savunma Sanayi A.Ş."}
+statement:
+  period_end: "2024-06-30"
+  same_inputs_as: otkar_2024h1_tkbb_current
+  sha256: "eb4eea5746b0cfc11bf381997c0b62901960695294b72b482318716b81e81cc2"
+
+market_value:
+  price_txn_date: "2024-06-28"      # 30.06.2024 Pazar; son işlem günü
+  close_price_tl: 659.00
+  price_source:
+    url: "https://query1.finance.yahoo.com/v8/finance/chart/OTKAR.IS?period1=1719100800&period2=1719878400&interval=1d"
+    file: "saglama/pipeline/data/raw/rules/yahoo_otkar_2024_06.json"
+    sha256: "f2916d416dd8f4fa47c1b4ce56ee8d1f0dfcf7ebc96c77a9b7c0d9642a974df9"
+    note: "Yahoo Finance günlük kapanış serisi; 2024-06-28 close = 659,00 TL. v1'de fiyat kaynağı BIST resmî verisine yükseltilecek."
+  shares:
+    count: 120000000
+    basis: "Ödenmiş sermaye 120.000.000 TL; pay tutarları faaliyet raporunda TL NOMİNAL cinsinden (Koç Holding 56.850.123 TL = %47,38) → BIST kotasyonu 1 TL nominal pay başına; pay sayısı = 120.000.000."
+    source:
+      file: "saglama/pipeline/data/raw/rules/otokar_faaliyet_raporu_30_06_2024.pdf"
+      sha256: "3d592e8241b4deb3bb06b8a019aab566bb1fab187046dcaaf2ed8e4d6777a502"
+      section: "Sermaye ve Ortaklık Yapısı"
+    consistency_note: "Finansal rapor dipnot 21'deki 12.000.000.000 adet 'hisse' 1 kuruş nominal SPK pay-başına-kazanç birimidir (12 milyar × 0,01 TL = 120 milyon TL ✓); piyasa değeri hesabında kote 1-TL-nominal pay sayısı (120 milyon) kullanılır."
+  piyasa_degeri_bin_tl: 79080000    # 659,00 TL × 120.000.000 = 79.080.000.000 TL = 79.080.000 bin TL
+
+computation:
+  ekran_A_faizli_krediler:
+    formula: "Toplam faizli krediler / Piyasa değeri < %30"
+    pay:
+      banka_kredileri: 18080350     # 7.715.431 + 545.813 + 9.819.106
+      ihraç_tahviller: 1582261      # 1.082.261 + 500.000 (%33 ve %41,5 sabit kuponlu — dipnot 6)
+      kiralama_haric: "kiralama borçları 179.356 HARİÇ (kitapçık 6.1-b-i leasing istisnası; v0 amaç-testi notu ruleset'te)"
+      toplam: 19662611              # 18.080.350 + 1.582.261
+    payda_piyasa_degeri: 79080000
+    oran: 0.2486                    # 19.662.611 / 79.080.000 = 0,248642
+    oran_pct: "%24,86"
+    esik: "< %30"
+    sonuç: "GEÇER"
+  ekran_B_faiz_getirili_nakit_menkul:
+    formula: "Faiz getirili nakit ve menkul kıymetler / Piyasa değeri < %30"
+    pay:
+      vadeli_mevduat: 2004884
+      faiz_tahakkuku: 6854
+      toplam: 2011738
+      not: "GSYF payı (62.892) 'faiz getirili menkul kıymet' olarak İSPATLANAMAZ → v0 hariç; duyarlılık: dahil edilse 2.074.630 → %2,62, hüküm değişmez."
+    payda_piyasa_degeri: 79080000
+    oran: 0.0254                    # 2.011.738 / 79.080.000 = 0,025439
+    oran_pct: "%2,54"
+    esik: "< %30"
+    sonuç: "GEÇER"
+  ekran_C_mahzurlu_gelir:
+    formula: "6.1-a faaliyet gelirleri (faiz dahil) / Toplam gelir < %5"
+    pay: 669658                     # tkbb fixture'ındaki aynı mahzurlu set (faiz 503.634 + türev/vadeli döviz 104.364 + açıklamasız 60.839 + 821) — vadeli döviz ticareti 6.1-a'da AÇIK dışlama ('vadeli altın, gümüş ve döviz ticareti')
+    payda_toplam_gelir: 15324008    # kitapçık tanımı (satış+faiz+diğer faaliyet+esas faaliyet dışı finansal) bu tabloda aynı toplamı verir; özkaynak zararı v0 gereği dahil değil
+    oran: 0.0437
+    oran_pct: "%4,37"
+    esik: "< %5"
+    sonuç: "GEÇER"
+  faaliyet_elegi_notu: >
+    OTKAR savunma sanayi şirketidir; kitapçık 6.1-a "silah" dışlaması içerir.
+    Ana faaliyet alanı silah/zırhlı araç üretimi olan şirket BMD Ana Listesi'ne
+    GİREMEZDİ (ayrıca ticari araç/otobüs üretimi de var — 'ana faaliyet' tespiti
+    ana sözleşme okumasını gerektirir; bu fixture finansal ekranların birim
+    testidir). TKBB-current'te silah dışlaması YOK — OTKAR gerçekte BIST Katılım
+    Tüm'e alınmıştır. Bu fark rejimler-arası divergence motorunun test vakasıdır.
+
+verdict:
+  finansal_ekranlar: "ÜÇÜ DE GEÇER (%24,86 · %2,54 · %4,37)"
+  faaliyet_elegi: "silah dışlaması nedeniyle muhtemelen ELENİR (ana-sözleşme okuması gerekir — v0'da 'belirsiz' işaretli)"
+  standard_badge: "BMD Katılım 30 kuralları (legacy) · 2024/6A"
+  the_lesson: >
+    Aynı şirket, aynı tablo: BMD finansal ekranları GEÇER (%24,9 — payda piyasa
+    değeri), TKBB-current borç ekranı GEÇMEZ (%52,7 — payda toplam varlıklar).
+    Payda seçimi tek başına hükmü çeviriyor; boğa piyasasında piyasa-değeri
+    paydası borç oranını MEKANİK olarak düşürür. Ürünün yan-yana standart
+    karşılaştırma sayfasının (S3) ana sergisi budur.
