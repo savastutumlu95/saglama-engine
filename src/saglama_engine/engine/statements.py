@@ -47,6 +47,7 @@ unprovable residue in the numerator, so the ratio remains an upper bound.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
@@ -372,7 +373,7 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
             "(yükümlülük sayfası tarandı) — kanıtlı gerçek sıfır olarak "
             "yayımlanıyor, el doğrulaması yine de önerilir"
         )
-    return {
+    out = {
         "ticker": ticker,
         "name": str(data.get("name", "")),
         "period_end": period_end,
@@ -384,6 +385,16 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
         "consolidated": data.get("konsolide"),
         "note": " · ".join(note_bits),
     }
+    # non-calendar fiscal years (BORSK family): the parser detected a span not
+    # starting 1 Ocak and already switched its period to the MAVİ month-end
+    # convention ("YYYY/MM") — carry it as period_label so the engine does not
+    # relabel an annual Apr–Mar statement as "3A". The note travels too.
+    if data.get("fiscal_note"):
+        parser_period = str(data.get("period") or "")
+        if re.fullmatch(r"\d{4}/\d{2}", parser_period):
+            out["period_label"] = parser_period
+        out["note"] = str(out["note"]) + " · " + str(data["fiscal_note"])
+    return out
 
 
 def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedStatement:
