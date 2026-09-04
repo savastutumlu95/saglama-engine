@@ -19,7 +19,8 @@ objects — the fixture/parser style):
       "unit": "bin TL",
       "consolidated": true,                  # optional
       "audit": "sınırlı denetim",           # optional free text
-      "sources": [{"label": "...", "url": "...", "sha256": "...", "date": "..."}],
+      "sources": [{"label": "...", "url": "...", "sha256": "...", "date": "...",
+                   "fetched_at": "...", "published_at": "...", "file": "..."}],
       "captions": { <all REQUIRED_CAPTIONS, numbers> },
       "adjustments": {                       # optional blocks B/D/G/J
         "D": {"total": 1683155, "basis": "dipnot",
@@ -49,6 +50,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -129,18 +131,33 @@ _CAPTION_ALIASES: dict[str, str] = {
 }
 
 
-def _num(x: Any, ctx: str) -> Decimal:
-    """Accept a bare number or a {value: ...} object; reject anything else."""
+def _num(x: Any, ctx: str, *, allow_negative: bool = False) -> Decimal:
+    """Read a finite amount; signed profit/loss captions opt in explicitly."""
     if isinstance(x, dict):
         if "value" not in x:
             raise StatementError(f"{ctx}: object form must carry 'value'")
         x = x["value"]
-    if isinstance(x, bool) or not isinstance(x, (int, float, str)):
+    if isinstance(x, bool) or not isinstance(x, (int, float, str, Decimal)):
         raise StatementError(f"{ctx}: not numeric: {x!r}")
     try:
-        return Decimal(str(x))
+        value = Decimal(str(x))
     except Exception as exc:  # noqa: BLE001
         raise StatementError(f"{ctx}: not numeric: {x!r}") from exc
+    if not value.is_finite():
+        raise StatementError(f"{ctx}: amount must be finite, got {x!r}")
+    if value < 0 and not allow_negative:
+        raise StatementError(f"{ctx}: negative amount {value} — ölçüm REFUSED")
+    return value
+
+
+def _period_date(value: Any, ctx: str) -> date:
+    """Validate the actual calendar date, including when a label is supplied."""
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        raise StatementError(f"{ctx}: period_end {value!r} is not ISO YYYY-MM-DD")
+    try:
+        return date.fromisoformat(value)
+    except ValueError as exc:
+        raise StatementError(f"{ctx}: period_end {value!r} is not a valid calendar date") from exc
 
 
 @dataclass(frozen=True)
@@ -206,7 +223,7 @@ class MarketCap:
     source: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        if self.value <= 0:
+        if not self.value.is_finite() or self.value <= 0:
             raise MarketCapError(f"market cap must be positive, got {self.value}")
         if not self.basis_note.strip():
             raise MarketCapError("market cap requires a basis_note (source-noted input)")
@@ -237,10 +254,8 @@ class ParsedStatement:
 
 def derive_period_label(period_end: str) -> str:
     """'2024-06-30' -> '2024/6A'; 12-31 -> 'Yıllık' (KAP's own display style)."""
-    try:
-        year, month = period_end[:4], int(period_end[5:7])
-    except (ValueError, IndexError) as exc:
-        raise StatementError(f"period_end {period_end!r} is not ISO YYYY-MM-DD") from exc
+    parsed = _period_date(period_end, "period label")
+    year, month = period_end[:4], parsed.month
     if month == 12:
         return f"{year}/Yıllık"
     quarters = {3: "3A", 6: "6A", 9: "9A"}
@@ -288,7 +303,7 @@ def looks_like_ir_parser_output(data: dict[str, Any]) -> bool:
 
 
 # liability-side scan evidence the IR parser (>= v0.2) records: the KV/UV
-# section subtotals. Their presence proves the liabilities pages were read —
+# section subtotals. Their readable amounts prove the liabilities pages were read —
 # the precondition for treating ABSENT 6I captions as factual zeros.
 _LIAB_EVIDENCE_CODES = ("toplam_kv_yukumlulukler", "toplam_uv_yukumlulukler")
 
@@ -332,18 +347,41 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
     period_end = data.get("statement_date")
     if not period_end:
         raise StatementError(f"{ctx}: statement_date missing")
-    items = data.get("line_items") or {}
+    _period_date(period_end, ctx)
+    items = data.get("line_items")
+    if not isinstance(items, dict):
+        raise StatementError(f"{ctx}: 'line_items' must be a mapping")
     captions: dict[str, Any] = {}
     for eng_key, g_codes in _IR_PARSER_MAP.items():
-        vals = [items[c].get("value") for c in g_codes if c in items]
-        if any(v is None for v in vals):
-            raise StatementError(f"{ctx}: null value in line_items for {eng_key}")
+        vals = []
+        for code in g_codes:
+            if code not in items:
+                continue
+            item = items[code]
+            if not isinstance(item, dict) or item.get("value") is None:
+                raise StatementError(f"{ctx}: null/missing value in line_items for {code}")
+            # Validate each split row before summing: a negative row must not
+            # cancel known debt/assets/income into a deceptively lower bound.
+            vals.append(_num(item, f"{ctx} line_items {code}",
+                             allow_negative=eng_key == "ozkaynak_yontemi_kar_zarar"))
         # absent under a FULL parse = the statement lacks the line -> explicit 0
-        captions[eng_key] = sum(vals) if vals else 0
+        captions[eng_key] = sum(vals, Decimal(0))
 
-    liab_evidence = all(c in items for c in _LIAB_EVIDENCE_CODES)
+    liab_evidence = True
+    for code in _LIAB_EVIDENCE_CODES:
+        if code not in items:
+            liab_evidence = False
+            continue
+        item = items[code]
+        if not isinstance(item, dict) or item.get("value") is None:
+            raise StatementError(
+                f"{ctx}: liability-side scan evidence {code} has no amount "
+                "— absence is not zero; ölçüm REFUSED"
+            )
+        _num(item, f"{ctx} liability-side scan evidence {code}")
+    # A missing half of a split KV/UV caption is also an inferred zero.
     borc_absent = [k for k in BORC_SUSPECTS
-                   if not any(c in items for c in _IR_PARSER_MAP[k])]
+                   if not all(c in items for c in _IR_PARSER_MAP[k])]
     if borc_absent and not liab_evidence:
         raise StatementError(
             f"{ctx}: 6I captions absent ({borc_absent}) WITHOUT liability-side "
@@ -351,13 +389,20 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
             "— absence is not zero; ölçüm REFUSED"
         )
 
-    src = data.get("source") or {}
-    source = {
-        "label": f"{ticker} finansal rapor {period_end} (şirket IR sitesi)",
-        "url": src.get("url"),
-        "sha256": src.get("sha256"),
-        "date": period_end,
-    }
+    src = data.get("source")
+    if src is None:
+        src = {}
+    if not isinstance(src, dict):
+        raise StatementError(f"{ctx}: 'source' must be a mapping")
+    # Keep fetched_at, published_at, file/path and legacy source fields exactly
+    # as recorded. Neither the report period nor parsed_at proves publication.
+    source = dict(src)
+    source.setdefault("label", f"{ticker} finansal rapor {period_end} (şirket IR sitesi)")
+    source.setdefault("url", None)
+    source.setdefault("sha256", None)
+    if "date" not in source:
+        source["date"] = period_end  # frozen legacy display field
+        source.setdefault("date_basis", "statement_period")
     unit = data.get("unit") or ""
     note_bits = [f"ir-parser v{data.get('parser_version', '?')} 'full' dönüşümü"]
     if not unit:
@@ -365,7 +410,7 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
         note_bits.append("birim raporda tespit edilemedi (oranlar birimden bağımsız)")
     if data.get("warnings"):
         note_bits.append("parser uyarıları: " + "; ".join(map(str, data["warnings"])))
-    if all(captions[k] == 0 for k in BORC_SUSPECTS):
+    if borc_absent and all(captions[k] == 0 for k in BORC_SUSPECTS):
         # reachable only WITH liability evidence (the guard above) — a factual
         # zero, stated as such; the page still deserves the hand-verify gate
         note_bits.append(
@@ -409,6 +454,7 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
     for req in ("ticker", "period_end", "unit", "captions"):
         if not data.get(req):
             raise StatementError(f"{ctx}: required field {req!r} missing/empty")
+    _period_date(data["period_end"], ctx)
 
     captions_in = data["captions"]
     if not isinstance(captions_in, dict):
@@ -418,7 +464,10 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
         ck = _canon_key(str(k))
         if v is None:
             continue  # explicit null = unknown -> counts as missing below
-        captions[ck] = _num(v, f"{ctx} caption {ck!r}")
+        captions[ck] = _num(
+            v, f"{ctx} caption {ck!r}",
+            allow_negative=ck == "ozkaynak_yontemi_kar_zarar" or ck not in REQUIRED_CAPTIONS,
+        )
     missing = [k for k in REQUIRED_CAPTIONS if k not in captions]
     if missing:
         raise StatementError(
@@ -428,7 +477,9 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
         )
 
     adjustments: dict[str, Adjustment] = {}
-    adj_in = data.get("adjustments") or {}
+    adj_in = data.get("adjustments")
+    if adj_in is None:
+        adj_in = {}
     if not isinstance(adj_in, dict):
         raise StatementError(f"{ctx}: 'adjustments' must be a mapping of B/D/G/J blocks")
     for code, block in adj_in.items():
@@ -438,13 +489,21 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
             continue
         if not isinstance(block, dict):
             raise StatementError(f"{actx}: block must be a mapping")
+        items_in = block.get("items", [])
+        if not isinstance(items_in, list) or any(not isinstance(i, dict) for i in items_in):
+            raise StatementError(f"{actx}: items must be a list of amount mappings")
+        if "total" not in block and not items_in:
+            raise StatementError(f"{actx}: total or nonempty items required — unknown is not zero")
+        exhaustive = block.get("exhaustive", False)
+        if not isinstance(exhaustive, bool):
+            raise StatementError(f"{actx}: exhaustive must be a boolean")
         items = tuple(
             AdjustmentItem(
                 label=str(i.get("label", f"kalem-{n}")),
                 value=_num(i, f"{actx} item {n}"),
                 note=str(i.get("note", "")),
             )
-            for n, i in enumerate(block.get("items", []), 1)
+            for n, i in enumerate(items_in, 1)
         )
         total = _num(block["total"], actx) if "total" in block else sum(
             (i.value for i in items), Decimal(0)
@@ -454,12 +513,20 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
             total=total,
             basis=str(block.get("basis", "")),
             items=items,
-            exhaustive=bool(block.get("exhaustive", False)),
+            exhaustive=exhaustive,
         )
 
-    bd_in = data.get("breakdowns") or {}
-    nakit = bd_in.get("nakit") or {}
-    borc = bd_in.get("borclanmalar") or {}
+    bd_in = data.get("breakdowns")
+    if bd_in is None:
+        bd_in = {}
+    if not isinstance(bd_in, dict):
+        raise StatementError(f"{ctx}: 'breakdowns' must be a mapping")
+    nakit = bd_in.get("nakit")
+    borc = bd_in.get("borclanmalar")
+    nakit = {} if nakit is None else nakit
+    borc = {} if borc is None else borc
+    if not isinstance(nakit, dict) or not isinstance(borc, dict):
+        raise StatementError(f"{ctx}: nakit/borclanmalar breakdowns must be mappings")
 
     def opt(d: dict[str, Any], k: str, ctx2: str) -> Decimal | None:
         return _num(d[k], f"{ctx} breakdown {ctx2}.{k}") if k in d and d[k] is not None else None
@@ -475,9 +542,13 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
         faizli_menkul_kiymetler=opt(bd_in, "faizli_menkul_kiymetler", ""),
     )
 
-    sources_in = data.get("sources") or []
+    sources_in = data.get("sources")
+    if sources_in is None:
+        sources_in = []
     if not isinstance(sources_in, list):
         raise StatementError(f"{ctx}: 'sources' must be a list")
+    if any(not isinstance(s, dict) for s in sources_in):
+        raise StatementError(f"{ctx}: each source must be a mapping")
 
     return ParsedStatement(
         ticker=str(data["ticker"]).upper(),
