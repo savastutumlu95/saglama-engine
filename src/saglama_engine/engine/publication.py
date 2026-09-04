@@ -1,0 +1,567 @@
+"""Offline, read-only publication gate for statement measurements and rules.
+
+This checks documentary prerequisites, conservative direction and consistency;
+it does not certify PDF transcription, legal doctrine, fund data or membership.
+Hashes prove which local bytes were checked, not that their assertions are true.
+No network, PIT writes, export writes, or historical publication-date inference
+is performed. ``fetched_at`` is the observed availability bound when an explicit
+``published_at`` is absent; a statement's period date is never availability.
+
+Run with ``python -m saglama_engine.engine.publication --help``. JSON goes to
+stdout; exit 1 means STOP-SHIP. Historical/reported rules remain untouched.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+from collections import Counter, defaultdict
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, date, datetime
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from .errors import EngineError
+from .rulesets import parse_ruleset
+from .screens import compute_olcum
+from .statements import parse_statement
+
+_ROOT = Path(__file__).resolve().parents[4]
+_PIPELINE = _ROOT / "saglama" / "pipeline"
+_SHA = re.compile(r"[0-9a-fA-F]{64}\Z")
+_TIMESTAMP = re.compile(
+    r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})\Z"
+)
+
+
+def _timestamp(value: Any) -> datetime | None:
+    if isinstance(value, datetime):
+        return value.astimezone(UTC) if value.utcoffset() is not None else None
+    if not isinstance(value, str) or not _TIMESTAMP.fullmatch(value):
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(UTC)
+    except ValueError:
+        return None
+
+
+def _period(value: Any) -> date | None:
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def _number(value: Any) -> Decimal | None:
+    if isinstance(value, dict):
+        value = value.get("total", value.get("value"))
+    if isinstance(value, bool):
+        return None
+    try:
+        result = Decimal(str(value))
+        return result if result.is_finite() else None
+    except InvalidOperation:
+        return None
+
+
+@dataclass(frozen=True)
+class PublicationFinding:
+    code: str
+    path: str
+    sha256: str | None
+    detail: str
+    ticker: str | None = None
+    period: str | None = None
+    severity: str = "STOP-SHIP"
+
+
+@dataclass
+class PublicationAudit:
+    decision_at: str
+    counts: dict[str, int] = field(default_factory=dict)
+    findings: list[PublicationFinding] = field(default_factory=list)
+    files: list[dict[str, str]] = field(default_factory=list)
+
+    @property
+    def blocked(self) -> bool:
+        return bool(self.findings)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "audit_version": "1",
+            "evidence_status": "VERIFIED",
+            "evidence_scope": "Local file/hash and contract checks only; no primary-text attestation.",
+            "scope": "Parsed statement candidates, published stock measurements, executable rule evidence.",
+            "decision_at": self.decision_at,
+            "blocked": self.blocked,
+            "counts": self.counts,
+            "finding_counts": dict(sorted(Counter(f.code for f in self.findings).items())),
+            "files": self.files,
+            "findings": [asdict(f) for f in self.findings],
+        }
+
+
+class _Audit:
+    def __init__(self, repo_root: Path, raw_dirs: Sequence[Path], decision: datetime):
+        self.root = repo_root.resolve()
+        self.decision = decision
+        self.report = PublicationAudit(decision.isoformat())
+        self.hashes: dict[Path, str] = {}
+        self.by_name: dict[str, list[Path]] = defaultdict(list)
+        self.by_sha: dict[str, list[Path]] = defaultdict(list)
+        self.raw_files: list[Path] = []
+        self.rule_objects: dict[str, Any] = {}
+        self.manifest_fetches: dict[str, list[Any]] = defaultdict(list)
+        self.indexed_all = False
+        for raw in sorted({Path(p).resolve() for p in raw_dirs}):
+            if not raw.is_dir():
+                self.add("RAW_DIRECTORY_MISSING", raw, "Configured raw evidence directory is missing.")
+                continue
+            self.raw_files.extend(p for p in sorted(raw.rglob("*")) if p.is_file())
+        self.raw_files = sorted(set(self.raw_files))
+        manifests = [p for p in self.raw_files if p.name.endswith("manifest.json")]
+        self.report.counts["raw_manifest_files"] = len(manifests)
+        for path in self.raw_files:
+            self.by_name[path.name].append(path)
+        for path in manifests:
+            data = self.read(path)
+            if data is None:
+                continue
+            entries = data.get("entries", data.get("documents", []))
+            if not isinstance(entries, list):
+                self.add("MANIFEST_INVALID", path, "entries/documents must be a list.")
+                continue
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    continue
+                sha = entry.get("sha256")
+                filename = entry.get("file", entry.get("name"))
+                if isinstance(sha, str) and _SHA.fullmatch(sha) and isinstance(filename, str):
+                    candidate = path.parent / filename
+                    if candidate.is_file():
+                        self.by_sha[sha.lower()].append(candidate.resolve())
+                        if entry.get("http_status", 200) == 200:
+                            self.manifest_fetches[sha.lower()].append(entry.get("fetched_at"))
+
+    def digest(self, path: Path) -> str | None:
+        path = path.resolve()
+        if path not in self.hashes:
+            try:
+                with path.open("rb") as handle:
+                    self.hashes[path] = hashlib.file_digest(handle, "sha256").hexdigest()
+            except OSError:
+                return None
+        return self.hashes[path]
+
+    def add(self, code: str, path: Path, detail: str, ticker: str | None = None,
+            period: str | None = None) -> None:
+        self.report.findings.append(PublicationFinding(
+            code, str(path.resolve()), self.digest(path), detail, ticker, period,
+        ))
+
+    def read(self, path: Path, *, rules: bool = False) -> dict[str, Any] | None:
+        try:
+            text = path.read_text(encoding="utf-8")
+            value = yaml.safe_load(text) if rules else json.loads(text)
+            if not isinstance(value, dict):
+                raise ValueError("top level must be an object")
+            self.digest(path)
+            return value
+        except (OSError, UnicodeError, ValueError, yaml.YAMLError) as exc:
+            self.add("FILE_UNREADABLE", path, str(exc))
+            return None
+
+    def time(self, value: Any, field_name: str, path: Path, ticker: str | None = None,
+             period: str | None = None, *, limit: datetime | None = None) -> datetime | None:
+        result = _timestamp(value)
+        if result is None:
+            self.add("TIMESTAMP_MISSING_OR_INVALID", path,
+                     f"{field_name} requires an exact timezone-aware timestamp with seconds; got {value!r}.",
+                     ticker, period)
+        elif result > (limit or self.decision):
+            self.add("KNOWN_AT_TIME_VIOLATION", path,
+                     f"{field_name}={result.isoformat()} is after decision {(limit or self.decision).isoformat()}.",
+                     ticker, period)
+        return result
+
+    def source(self, source: Any, path: Path, ticker: str | None, period: str | None,
+               limit: datetime) -> str | None:
+        if not isinstance(source, dict):
+            self.add("SOURCE_MISSING", path, "Source must be an object.", ticker, period)
+            return None
+        fetched = self.time(source.get("fetched_at"), "source.fetched_at", path, ticker, period, limit=limit)
+        published = None
+        if "published_at" in source:
+            published = self.time(source["published_at"], "source.published_at", path, ticker, period, limit=limit)
+        if fetched and published and published > fetched:
+            self.add("SOURCE_TIME_ORDER_INVALID", path, "published_at is after fetched_at.", ticker, period)
+        end = _period(period)
+        if end and fetched and end > fetched.date():
+            self.add("PERIOD_AFTER_FETCH", path, "Statement period ends after source was fetched.", ticker, period)
+        sha = source.get("sha256")
+        if not isinstance(sha, str) or not _SHA.fullmatch(sha):
+            self.add("SOURCE_HASH_MISSING_OR_INVALID", path, "Source requires a full SHA-256 digest.", ticker, period)
+            return None
+        sha = sha.lower()
+        manifest_fetches = self.manifest_fetches.get(sha, [])
+        if fetched and manifest_fetches and fetched not in [_timestamp(v) for v in manifest_fetches]:
+            self.add("SOURCE_FETCH_MANIFEST_MISMATCH", path,
+                     "Declared fetched_at does not match any exact successful archived fetch for this hash.", ticker, period)
+        filename = source.get("file", source.get("path"))
+        candidates: list[Path] = []
+        if isinstance(filename, str) and filename:
+            ref = Path(filename)
+            direct = [ref] if ref.is_absolute() else [path.parent / ref, self.root / ref]
+            direct = [p.resolve() for p in direct if p.is_file()]
+            if direct:
+                if any(self.digest(p) == sha for p in direct):
+                    return sha
+                self.add("SOURCE_HASH_MISMATCH", path,
+                         f"Explicit source file {filename!r} does not match declared sha256={sha}.", ticker, period)
+                return sha
+            candidates.extend(self.by_name.get(ref.name, []))
+        candidates.extend(self.by_sha.get(sha, []))
+        if any(self.digest(p) == sha for p in candidates):
+            return sha
+        # Relocated/raw files without manifests are resolved by content, never URL guessing.
+        if not self.indexed_all:
+            for candidate in self.raw_files:
+                actual = self.digest(candidate)
+                if actual:
+                    self.by_sha[actual].append(candidate)
+            self.indexed_all = True
+        if any(self.digest(p) == sha for p in self.by_sha.get(sha, [])):
+            return sha
+        self.add("SOURCE_FILE_UNRESOLVED", path,
+                 f"No readable local source matches sha256={sha}; file={filename!r}.", ticker, period)
+        return sha
+
+    def sources(self, values: Any, path: Path, ticker: str, period: str | None,
+                limit: datetime) -> set[str]:
+        if not isinstance(values, list) or not values:
+            self.add("SOURCE_MISSING", path, "Measurement requires a nonempty sources list.", ticker, period)
+            return set()
+        return {sha for value in values if (sha := self.source(value, path, ticker, period, limit))}
+
+    def parsed(self, directory: Path) -> dict[str, list[dict[str, Any]]]:
+        files = sorted(directory.glob("*.json"))
+        self.report.counts.update(parsed_input_files=len(files), parsed_candidates=0, parsed_rejected=0)
+        if not directory.is_dir():
+            self.add("PARSED_DIRECTORY_MISSING", directory, "Parsed input directory is missing.")
+        statements: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for path in files:
+            data = self.read(path)
+            if data is None:
+                continue
+            ticker = str(data.get("ticker", "")).upper()
+            if not ticker:
+                self.add("TICKER_MISSING", path, "Parsed statement has no ticker.")
+            ir = "line_items" in data and "captions" not in data
+            eligible = not ir or data.get("parse_confidence") == "full"
+            self.report.counts["parsed_candidates" if eligible else "parsed_rejected"] += 1
+            end_text = data.get("period_end", data.get("statement_date"))
+            end = _period(end_text)
+            label = data.get("period_label")
+            if not label and end:
+                label = f"{end.year}/" + ({3: "3A", 6: "6A", 9: "9A", 12: "Yıllık"}.get(end.month, f"{end.month:02d}"))
+                if data.get("fiscal_note") and re.fullmatch(r"\d{4}/\d{2}", str(data.get("period", ""))):
+                    label = data["period"]
+            record = {"path": path, "data": data, "period": end_text, "label": label,
+                      "eligible": eligible, "hashes": set()}
+            statements[ticker].append(record)
+            if not eligible:
+                continue  # An explicitly rejected parse may safely remain in the archive.
+            if ir:
+                from ..ir.parse import PARSER_VERSION
+
+                if data.get("parser_version") != PARSER_VERSION:
+                    self.add("PARSER_CACHE_STALE", path,
+                             f"parser_version={data.get('parser_version')!r}; rerun fixed installed parser {PARSER_VERSION!r} on the pinned raw bytes.", ticker, end_text)
+            if end is None:
+                self.add("STATEMENT_PERIOD_INVALID", path, "Statement period must be exact YYYY-MM-DD.", ticker)
+            elif end > self.decision.date():
+                self.add("KNOWN_AT_TIME_VIOLATION", path, "Statement period is after decision time.", ticker, end_text)
+            decision = self.decision
+            for time_key in ("parsed_at", "decision_at"):
+                if time_key in data:
+                    stamp = self.time(data[time_key], time_key, path, ticker, end_text)
+                    if stamp:
+                        decision = min(decision, stamp)
+            values = [data.get("source")] if ir else data.get("sources")
+            record["hashes"] = self.sources(values, path, ticker, end_text, decision)
+            record["sources"] = values
+            adjustments = data.get("adjustments") or {}
+            b = adjustments.get("B") if isinstance(adjustments, dict) else None
+            if not isinstance(b, dict) or b.get("exhaustive") is not True or _number(b) is None or _number(b) < 0:
+                self.add("POSITIVE_NUMERATOR_B_UNPROVEN", path,
+                         "B adds to (B+C-D)/E. Missing/non-exhaustive B cannot be assumed zero or advertised as an upper bound; prove complete B before publication.",
+                         ticker, end_text)
+            if not isinstance(data.get("line_items" if ir else "captions"), dict):
+                self.add("STATEMENT_SHAPE_INVALID", path, "Statement requires captions or line_items mapping.", ticker, end_text)
+            warnings = data.get("warnings", []) or []
+            if not isinstance(warnings, list):
+                self.add("STATEMENT_SHAPE_INVALID", path, "warnings must be a list.", ticker, end_text)
+                warnings = []
+            if any("WITHOUT amounts" in str(w) for w in warnings):
+                self.add("UNREADABLE_CAPTION", path, "Parser saw a caption without readable amounts; unknown is not zero.", ticker, end_text)
+            try:
+                record["statement"] = parse_statement(data, str(path))
+            except (EngineError, ValueError, TypeError, KeyError, ArithmeticError, AttributeError) as exc:
+                self.add("STATEMENT_ENGINE_REJECTED", path, str(exc), ticker, end_text)
+        return statements
+
+    def rules(self, directory: Path) -> set[str]:
+        paths = sorted(set(directory.glob("*.yaml")) | set(directory.glob("*.yml")))
+        self.report.counts.update(ruleset_files=len(paths), executable_rules=0)
+        if not paths:
+            self.add("RULESETS_MISSING", directory, "No ruleset files found.")
+        versions: set[str] = set()
+        for path in paths:
+            raw = self.read(path, rules=True)
+            if raw is None:
+                continue
+            if not raw.get("ruleset_id") or not raw.get("version"):
+                self.add("RULESET_IDENTITY_MISSING", path, "ruleset_id and version are required.")
+            else:
+                versions.add(f"{raw['ruleset_id']}@{raw['version']}")
+            sources = raw.get("sources") or {}
+            screens = raw.get("screens")
+            if not isinstance(screens, list) or not screens:
+                self.add("EXECUTABLE_RULES_MISSING", path, "Ruleset requires a nonempty screens list.")
+                continue
+            nodes = [(f"screens[{i}]", node) for i, node in enumerate(screens)]
+            grace = raw.get("grace_band")
+            if isinstance(grace, dict) and "exceedance_tolerance" in grace:
+                nodes.append(("grace_band", grace))
+            for name, node in nodes:
+                self.report.counts["executable_rules"] += 1
+                if not isinstance(node, dict):
+                    self.add("EXECUTABLE_RULE_INVALID", path, f"{name} must be an object.")
+                    continue
+                if "quote_reported" in node:
+                    self.add("RULE_QUOTE_REPORTED", path, f"{name}: secondary quote_reported is not executable primary evidence.")
+                quotes = node.get("quote")
+                quotes = quotes if isinstance(quotes, list) else [quotes]
+                if not quotes or any(not isinstance(q, dict) or not str(q.get("text", "")).strip()
+                                     or not q.get("source") for q in quotes):
+                    self.add("RULE_PRIMARY_QUOTE_MISSING", path, f"{name}: each quote needs primary text and a named source.")
+                    continue
+                for quote in quotes:
+                    key = quote["source"]
+                    source = sources.get(key) if isinstance(sources, dict) and isinstance(key, str) else None
+                    if not isinstance(source, dict):
+                        self.add("RULE_PRIMARY_SOURCE_MISSING", path, f"{name}: quoted source {key!r} is absent.")
+                        continue
+                    if str(source.get("evidence_status", source.get("status", ""))).upper() in {"REPORTED", "SECONDARY", "[VARSAYIM]", "[SAHİP]"}:
+                        self.add("RULE_PRIMARY_SOURCE_UNVERIFIED", path, f"{name}: source {key!r} is explicitly non-primary/unverified.")
+                    self.source(source, path, None, None, self.decision)
+            try:
+                rule = parse_ruleset(raw, path)
+                if rule.method_version in self.rule_objects:
+                    self.add("DUPLICATE_RULESET_VERSION", path, "Multiple ruleset files define this method_version.")
+                self.rule_objects[rule.method_version] = rule
+            except (EngineError, ValueError, TypeError, KeyError, ArithmeticError, AttributeError) as exc:
+                self.add("RULESET_ENGINE_REJECTED", path, str(exc))
+        return versions
+
+    def measured(self, row: dict[str, Any], path: Path, statements: dict[str, list[dict[str, Any]]],
+                 versions: set[str]) -> None:
+        olcum = row.get("olcum")
+        if olcum is None:
+            return
+        ticker = str(row.get("ticker", "")).upper()
+        if not isinstance(olcum, dict):
+            self.add("MEASUREMENT_INVALID", path, "olcum must be an object or null.", ticker)
+            return
+        period = str(olcum.get("period", ""))
+        computed = self.time(olcum.get("computed_at"), "olcum.computed_at", path, ticker, period)
+        method = olcum.get("method_version")
+        if not isinstance(method, str) or method not in versions:
+            self.add("MEASUREMENT_RULESET_UNKNOWN", path, "method_version does not match an audited ruleset.", ticker, period)
+        if olcum.get("status") not in ("uygun", "yakin", "degil") or not isinstance(olcum.get("bounded"), bool):
+            self.add("MEASUREMENT_CONTRACT_INVALID", path, "Measurement requires a valid status and boolean bounded.", ticker, period)
+        matches = [s for s in statements.get(ticker, []) if s["label"] == period or s["period"] == period]
+        exact_period = matches[0]["period"] if len(matches) == 1 else olcum.get("period_end")
+        hashes = self.sources(olcum.get("sources"), path, ticker, exact_period or period,
+                              min(computed, self.decision) if computed else self.decision)
+        if len([s for s in matches if s["eligible"]]) > 1:
+            self.add("PARSED_PERIOD_AMBIGUOUS", path, "Multiple eligible statements have the published ticker/period.", ticker, period)
+        matches = [s for s in matches if s["eligible"] and hashes and hashes == s["hashes"]]
+        if len(matches) != 1:
+            self.add("PUBLISHED_INPUT_UNRESOLVED", path,
+                     "Published ticker/period/source hashes must identify exactly one eligible parsed statement.", ticker, period)
+            return
+        statement = matches[0]
+        self.sources(statement.get("sources"), statement["path"], ticker, statement["period"],
+                     min(computed, self.decision) if computed else self.decision)
+        if "period_end" in olcum and olcum["period_end"] != statement["period"]:
+            self.add("PUBLISHED_PERIOD_MISMATCH", path, "period_end differs from matched parsed statement.", ticker, period)
+        data = statement["data"]
+        adjustments = data.get("adjustments") or {}
+        adjustments = adjustments if isinstance(adjustments, dict) else {}
+        ratios = olcum.get("ratios")
+        if not isinstance(ratios, dict):
+            self.add("PUBLISHED_RATIOS_MISSING", path, "Measurement requires ratio objects.", ticker, period)
+            return
+        b = adjustments.get("B")
+        if not isinstance(b, dict) or b.get("exhaustive") is not True:
+            self.add("PUBLISHED_POSITIVE_NUMERATOR_UNPROVEN", path,
+                     "Published income ratio depends on unknown/non-exhaustive B; bounded=true cannot fix its direction.", ticker, period)
+        for code, kind in (("D", "gelir"), ("G", "varlik"), ("J", "borc")):
+            adjustment = adjustments.get(code)
+            exhaustive = isinstance(adjustment, dict) and adjustment.get("exhaustive") is True
+            ratio = ratios.get(kind)
+            if not isinstance(ratio, dict):
+                self.add("PUBLISHED_RATIO_MISSING", path, f"Missing {kind} ratio.", ticker, period)
+                continue
+            value = _number(ratio.get("value_pct"))
+            threshold = _number(ratio.get("threshold_pct"))
+            if (value is None or value < 0 or threshold is None or threshold <= 0
+                    or "grace_pct" not in ratio or not isinstance(ratio.get("numerator_note"), str)
+                    or not isinstance(ratio.get("bounded"), bool)):
+                self.add("PUBLISHED_RATIO_INVALID", path, f"{kind} requires finite nonnegative value, positive threshold, grace_pct, note and bounded.", ticker, period)
+            if ratio.get("grace_pct") is not None:
+                grace = _number(ratio["grace_pct"])
+                if grace is None or (threshold is not None and grace < threshold):
+                    self.add("PUBLISHED_RATIO_INVALID", path, f"{kind}: invalid grace_pct.", ticker, period)
+            if not exhaustive and (ratio.get("bounded") is not True or olcum.get("bounded") is not True):
+                self.add("DEDUCTION_BOUND_UNLABELED", path, f"Unknown/non-exhaustive {code} deduction requires bounded=true on ratio and measurement.", ticker, period)
+        rule = self.rule_objects.get(method) if isinstance(method, str) else None
+        if rule is None or statement.get("statement") is None:
+            self.add("MEASUREMENT_RECOMPUTATION_UNAVAILABLE", path, "Validated rule and statement are required for publication recomputation.", ticker, period)
+            return
+        try:
+            expected = compute_olcum(statement["statement"], rule)
+        except (EngineError, ValueError, TypeError, KeyError, ArithmeticError, AttributeError) as exc:
+            self.add("MEASUREMENT_ENGINE_REJECTED", path, str(exc), ticker, period)
+            return
+        expected_contract = expected.to_contract_olcum()
+        for key in ("status", "bounded", "period", "period_end"):
+            if key in olcum and olcum[key] != expected_contract[key]:
+                self.add("MEASUREMENT_RECOMPUTATION_MISMATCH", path, f"{key} differs from the exact parsed statement/ruleset recomputation.", ticker, period)
+        for kind, expected_ratio in expected_contract["ratios"].items():
+            published_ratio = ratios.get(kind)
+            if not isinstance(published_ratio, dict):
+                continue
+            for key, value in expected_ratio.items():
+                if key != "numerator_note" and published_ratio.get(key) != value:
+                    self.add("MEASUREMENT_RECOMPUTATION_MISMATCH", path, f"ratios.{kind}.{key} differs from recomputation.", ticker, period)
+        purification = row.get("arindirma")
+        if isinstance(purification, dict) and purification.get("oran_pct") is not None:
+            self.add("PURIFICATION_METHOD_UNSUPPORTED", path,
+                     "A numeric dividend-percentage purification claim has no validated share-based amount/evidence contract; withhold until the primary-method discrepancy is resolved.", ticker, period)
+
+    def site(self, directory: Path, statements: dict[str, list[dict[str, Any]]], versions: set[str]) -> None:
+        paths = sorted(directory.rglob("*.json"))
+        self.report.counts["site_json_files"] = len(paths)
+        for required in ("universe.json", "meta.json", "funds.json"):
+            if not (directory / required).is_file():
+                self.add("SITE_ARTIFACT_MISSING", directory / required, "Required site contract file is missing.")
+        documents = {path: self.read(path) for path in paths}
+        universe = documents.get(directory / "universe.json") or {}
+        meta = documents.get(directory / "meta.json") or {}
+        funds = documents.get(directory / "funds.json") or {}
+        if not isinstance(funds.get("funds"), list):
+            self.add("FUNDS_CONTRACT_INVALID", directory / "funds.json", "funds must be an explicit list; fund values are outside this measurement audit's scope.")
+        self.time(meta.get("generated_at"), "meta.generated_at", directory / "meta.json")
+        rows = universe.get("companies")
+        if not isinstance(rows, list):
+            self.add("UNIVERSE_INVALID", directory / "universe.json", "companies must be a list.")
+            rows = []
+        by_ticker: dict[str, dict[str, Any]] = {}
+        measured_n = 0
+        for row in rows:
+            if not isinstance(row, dict) or not row.get("ticker"):
+                self.add("UNIVERSE_ROW_INVALID", directory / "universe.json", "Company row requires a ticker.")
+                continue
+            ticker = str(row["ticker"]).upper()
+            if ticker in by_ticker:
+                self.add("DUPLICATE_TICKER", directory / "universe.json", "Duplicate company ticker.", ticker)
+            by_ticker[ticker] = row
+            measured_n += row.get("olcum") is not None
+            self.measured(row, directory / "universe.json", statements, versions)
+        pages = sorted(directory.glob("hisse/*.json"))
+        measured_pages = 0
+        for path in pages:
+            row = documents.get(path)
+            if row is None:
+                continue
+            ticker = str(row.get("ticker", "")).upper()
+            if ticker != path.stem.upper():
+                self.add("HISSE_TICKER_MISMATCH", path, "Filename and row ticker disagree.", ticker)
+            peer = by_ticker.get(ticker)
+            shared = ("ticker", "name", "sector", "official", "olcum", "olcum_durum", "beyan")
+            if peer is None or any(peer.get(key) != row.get(key) for key in shared):
+                self.add("SITE_MEASUREMENT_MISMATCH", path, "Detail shared fields differ from universe or ticker is absent there.", ticker)
+            if row.get("olcum") is None and isinstance(row.get("arindirma"), dict) and row["arindirma"].get("oran_pct") is not None:
+                self.add("PURIFICATION_WITHOUT_MEASUREMENT", path, "Purification percentage exists without a measurement.", ticker)
+            measured_pages += row.get("olcum") is not None
+            self.measured(row, path, statements, versions)
+        for ticker in by_ticker:
+            if not (directory / "hisse" / f"{ticker}.json").is_file():
+                self.add("HISSE_PAGE_MISSING", directory / "universe.json", "Company detail JSON is missing.", ticker)
+        self.report.counts.update(site_company_rows=len(rows), site_measured_rows=measured_n,
+                                  hisse_files=len(pages), site_measured_hisse=measured_pages)
+        counts = meta.get("counts")
+        if not isinstance(counts, dict):
+            self.add("SITE_COUNTS_INVALID", directory / "meta.json", "meta.counts must be an object.")
+            counts = {}
+        for key, actual in (("companies", len(rows)), ("olcum", measured_n), ("hisse_pages", len(pages))):
+            claimed = counts.get(key)
+            if type(claimed) is not int or claimed != actual:
+                self.add("SITE_COUNT_MISMATCH", directory / "meta.json", f"counts.{key}={claimed!r}; actual file-derived count={actual}.")
+
+
+def audit_publication(*, parsed_dir: Path, site_dir: Path, rulesets_dir: Path,
+                      raw_dirs: Sequence[Path], repo_root: Path,
+                      decision_at: str | datetime) -> PublicationAudit:
+    """Return findings without changing any input; invalid cutoff raises ValueError.
+
+    All top-level ruleset YAMLs are executable candidates, including historical
+    comparison regimes. Explicitly partial/failed IR parses are inventoried but
+    may not be published. Full/canonical candidates must pass the input checks.
+    Manifests may resolve source bytes by SHA; they never supply missing clocks.
+    """
+    decision = _timestamp(decision_at)
+    if decision is None:
+        raise ValueError("decision_at must be an exact timezone-aware timestamp with seconds")
+    audit = _Audit(Path(repo_root), raw_dirs, decision)
+    statements = audit.parsed(Path(parsed_dir).resolve())
+    versions = audit.rules(Path(rulesets_dir).resolve())
+    audit.site(Path(site_dir).resolve(), statements, versions)
+    audit.report.counts["stop_ship_findings"] = len(audit.report.findings)
+    audit.report.files = [{"path": str(path), "sha256": sha} for path, sha in sorted(audit.hashes.items())]
+    return audit.report
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--parsed-dir", type=Path, default=_PIPELINE / "data/parsed/ir")
+    parser.add_argument("--site-dir", type=Path, default=_PIPELINE / "data/out/site")
+    parser.add_argument("--rulesets-dir", type=Path, default=_ROOT / "saglama/rulesets")
+    parser.add_argument("--repo-root", type=Path, default=_ROOT)
+    parser.add_argument("--raw-dir", type=Path, action="append", dest="raw_dirs")
+    parser.add_argument("--decision-at", required=True, help="Exact ISO timestamp with timezone, e.g. 2026-09-05T00:00:00Z")
+    args = parser.parse_args(argv)
+    try:
+        report = audit_publication(
+            parsed_dir=args.parsed_dir, site_dir=args.site_dir, rulesets_dir=args.rulesets_dir,
+            raw_dirs=args.raw_dirs if args.raw_dirs is not None else [_PIPELINE / "data/raw"],
+            repo_root=args.repo_root, decision_at=args.decision_at,
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
+    print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+    return 1 if report.blocked else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

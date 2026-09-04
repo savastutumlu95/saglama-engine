@@ -1,0 +1,426 @@
+"""Adversarial publication-gate fixtures; no live archive or network required."""
+
+from __future__ import annotations
+import hashlib
+import json
+import subprocess
+import sys
+from copy import deepcopy
+from datetime import datetime
+from pathlib import Path
+import pytest
+import yaml
+from saglama_engine.engine.publication import audit_publication, main
+from saglama_engine.engine.rulesets import parse_ruleset
+from saglama_engine.engine.screens import compute_olcum
+from saglama_engine.engine.statements import REQUIRED_CAPTIONS, parse_statement
+
+
+def _write(path: Path, value: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value), encoding="utf-8")
+
+
+@pytest.fixture
+def archive(tmp_path):
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    document = raw / "statement.pdf"
+    document.write_bytes(b"synthetic fixture statement evidence, not a real financial report")
+    source = {
+        "file": str(document),
+        "sha256": hashlib.sha256(document.read_bytes()).hexdigest(),
+        "url": "https://example.invalid/statement.pdf",
+        "fetched_at": "2026-07-17T12:34:56Z",
+    }
+    parsed = {
+        "ticker": "TEST", "period_end": "2026-06-30", "unit": "TL",
+        "captions": dict.fromkeys(REQUIRED_CAPTIONS, 0) | {"hasilat": 1000, "toplam_varliklar": 1000},
+        "adjustments": {"B": {"total": 0, "exhaustive": True}},
+        "sources": [source],
+    }
+    rules = {
+        "ruleset_id": "test_rules", "version": "v1", "status": "active",
+        "sources": {"primary": deepcopy(source)},
+        "screens": [
+            {"id": sid, "name": sid, "threshold": threshold, "comparator": "<=",
+             "denominator": {"definition": denominator},
+             "quote": {"text": "Synthetic primary quotation fixture.", "source": "primary",
+                       "clause": "fixture 1", "pdf_page": 1}}
+            for sid, threshold, denominator in (
+                ("mahzurlu_gelir", 0.05, "toplam gelir"),
+                ("faizli_varliklar", 0.33, "toplam varlıklar"),
+                ("faizli_borclar", 0.33, "toplam varlıklar"),
+            )
+        ],
+    }
+    expected = compute_olcum(parse_statement(parsed), parse_ruleset(rules, tmp_path / "rules/test_rules.yaml"))
+    row = {"ticker": "TEST", "olcum": expected.to_contract_olcum()}
+    row["olcum"]["computed_at"] = "2026-07-18T12:00:00Z"
+    config = {"parsed_dir": tmp_path / "parsed", "site_dir": tmp_path / "site",
+              "rulesets_dir": tmp_path / "rules", "raw_dirs": [raw], "repo_root": tmp_path,
+              "decision_at": "2026-09-05T00:00:00Z"}
+    paths = {
+        "parsed": config["parsed_dir"] / "TEST.json",
+        "universe": config["site_dir"] / "universe.json",
+        "detail": config["site_dir"] / "hisse/TEST.json",
+        "rules": config["rulesets_dir"] / "test_rules.yaml",
+        "document": document,
+    }
+    _write(paths["parsed"], parsed)
+    _write(paths["universe"], {"companies": [row]})
+    _write(paths["detail"], row)
+    _write(config["site_dir"] / "meta.json", {
+        "generated_at": "2026-07-18T12:00:00Z",
+        "counts": {"companies": 1, "olcum": 1, "hisse_pages": 1},
+    })
+    _write(config["site_dir"] / "funds.json", {"funds": []})
+    paths["rules"].parent.mkdir()
+    paths["rules"].write_text(yaml.safe_dump(rules), encoding="utf-8")
+    return config, paths, parsed, row, rules
+
+
+def _codes(archive):
+    return {finding.code for finding in audit_publication(**archive[0]).findings}
+
+
+def _row(archive, row):
+    _write(archive[1]["universe"], {"companies": [row]})
+    _write(archive[1]["detail"], row)
+
+
+def test_passes_zero_unknown_deductions_with_upper_bound_and_auditable_counts(archive):
+    report = audit_publication(**archive[0])
+    assert report.findings == []
+    assert report.blocked is False
+    assert report.counts["parsed_input_files"] == 1
+    assert report.counts["site_company_rows"] == 1
+    assert report.counts["site_measured_rows"] == 1
+    assert report.counts["site_json_files"] == 4
+    assert report.counts["executable_rules"] == 3
+    assert report.to_dict()["evidence_status"] == "VERIFIED"
+    assert all(len(record["sha256"]) == 64 for record in report.files)
+
+
+@pytest.mark.parametrize("b", [None, {"total": 0, "exhaustive": False},
+                               {"total": 90, "exhaustive": False},
+                               {"total": 0, "exhaustive": "true"},
+                               {"total": "NaN", "exhaustive": True},
+                               {"total": -1, "exhaustive": True}])
+def test_unknown_or_non_exhaustive_positive_b_blocks_even_when_bounded(archive, b):
+    _, paths, parsed, _, _ = archive
+    parsed["adjustments"] = {} if b is None else {"B": b}
+    _write(paths["parsed"], parsed)
+    report = audit_publication(**archive[0])
+    finding = next(f for f in report.findings if f.code == "POSITIVE_NUMERATOR_B_UNPROVEN")
+    assert finding.severity == "STOP-SHIP"
+    assert finding.ticker == "TEST" and finding.period == "2026-06-30"
+    assert finding.sha256 == hashlib.sha256(paths["parsed"].read_bytes()).hexdigest()
+
+
+@pytest.mark.parametrize("code,kind", [("D", "gelir"), ("G", "varlik"), ("J", "borc")])
+def test_unknown_deduction_requires_bound_label(archive, code, kind):
+    _, paths, parsed, row, _ = archive
+    parsed["adjustments"][code] = {"total": 0, "exhaustive": False}
+    _write(paths["parsed"], parsed)
+    row["olcum"]["ratios"][kind]["bounded"] = False
+    _row(archive, row)
+    assert "DEDUCTION_BOUND_UNLABELED" in _codes(archive)
+
+
+@pytest.mark.parametrize("stamp", [None, "2026-06-30", "2026-07-17T12:34:56",
+                                   "2026-07-17T12:34Z", "not a timestamp"])
+def test_export_date_or_manifest_never_substitutes_for_exact_fetch(archive, stamp):
+    config, _, _, row, _ = archive
+    src = row["olcum"]["sources"][0]
+    _write(config["raw_dirs"][0] / "manifest.json", {"entries": [deepcopy(src)]})
+    src["date"] = "2026-06-30"
+    if stamp is None:
+        src.pop("fetched_at")
+    else:
+        src["fetched_at"] = stamp
+    _row(archive, row)
+    assert "TIMESTAMP_MISSING_OR_INVALID" in _codes(archive)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("fetched_at", "2026-07-18T12:00:01Z"),
+    ("published_at", "2026-07-19T12:00:00Z"),
+])
+def test_source_known_after_measurement_is_rejected_despite_later_release(archive, field, value):
+    row = archive[3]
+    row["olcum"]["sources"][0][field] = value
+    _row(archive, row)
+    assert "KNOWN_AT_TIME_VIOLATION" in _codes(archive)
+
+
+def test_current_fetch_cannot_backdate_historical_decision(archive):
+    config = dict(archive[0], decision_at="2024-07-01T00:00:00Z")
+    report = audit_publication(**config)
+    assert report.blocked
+    assert any(f.code == "KNOWN_AT_TIME_VIOLATION" for f in report.findings)
+
+
+def test_document_tampering_and_wrong_hash_fail_closed(archive):
+    archive[1]["document"].write_bytes(b"modified bytes")
+    assert "SOURCE_HASH_MISMATCH" in _codes(archive)
+
+
+def test_source_hash_resolves_relocated_archive_by_manifest_not_url(archive):
+    config, paths, parsed, row, rules = archive
+    original = paths["document"]
+    moved = original.parent / "different-name.pdf"
+    original.rename(moved)
+    source = parsed["sources"][0]
+    source.pop("file")
+    row["olcum"]["sources"] = [deepcopy(source)]
+    rules["sources"]["primary"] = dict(source, file=str(moved))
+    _write(original.parent / "manifest.json", {"documents": [dict(source, file=moved.name)]})
+    _write(paths["parsed"], parsed)
+    _row(archive, row)
+    paths["rules"].write_text(yaml.safe_dump(rules), encoding="utf-8")
+    assert audit_publication(**config).findings == []
+    source["sha256"] = "f" * 64
+    _write(paths["parsed"], parsed)
+    assert "SOURCE_FILE_UNRESOLVED" in _codes(archive)
+
+
+def test_hash_lookup_without_manifest_uses_actual_file_bytes(archive):
+    _, paths, parsed, row, rules = archive
+    for source in (parsed["sources"][0], row["olcum"]["sources"][0]):
+        source.pop("file")
+    _write(paths["parsed"], parsed)
+    _row(archive, row)
+    paths["rules"].write_text(yaml.safe_dump(rules), encoding="utf-8")
+    assert _codes(archive) == set()
+
+
+@pytest.mark.parametrize("mode,code", [
+    ("reported", "RULE_QUOTE_REPORTED"),
+    ("missing", "RULE_PRIMARY_QUOTE_MISSING"),
+    ("empty_text", "RULE_PRIMARY_QUOTE_MISSING"),
+    ("missing_source", "RULE_PRIMARY_SOURCE_MISSING"),
+    ("secondary_source", "RULE_PRIMARY_SOURCE_UNVERIFIED"),
+])
+def test_rule_requires_primary_quoted_local_evidence(archive, mode, code):
+    _, paths, _, _, rules = archive
+    screen = rules["screens"][0]
+    if mode == "reported":
+        screen["quote_reported"] = screen.pop("quote")
+    elif mode == "missing":
+        screen.pop("quote")
+    elif mode == "empty_text":
+        screen["quote"]["text"] = "  "
+    elif mode == "missing_source":
+        screen["quote"]["source"] = "absent"
+    else:
+        rules["sources"]["primary"]["evidence_status"] = "REPORTED"
+    paths["rules"].write_text(yaml.safe_dump(rules), encoding="utf-8")
+    assert code in _codes(archive)
+
+
+def test_executable_grace_band_needs_its_own_quote(archive):
+    rules = archive[4]
+    rules["grace_band"] = {"exceedance_tolerance": 0.10}
+    archive[1]["rules"].write_text(yaml.safe_dump(rules), encoding="utf-8")
+    assert "RULE_PRIMARY_QUOTE_MISSING" in _codes(archive)
+
+
+def test_statement_source_hash_must_match_published_measurement(archive):
+    row = archive[3]
+    row["olcum"]["sources"][0]["sha256"] = "a" * 64
+    _row(archive, row)
+    assert "PUBLISHED_INPUT_UNRESOLVED" in _codes(archive)
+
+
+def test_conflicting_duplicate_input_cannot_silently_select_first(archive):
+    config, _, parsed, _, _ = archive
+    _write(config["parsed_dir"] / "TEST_duplicate.json", dict(parsed, captions={"hasilat": 999}))
+    assert "PUBLISHED_INPUT_UNRESOLVED" in _codes(archive)
+
+
+def test_special_fiscal_label_must_be_preserved(archive):
+    _, paths, parsed, row, _ = archive
+    parsed["period_label"] = "2026/06"
+    _write(paths["parsed"], parsed)
+    assert "PUBLISHED_INPUT_UNRESOLVED" in _codes(archive)
+    row["olcum"]["period"] = "2026/06"
+    _row(archive, row)
+    assert _codes(archive) == set()
+
+
+def test_excluded_partial_parser_is_inventory_only_but_cannot_be_published(archive):
+    config = archive[0]
+    partial = {"ticker": "OTHER", "line_items": {}, "parse_confidence": "partial",
+               "statement_date": "2026-06-30"}
+    _write(config["parsed_dir"] / "OTHER.json", partial)
+    report = audit_publication(**config)
+    assert not report.blocked
+    assert report.counts["parsed_rejected"] == 1
+    partial["ticker"] = "TEST"
+    _write(archive[1]["parsed"], partial)
+    assert "PUBLISHED_INPUT_UNRESOLVED" in _codes(archive)
+
+
+@pytest.mark.parametrize("mode,code", [
+    ("stale", "SITE_MEASUREMENT_MISMATCH"),
+    ("missing", "HISSE_PAGE_MISSING"),
+    ("different", "SITE_MEASUREMENT_MISMATCH"),
+    ("duplicate", "DUPLICATE_TICKER"),
+])
+def test_site_inventory_and_measurements_are_consistent(archive, mode, code):
+    config, paths, _, row, _ = archive
+    if mode == "stale":
+        _write(config["site_dir"] / "hisse/OLD.json", {"ticker": "OLD", "olcum": None})
+    elif mode == "missing":
+        paths["detail"].unlink()
+    elif mode == "different":
+        _write(paths["detail"], dict(row, olcum=None))
+    else:
+        _write(paths["universe"], {"companies": [row, row]})
+    assert code in _codes(archive)
+
+
+def test_missing_directories_and_malformed_files_block(archive):
+    archive[1]["parsed"].write_text("{broken", encoding="utf-8")
+    archive[1]["rules"].unlink()
+    (archive[0]["site_dir"] / "funds.json").unlink()
+    codes = _codes(archive)
+    assert {"FILE_UNREADABLE", "RULESETS_MISSING", "SITE_ARTIFACT_MISSING"} <= codes
+
+
+def test_audit_is_read_only_and_does_not_open_network_or_database(archive, monkeypatch):
+    import socket
+    import sqlite3
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("network/database access forbidden")
+
+    monkeypatch.setattr(socket, "socket", forbidden)
+    monkeypatch.setattr(sqlite3, "connect", forbidden)
+    root = archive[0]["repo_root"]
+    before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in root.rglob("*") if p.is_file()}
+    assert not audit_publication(**archive[0]).blocked
+    after = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in root.rglob("*") if p.is_file()}
+    assert before == after
+
+
+@pytest.mark.parametrize("decision", ["2026-09-05", datetime(2026, 9, 5), "2026-09-05T00:00:00"])
+def test_decision_clock_cannot_be_date_only_or_naive(archive, decision):
+    with pytest.raises(ValueError, match="timezone-aware"):
+        audit_publication(**dict(archive[0], decision_at=decision))
+
+
+def _cli_args(config):
+    return ["--parsed-dir", str(config["parsed_dir"]), "--site-dir", str(config["site_dir"]),
+            "--rulesets-dir", str(config["rulesets_dir"]), "--raw-dir", str(config["raw_dirs"][0]),
+            "--repo-root", str(config["repo_root"]), "--decision-at", config["decision_at"]]
+
+
+def test_cli_machine_readable_nonzero_on_blocked(archive, capsys):
+    assert main(_cli_args(archive[0])) == 0
+    assert json.loads(capsys.readouterr().out)["blocked"] is False
+    archive[1]["document"].write_bytes(b"tampered")
+    assert main(_cli_args(archive[0])) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["blocked"] is True
+    assert report["findings"][0]["severity"] == "STOP-SHIP"
+
+
+def test_python_module_entry_point(archive):
+    result = subprocess.run([sys.executable, "-m", "saglama_engine.engine.publication",
+                             *_cli_args(archive[0])], capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["counts"]["site_measured_rows"] == 1
+
+
+@pytest.mark.parametrize("value", [-1000000, float("nan"), float("inf"), None, "unknown"])
+def test_impossible_published_ratios_are_blocked_even_with_exhaustive_inputs(archive, value):
+    _, paths, parsed, row, _ = archive
+    for code in ("D", "G", "J"):
+        parsed["adjustments"][code] = {"total": 0, "exhaustive": True}
+    _write(paths["parsed"], parsed)
+    row["olcum"]["ratios"]["gelir"]["value_pct"] = value
+    _row(archive, row)
+    assert "PUBLISHED_RATIO_INVALID" in _codes(archive)
+
+
+@pytest.mark.parametrize("field,value", [("value_pct", 12), ("threshold_pct", 99), ("bounded", False)])
+def test_positive_fabricated_ratio_cannot_pass_native_recomputation(archive, field, value):
+    row = archive[3]
+    row["olcum"]["ratios"]["gelir"][field] = value
+    _row(archive, row)
+    assert "MEASUREMENT_RECOMPUTATION_MISMATCH" in _codes(archive)
+
+
+def test_fabricated_status_is_recomputed(archive):
+    row = archive[3]
+    row["olcum"]["status"] = "degil"
+    _row(archive, row)
+    assert "MEASUREMENT_RECOMPUTATION_MISMATCH" in _codes(archive)
+
+
+def test_omitted_secondary_late_source_cannot_make_export_known_earlier(archive):
+    config, paths, parsed, row, _ = archive
+    extra = config["raw_dirs"][0] / "secondary.pdf"
+    extra.write_bytes(b"synthetic second source")
+    parsed["sources"].append({"file": str(extra), "sha256": hashlib.sha256(extra.read_bytes()).hexdigest(),
+                              "fetched_at": "2026-07-19T00:00:00Z"})
+    _write(paths["parsed"], parsed)
+    assert "PUBLISHED_INPUT_UNRESOLVED" in _codes(archive)
+    row["olcum"]["sources"] = deepcopy(parsed["sources"])
+    row["olcum"]["sources"][1]["fetched_at"] = "2026-07-17T00:00:00Z"
+    _row(archive, row)
+    # A fabricated export clock cannot override the actual parsed-source clock.
+    assert "KNOWN_AT_TIME_VIOLATION" in _codes(archive)
+
+
+def test_manifest_exact_fetch_identity_blocks_invented_earlier_clock(archive):
+    config, _, parsed, _, _ = archive
+    source = dict(parsed["sources"][0], fetched_at="2026-07-19T00:00:00Z")
+    _write(config["raw_dirs"][0] / "manifest.json", {"entries": [source]})
+    assert "SOURCE_FETCH_MANIFEST_MISMATCH" in _codes(archive)
+
+
+def test_old_full_parser_cache_requires_current_parser_reparse(archive):
+    paths = archive[1]
+    _write(paths["parsed"], {"ticker": "TEST", "line_items": {}, "parse_confidence": "full",
+                              "parser_version": "obsolete-fixture-version", "statement_date": "2026-06-30"})
+    assert "PARSER_CACHE_STALE" in _codes(archive)
+
+
+def test_gutted_but_valid_json_export_objects_do_not_pass(archive):
+    config, paths, _, _, _ = archive
+    _write(paths["universe"], {})
+    _write(config["site_dir"] / "meta.json", {})
+    _write(config["site_dir"] / "funds.json", {})
+    assert {"UNIVERSE_INVALID", "TIMESTAMP_MISSING_OR_INVALID", "SITE_COUNTS_INVALID",
+            "FUNDS_CONTRACT_INVALID"} <= _codes(archive)
+
+
+@pytest.mark.parametrize("field,value", [("method_version", []), ("ratios", []), ("status", [])])
+def test_malformed_measurement_field_types_report_instead_of_crash(archive, field, value):
+    row = archive[3]
+    row["olcum"][field] = value
+    _row(archive, row)
+    assert audit_publication(**archive[0]).blocked
+
+
+def test_malformed_meta_counts_report_instead_of_crash(archive):
+    config = archive[0]
+    _write(config["site_dir"] / "meta.json", {"generated_at": "2026-07-18T12:00:00Z", "counts": ["bad"]})
+    assert "SITE_COUNTS_INVALID" in _codes(archive)
+
+
+def test_missing_ratio_values_cannot_pass(archive):
+    row = archive[3]
+    row["olcum"]["ratios"] = {kind: {"bounded": True} for kind in ("gelir", "varlik", "borc")}
+    _row(archive, row)
+    assert "PUBLISHED_RATIO_INVALID" in _codes(archive)
+
+
+def test_purification_numeric_dividend_claim_is_explicitly_blocked(archive):
+    row = archive[3]
+    row["arindirma"] = {"oran_pct": 0, "method": "temettu", "note": "test fixture"}
+    _write(archive[1]["detail"], row)
+    assert "PURIFICATION_METHOD_UNSUPPORTED" in _codes(archive)
