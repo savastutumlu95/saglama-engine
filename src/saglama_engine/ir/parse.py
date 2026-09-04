@@ -13,7 +13,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-PARSER_VERSION = "0.2"
+PARSER_VERSION = "0.3"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -71,12 +71,12 @@ def interpret_values(vals: list[str]) -> tuple[str | None, list[float | int], st
     if refs:
         if rest and _DIPNOT_TOKEN.match(rest[0]) and "." not in rest[0] and \
                 len(rest) >= 2 and ("." in rest[1] or "(" in rest[1]
-                                    or rest[1] in {"-", "–", "—"}):
+                                    or rest[1] in {"-", "–", "—", "−"}):
             refs.append(rest.pop(0))
         dipnot = ",".join(refs)
     if dipnot is None and len(rest) >= 2 and _DIPNOT_TOKEN.match(rest[0]) and "(" not in rest[0]:
         first_num = parse_amount(rest[0])
-        second_formatted = ("." in rest[1]) or ("(" in rest[1]) or rest[1] in {"-", "–", "—"}
+        second_formatted = ("." in rest[1]) or ("(" in rest[1]) or rest[1] in {"-", "–", "—", "−"}
         if first_num is not None and abs(first_num) < 100 and second_formatted:
             dipnot = rest.pop(0)
     amounts: list[float | int] = []
@@ -84,8 +84,9 @@ def interpret_values(vals: list[str]) -> tuple[str | None, list[float | int], st
     for t in rest:
         v = parse_amount(t)
         if v is None:
-            warning = f"unparseable token {t!r} in value tail"
-            continue
+            # Never compact columns: dropping this cell would select a
+            # comparative period (or another currency) as the current value.
+            return dipnot, [], f"unparseable token {t!r} in value tail; entire row refused"
         amounts.append(v)
     if dipnot is None and len(vals) >= 2 and _DIPNOT_TOKEN.match(vals[0]) and amounts \
             and abs(amounts[0]) < 100 and all("." not in t for t in vals[:2]):
