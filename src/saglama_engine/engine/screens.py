@@ -127,6 +127,7 @@ class OlcumResult:
         return {
             "status": self.status,
             "period": self.period_label,
+            "period_end": self.period_end,
             "computed_at": self.computed_at,
             "method_version": self.method_version,
             "bounded": self.bounded,

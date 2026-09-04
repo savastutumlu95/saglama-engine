@@ -183,8 +183,9 @@ def _parse_screen(raw: dict[str, Any], ctx: str) -> Screen:
 def _validate_primary_quotes(quote: Any, sources: Any, ctx: str) -> None:
     """Require a locatable primary quotation; secondary reports are not rules.
 
-    This validates the citation contract. Byte/hash and actual text verification
-    belong to the offline publication audit, not a metadata-only YAML load.
+    This validates the citation contract. Byte/hash verification belongs to the
+    publication audit. Reading the actual primary text remains a separate
+    research acceptance requirement; neither metadata nor hashes prove a quote.
     """
     quotes = quote if isinstance(quote, list) else [quote]
     if not quotes or not isinstance(sources, dict):
