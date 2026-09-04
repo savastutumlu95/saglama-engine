@@ -13,7 +13,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-PARSER_VERSION = "0.3"
+PARSER_VERSION = "0.4"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
