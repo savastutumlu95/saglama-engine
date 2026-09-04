@@ -317,6 +317,9 @@ class _Audit:
             if not isinstance(warnings, list):
                 self.add("STATEMENT_SHAPE_INVALID", path, "warnings must be a list.", ticker, end_text)
                 warnings = []
+            if data.get("unit_conflict") is True or any("conflicting unit" in str(w).casefold() for w in warnings):
+                self.add("SOURCE_UNIT_CONFLICT", path,
+                         "Conflicting source units can mix scales across statement pages; null TRY amounts do not prove that the published ratio uses one consistent scale.", ticker, end_text)
             if any("WITHOUT amounts" in str(w) for w in warnings):
                 self.add("UNREADABLE_CAPTION", path, "Parser saw a caption without readable amounts; unknown is not zero.", ticker, end_text)
             try:

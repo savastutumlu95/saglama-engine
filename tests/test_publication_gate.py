@@ -490,13 +490,14 @@ def test_valid_native_amounts_preserve_full_tl_scale_and_denominator_kind(archiv
 
 
 @pytest.mark.parametrize("unit,conflict", [("belirtilmemiş", False), ("bin USD", False), ("bin TL", True)])
-def test_explicit_null_amounts_pass_only_with_native_unknown_or_conflicting_unit(archive, unit, conflict):
+def test_null_amounts_match_native_but_conflicting_source_still_blocks(archive, unit, conflict):
     archive[2].update(unit=unit, unit_conflict=conflict)
     row = _recompute_fixture(archive)
     for ratio in row["olcum"]["ratios"].values():
         assert ratio["numerator_try"] is None
         assert ratio["denominator_try"] is None
-    assert _codes(archive) == set()
+    codes = _codes(archive)
+    assert codes == ({"SOURCE_UNIT_CONFLICT"} if conflict else set())
 
 
 @pytest.mark.parametrize("field", ["numerator_try", "denominator_try", "denominator_kind"])
@@ -591,3 +592,25 @@ def test_conflict_null_exception_cannot_be_enabled_by_non_boolean_flag(archive, 
     archive[2]["unit_conflict"] = conflict
     _recompute_fixture(archive)
     assert "STATEMENT_SHAPE_INVALID" in _codes(archive)
+
+
+def test_ir_conflicting_unit_warning_blocks_without_explicit_conflict_flag(archive):
+    from saglama_engine.ir.parse import PARSER_VERSION
+
+    _, paths, parsed, _, _ = archive
+    _write(paths["parsed"], {
+        "ticker": "TEST", "statement_date": "2026-06-30", "unit": "bin TL",
+        "line_items": {
+            "toplam_varliklar": {"value": 1000}, "hasilat": {"value": 1000},
+            "toplam_kv_yukumlulukler": {"value": 500}, "toplam_uv_yukumlulukler": {"value": 100},
+        },
+        "source": parsed["sources"][0], "parse_confidence": "full", "parser_version": PARSER_VERSION,
+        "warnings": ["CONFLICTING unit declarations across statement pages: 'bin TL' and 'milyon TL'"],
+    })
+    report = audit_publication(**archive[0])
+    finding = next(f for f in report.findings if f.code == "SOURCE_UNIT_CONFLICT")
+    assert finding.severity == "STOP-SHIP"
+    assert finding.ticker == "TEST"
+    assert finding.period == "2026-06-30"
+    assert finding.path == str(paths["parsed"])
+    assert finding.sha256 == hashlib.sha256(paths["parsed"].read_bytes()).hexdigest()
