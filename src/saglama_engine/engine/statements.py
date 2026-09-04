@@ -49,9 +49,10 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, DecimalException, Inexact, InvalidOperation, Overflow, localcontext
 from pathlib import Path
 from typing import Any
 
@@ -147,7 +148,22 @@ def _num(x: Any, ctx: str, *, allow_negative: bool = False) -> Decimal:
         raise StatementError(f"{ctx}: amount must be finite, got {x!r}")
     if value < 0 and not allow_negative:
         raise StatementError(f"{ctx}: negative amount {value} — ölçüm REFUSED")
+    # Decimal construction is exact even when subsequent engine arithmetic
+    # would round or underflow. Refuse values the active arithmetic context
+    # cannot retain exactly; do not silently lower a positive amount to zero.
+    _exact_sum((value,), ctx)
     return value
+
+
+def _exact_sum(values: Iterable[Decimal], ctx: str) -> Decimal:
+    """Keep the engine's Decimal context, but fail closed on loss or overflow."""
+    try:
+        with localcontext() as arithmetic:
+            for signal in (Inexact, InvalidOperation, Overflow):
+                arithmetic.traps[signal] = True
+            return sum(values, Decimal(0))
+    except DecimalException as exc:
+        raise StatementError(f"{ctx}: amount arithmetic cannot be represented exactly") from exc
 
 
 def _period_date(value: Any, ctx: str) -> date:
@@ -183,7 +199,7 @@ class Adjustment:
         if self.total < 0:
             raise StatementError(f"adjustment {self.code}: negative total {self.total}")
         if self.items:
-            s = sum((i.value for i in self.items), Decimal(0))
+            s = _exact_sum((i.value for i in self.items), f"adjustment {self.code}")
             if s != self.total:
                 raise StatementError(
                     f"adjustment {self.code}: items sum {s} != total {self.total} "
@@ -337,8 +353,10 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
             f"({data.get('confidence_basis', 'no basis')}) — only 'full' parses "
             "enter the engine; partial extractions are failures, not zeros"
         )
-    no_amount_warns = [str(w) for w in (data.get("warnings") or [])
-                       if "WITHOUT amounts" in str(w)]
+    warnings = data.get("warnings", [])
+    if not isinstance(warnings, list) or any(not isinstance(w, str) for w in warnings):
+        raise StatementError(f"{ctx}: 'warnings' must be a list of strings")
+    no_amount_warns = [w for w in warnings if "WITHOUT amounts" in w]
     if no_amount_warns:
         raise StatementError(
             f"{ctx}: caption(s) present WITHOUT amounts — ölçüm REFUSED, "
@@ -365,7 +383,7 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
             vals.append(_num(item, f"{ctx} line_items {code}",
                              allow_negative=eng_key == "ozkaynak_yontemi_kar_zarar"))
         # absent under a FULL parse = the statement lacks the line -> explicit 0
-        captions[eng_key] = sum(vals, Decimal(0))
+        captions[eng_key] = _exact_sum(vals, f"{ctx} caption {eng_key}")
 
     liab_evidence = True
     for code in _LIAB_EVIDENCE_CODES:
@@ -408,8 +426,8 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
     if not unit:
         unit = "belirtilmemiş"
         note_bits.append("birim raporda tespit edilemedi (oranlar birimden bağımsız)")
-    if data.get("warnings"):
-        note_bits.append("parser uyarıları: " + "; ".join(map(str, data["warnings"])))
+    if warnings:
+        note_bits.append("parser uyarıları: " + "; ".join(warnings))
     if borc_absent and all(captions[k] == 0 for k in BORC_SUSPECTS):
         # reachable only WITH liability evidence (the guard above) — a factual
         # zero, stated as such; the page still deserves the hand-verify gate
@@ -460,14 +478,22 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
     if not isinstance(captions_in, dict):
         raise StatementError(f"{ctx}: 'captions' must be a mapping")
     captions: dict[str, Decimal] = {}
+    seen_captions: dict[str, Decimal | None] = {}
     for k, v in captions_in.items():
         ck = _canon_key(str(k))
-        if v is None:
-            continue  # explicit null = unknown -> counts as missing below
-        captions[ck] = _num(
+        value = None if v is None else _num(
             v, f"{ctx} caption {ck!r}",
             allow_negative=ck == "ozkaynak_yontemi_kar_zarar" or ck not in REQUIRED_CAPTIONS,
         )
+        if ck in seen_captions and seen_captions[ck] != value:
+            raise StatementError(
+                f"{ctx}: conflicting canonical/alias values for caption {ck!r} "
+                "— evidence cannot be chosen by insertion order"
+            )
+        seen_captions[ck] = value
+        if value is not None:
+            captions[ck] = value
+        # explicit null = unknown -> counts as missing below, even via aliases
     missing = [k for k in REQUIRED_CAPTIONS if k not in captions]
     if missing:
         raise StatementError(
@@ -505,8 +531,8 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
             )
             for n, i in enumerate(items_in, 1)
         )
-        total = _num(block["total"], actx) if "total" in block else sum(
-            (i.value for i in items), Decimal(0)
+        total = _num(block["total"], actx) if "total" in block else _exact_sum(
+            (i.value for i in items), actx
         )
         adjustments[code] = Adjustment(
             code=code,

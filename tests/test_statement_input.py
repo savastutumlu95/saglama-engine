@@ -6,7 +6,7 @@ are assumptions used only to exercise the input contract.
 """
 
 from copy import deepcopy
-from decimal import Decimal
+from decimal import Decimal, localcontext
 import json
 import pytest
 from saglama_engine.engine import MarketCap, MarketCapError, StatementError, parse_statement
@@ -258,3 +258,106 @@ def test_ir_malformed_source_is_a_typed_failure():
     data["source"] = "unreadable"
     with pytest.raises(StatementError, match="source.*mapping"):
         parse_statement(data)
+
+
+@pytest.mark.parametrize("canonical,alias", [(100, 0), (0, 100), (None, 0), (0, None)])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_conflicting_caption_aliases_are_refused_in_either_order(canonical, alias, reverse):
+    data = _statement()
+    data["captions"].pop("finansal_yatirimlar")
+    entries = [("finansal_yatirimlar", canonical), ("finansal_yatirimlar_toplam", alias)]
+    data["captions"].update(reversed(entries) if reverse else entries)
+    with pytest.raises(StatementError, match="conflicting canonical/alias.*finansal_yatirimlar"):
+        parse_statement(data)
+
+
+def test_equivalent_caption_alias_amounts_remain_accepted():
+    data = _statement()
+    data["captions"].update(finansal_yatirimlar=25,
+                            finansal_yatirimlar_toplam={"value": "25.00", "page": 1})
+    assert parse_statement(data).caption("finansal_yatirimlar") == Decimal(25)
+
+
+def test_two_unknown_aliases_remain_missing():
+    data = _statement()
+    data["captions"].update(finansal_yatirimlar=None, finansal_yatirimlar_toplam=None)
+    with pytest.raises(StatementError, match="missing captions.*finansal_yatirimlar"):
+        parse_statement(data)
+
+
+@pytest.mark.parametrize("warnings", [
+    "kv_borclanmalar: WITHOUT amounts", {"detail": "kv_borclanmalar: WITHOUT amounts"},
+    1, False, None, {}, [None], [{"detail": "WITHOUT amounts"}],
+])
+def test_malformed_ir_warning_evidence_cannot_bypass_unreadable_caption_refusal(warnings):
+    data = _ir_statement()
+    data["warnings"] = warnings
+    with pytest.raises(StatementError, match="warnings.*list of strings"):
+        parse_statement(data)
+
+
+def test_ir_warning_strings_preserved_and_unreadable_warning_refused():
+    data = _ir_statement()
+    data["warnings"] = ["[VARSAYIM] harmless source warning"]
+    assert data["warnings"][0] in parse_statement(data).note
+    data["warnings"].append("kv_borclanmalar: caption present WITHOUT amounts")
+    with pytest.raises(StatementError, match="WITHOUT amounts"):
+        parse_statement(data)
+
+
+@pytest.mark.parametrize("amount", ["1e1000000", "1e-1000027",
+                                    "1.00000000000000000000000000001",
+                                    "123456789012345678901234567890123456789"])
+@pytest.mark.parametrize("shape", ["canonical", "ir", "adjustment"])
+def test_finite_unrepresentable_amounts_are_typed_failures_not_rounded(amount, shape):
+    data = _ir_statement() if shape == "ir" else _statement()
+    if shape == "canonical":
+        data["captions"]["finansal_yatirimlar"] = amount
+    elif shape == "ir":
+        data["line_items"]["finansal_yatirimlar_donen"] = {"value": amount}
+    else:
+        data["adjustments"] = {"J": {"items": [{"value": amount}]}}
+    with pytest.raises(StatementError, match="arithmetic cannot be represented exactly"):
+        parse_statement(data)
+
+
+@pytest.mark.parametrize("shape", ["ir", "adjustment_inferred", "adjustment_explicit"])
+def test_individually_exact_amounts_cannot_be_silently_rounded_in_aggregation(shape):
+    data = _ir_statement() if shape == "ir" else _statement()
+    if shape == "ir":
+        data["line_items"].update(finansal_yatirimlar_donen={"value": 1000},
+                                  finansal_yatirimlar_duran={"value": "0.01"})
+    else:
+        data["adjustments"] = {"J": {"items": [{"value": 1000}, {"value": "0.01"}]}}
+        if shape == "adjustment_explicit":
+            data["adjustments"]["J"]["total"] = 1000
+    # Use the active Decimal context instead of imposing an arbitrary amount
+    # ceiling. Each component fits; their sum would lose the positive tail.
+    with localcontext() as arithmetic:
+        arithmetic.prec = 4
+        with pytest.raises(StatementError, match="arithmetic cannot be represented exactly"):
+            parse_statement(data)
+
+
+def test_exact_decimal_guards_do_not_mutate_callers_context():
+    with localcontext() as arithmetic:
+        initial_traps = dict(arithmetic.traps)
+        initial_flags = dict(arithmetic.flags)
+        data = _ir_statement()
+        data["line_items"]["finansal_yatirimlar_donen"] = {"value": "1e-1000027"}
+        with pytest.raises(StatementError):
+            parse_statement(data)
+        assert dict(arithmetic.traps) == initial_traps
+        assert dict(arithmetic.flags) == initial_flags
+
+
+def test_huge_finite_amount_failure_is_collected_by_directory_scan(tmp_path):
+    data = _ir_statement()
+    data["line_items"]["finansal_yatirimlar_donen"] = {"value": "1e1000000"}
+    path = tmp_path / "SYNTHETIC_overflow.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    accepted, refused = scan_parsed_dir(tmp_path)
+    assert accepted == []
+    assert len(refused) == 1
+    assert refused[0][0] == path
+    assert "arithmetic cannot be represented exactly" in refused[0][1]
