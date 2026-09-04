@@ -113,6 +113,38 @@ BORC_SUSPECTS = (  # 6I
 
 ADJUSTMENT_CODES = ("B", "D", "G", "J")
 
+# --------------------------------------------------------------------------- #
+# statement unit -> Turkish-lira scale
+# --------------------------------------------------------------------------- #
+# The ``unit`` field is the scale the issuer printed in the statement header.
+# The IR parser (``saglama_engine.ir.parse``) emits EXACTLY this vocabulary:
+#   "TL"        — "Türk Lirası" with no scale word          -> amounts × 1
+#   "bin TL"    — "Bin Türk Lirası" / "bin TL"              -> amounts × 1 000
+#   "milyon TL" — "Milyon Türk Lirası"                      -> amounts × 1 000 000
+#   None        — no unit phrase found; the adapter writes "belirtilmemiş"
+# Hand-built canonical statements use the same strings. Anything outside this
+# vocabulary (including "belirtilmemiş") has NO multiplier: the ratios are still
+# valid (numerator and denominator share the unknown scale) but TL amounts must
+# be exported as null — never guessed (honesty rule).
+UNIT_TL_MULTIPLIER: dict[str, Decimal] = {
+    "tl": Decimal(1),
+    "bin tl": Decimal(1_000),
+    "milyon tl": Decimal(1_000_000),
+}
+
+
+def unit_tl_multiplier(unit: str | None) -> Decimal | None:
+    """TL multiplier for a statement ``unit`` string; ``None`` when unknown.
+
+    Matching is whitespace/case-insensitive over the closed vocabulary above
+    ("bin TL" == "Bin TL"); it never falls back to a default scale.
+    """
+    if not unit:
+        return None
+    key = " ".join(str(unit).split()).casefold()
+    return UNIT_TL_MULTIPLIER.get(key)
+
+
 # tolerated alias keys (defensive: the reader may pick slightly different names)
 _CAPTION_ALIASES: dict[str, str] = {
     "finansal_yatirimlar_toplam": "finansal_yatirimlar",
@@ -226,6 +258,11 @@ class ParsedStatement:
     consolidated: bool | None = None
     audit: str = ""
     note: str = ""
+    # True when the parser saw CONFLICTING unit declarations across statement
+    # pages (e.g. bilanço "milyon", gelir "bin" — an issuer-side header typo).
+    # The doc-level ``unit`` is then a best-effort label, not a fact: ratios stay
+    # valid, TL amounts do not (see :attr:`tl_multiplier`).
+    unit_conflict: bool = False
 
     def caption(self, key: str) -> Decimal:
         return self.captions[key]
@@ -233,6 +270,14 @@ class ParsedStatement:
     @property
     def label(self) -> str:
         return self.period_label or derive_period_label(self.period_end)
+
+    @property
+    def tl_multiplier(self) -> Decimal | None:
+        """Scale to full Turkish lira, or ``None`` when the unit is unknown or
+        conflicting — callers export null amounts in that case, never a guess."""
+        if self.unit_conflict:
+            return None
+        return unit_tl_multiplier(self.unit)
 
 
 def derive_period_label(period_end: str) -> str:
@@ -363,6 +408,11 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
     if not unit:
         unit = "belirtilmemiş"
         note_bits.append("birim raporda tespit edilemedi (oranlar birimden bağımsız)")
+    # parser >= wave-3 flags issuer-side unit inconsistencies between statement
+    # pages; the doc-level unit it kept is NOT reliable for TL amounts
+    unit_conflict = any(
+        "conflicting unit" in str(w).casefold() for w in (data.get("warnings") or [])
+    )
     if data.get("warnings"):
         note_bits.append("parser uyarıları: " + "; ".join(map(str, data["warnings"])))
     if all(captions[k] == 0 for k in BORC_SUSPECTS):
@@ -384,6 +434,7 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
         "sources": [source],
         "consolidated": data.get("konsolide"),
         "note": " · ".join(note_bits),
+        "unit_conflict": unit_conflict,
     }
     # non-calendar fiscal years (BORSK family): the parser detected a span not
     # starting 1 Ocak and already switched its period to the MAVİ month-end
@@ -492,6 +543,7 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
         consolidated=data.get("consolidated"),
         audit=str(data.get("audit", "")),
         note=str(data.get("note", "")),
+        unit_conflict=bool(data.get("unit_conflict", False)),
     )
 
 
