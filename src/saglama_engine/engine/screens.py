@@ -91,19 +91,52 @@ class ScreenResult:
     bounded: bool
     numerator_note: str
     components: dict[str, Any] = field(default_factory=dict)
+    # statement unit -> full TL scale (``ParsedStatement.tl_multiplier``);
+    # None = unit unknown/conflicting -> TL amounts export as null
+    tl_multiplier: Decimal | None = None
 
     @property
     def breached(self) -> bool:
         return self.band_state in BREACH_STATES
 
+    @property
+    def numerator_try(self) -> Decimal | None:
+        """Numerator in full Turkish lira (``None`` when the unit is unknown)."""
+        return None if self.tl_multiplier is None else self.numerator * self.tl_multiplier
+
+    @property
+    def denominator_try(self) -> Decimal | None:
+        """Denominator in full Turkish lira (``None`` when the unit is unknown)."""
+        return None if self.tl_multiplier is None else self.denominator * self.tl_multiplier
+
     def to_contract_ratio(self) -> dict[str, Any]:
-        """The export contract's per-ratio block."""
+        """The export contract's per-ratio block.
+
+        ``numerator_try`` / ``denominator_try`` / ``denominator_kind`` are the
+        ADDITIVE "sağlama" fields: the schoolbook arithmetic behind ``value_pct``
+        (numerator ÷ denominator × 100, rounded half-up to 2 dp).
+
+        Unit handling: ``numerator`` and ``denominator`` are in the statement's
+        own unit ("TL" | "bin TL" | "milyon TL", the IR parser's closed
+        vocabulary — see ``statements.UNIT_TL_MULTIPLIER``); they are multiplied
+        by ``tl_multiplier`` (1 / 1 000 / 1 000 000) so the exported amounts are
+        FULL TL. A market-cap denominator shares the statement unit by
+        construction (``_denominator`` rejects a mismatch). When the unit is
+        unknown ("belirtilmemiş") or the parser flagged conflicting unit
+        declarations, both amounts are ``null`` — the ratio stays valid because
+        both sides share the same unknown scale, but no TL figure is guessed.
+        """
+        num_try = self.numerator_try
+        den_try = self.denominator_try
         return {
             "value_pct": float(self.value_pct),
             "threshold_pct": float(self.threshold_pct),
             "grace_pct": float(self.grace_limit_pct) if self.grace_limit_pct is not None else None,
             "numerator_note": self.numerator_note,
             "bounded": self.bounded,
+            "numerator_try": float(num_try) if num_try is not None else None,
+            "denominator_try": float(den_try) if den_try is not None else None,
+            "denominator_kind": self.denominator_kind,
         }
 
 
@@ -488,6 +521,7 @@ def compute_screen(
         bounded=bounded,
         numerator_note=note,
         components=comps,
+        tl_multiplier=stmt.tl_multiplier,
     )
 
 
