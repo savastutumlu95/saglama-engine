@@ -119,6 +119,7 @@ class _Audit:
         self.by_sha: dict[str, list[Path]] = defaultdict(list)
         self.raw_files: list[Path] = []
         self.rule_objects: dict[str, Any] = {}
+        self.rule_sources: dict[str, list[dict[str, Any]]] = {}
         self.manifest_fetches: dict[str, list[Any]] = defaultdict(list)
         self.indexed_all = False
         for raw in sorted({Path(p).resolve() for p in raw_dirs}):
@@ -132,7 +133,7 @@ class _Audit:
         for path in self.raw_files:
             self.by_name[path.name].append(path)
         for path in manifests:
-            data = self.read(path)
+            data = self.read(path, manifest=True)
             if data is None:
                 continue
             entries = data.get("entries", data.get("documents", []))
@@ -167,10 +168,13 @@ class _Audit:
             code, str(path.resolve()), self.digest(path), detail, ticker, period,
         ))
 
-    def read(self, path: Path, *, rules: bool = False) -> dict[str, Any] | None:
+    def read(self, path: Path, *, rules: bool = False, manifest: bool = False) -> dict[str, Any] | None:
         try:
             text = path.read_text(encoding="utf-8")
             value = yaml.safe_load(text) if rules else json.loads(text)
+            if manifest and isinstance(value, list):
+                # Existing curated-source archives store their fetch records as a bare list.
+                value = {"entries": value}
             if not isinstance(value, dict):
                 raise ValueError("top level must be an object")
             self.digest(path)
@@ -338,6 +342,7 @@ class _Audit:
                 self.add("EXECUTABLE_RULES_MISSING", path, "Ruleset requires a nonempty screens list.")
                 continue
             nodes = [(f"screens[{i}]", node) for i, node in enumerate(screens)]
+            consumed_sources: list[dict[str, Any]] = []
             grace = raw.get("grace_band")
             if isinstance(grace, dict) and "exceedance_tolerance" in grace:
                 nodes.append(("grace_band", grace))
@@ -363,11 +368,13 @@ class _Audit:
                     if str(source.get("evidence_status", source.get("status", ""))).upper() in {"REPORTED", "SECONDARY", "[VARSAYIM]", "[SAHİP]"}:
                         self.add("RULE_PRIMARY_SOURCE_UNVERIFIED", path, f"{name}: source {key!r} is explicitly non-primary/unverified.")
                     self.source(source, path, None, None, self.decision)
+                    consumed_sources.append(source)
             try:
                 rule = parse_ruleset(raw, path)
                 if rule.method_version in self.rule_objects:
                     self.add("DUPLICATE_RULESET_VERSION", path, "Multiple ruleset files define this method_version.")
                 self.rule_objects[rule.method_version] = rule
+                self.rule_sources[rule.method_version] = consumed_sources
             except (EngineError, ValueError, TypeError, KeyError, ArithmeticError, AttributeError) as exc:
                 self.add("RULESET_ENGINE_REJECTED", path, str(exc))
         return versions
@@ -438,6 +445,8 @@ class _Audit:
         if rule is None or statement.get("statement") is None:
             self.add("MEASUREMENT_RECOMPUTATION_UNAVAILABLE", path, "Validated rule and statement are required for publication recomputation.", ticker, period)
             return
+        self.sources(self.rule_sources[method], rule.source_path, ticker, None,
+                     min(computed, self.decision) if computed else self.decision)
         try:
             expected = compute_olcum(statement["statement"], rule)
         except (EngineError, ValueError, TypeError, KeyError, ArithmeticError, AttributeError) as exc:

@@ -424,3 +424,38 @@ def test_purification_numeric_dividend_claim_is_explicitly_blocked(archive):
     row["arindirma"] = {"oran_pct": 0, "method": "temettu", "note": "test fixture"}
     _write(archive[1]["detail"], row)
     assert "PURIFICATION_METHOD_UNSUPPORTED" in _codes(archive)
+
+
+def test_rule_source_observed_after_computation_cannot_be_backdated_by_release(archive):
+    _, paths, _, _, rules = archive
+    # Measurement source remains available on July17; only the rule evidence is later.
+    rules["sources"]["primary"]["fetched_at"] = "2026-07-19T00:00:00Z"
+    paths["rules"].write_text(yaml.safe_dump(rules), encoding="utf-8")
+    report = audit_publication(**archive[0])
+    assert report.blocked
+    assert any(f.code == "KNOWN_AT_TIME_VIOLATION" and f.path == str(paths["rules"])
+               and f.ticker == "TEST" for f in report.findings)
+
+
+def test_bare_list_curated_manifest_format_resolves_successful_fetches(archive):
+    config, paths, parsed, row, _ = archive
+    source = parsed["sources"][0]
+    manifest = config["raw_dirs"][0] / "curated_sources" / "manifest.json"
+    manifest.parent.mkdir()
+    source_file = paths["document"]
+    relocated = manifest.parent / source_file.name
+    relocated.write_bytes(source_file.read_bytes())
+    records = [
+        {"file": "failed.html", "url": "https://example.invalid/failed", "saved": False,
+         "error": "Synthetic failed-fetch fixture", "fetched_at": "2026-07-17T12:00:00Z"},
+        dict(source, file=relocated.name, saved=True, http_status=200),
+    ]
+    manifest.write_text(json.dumps(records), encoding="utf-8")
+    # Parser/export sources may resolve the archived bytes by hash, without a filename.
+    source.pop("file")
+    row["olcum"]["sources"][0].pop("file")
+    _write(paths["parsed"], parsed)
+    _row(archive, row)
+    report = audit_publication(**config)
+    assert report.findings == []
+    assert report.counts["raw_manifest_files"] == 1
