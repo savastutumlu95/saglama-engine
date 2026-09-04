@@ -459,3 +459,135 @@ def test_bare_list_curated_manifest_format_resolves_successful_fetches(archive):
     report = audit_publication(**config)
     assert report.findings == []
     assert report.counts["raw_manifest_files"] == 1
+
+
+def _recompute_fixture(archive):
+    _, paths, parsed, row, rules = archive
+    row["olcum"] = compute_olcum(parse_statement(parsed), parse_ruleset(rules, paths["rules"])).to_contract_olcum()
+    row["olcum"]["computed_at"] = "2026-07-18T12:00:00Z"
+    _write(paths["parsed"], parsed)
+    _row(archive, row)
+    return row
+
+
+@pytest.mark.parametrize("unit,multiplier", [("TL", 1), ("bin TL", 1000), ("milyon TL", 1000000)])
+def test_valid_native_amounts_preserve_full_tl_scale_and_denominator_kind(archive, unit, multiplier):
+    parsed = archive[2]
+    parsed["unit"] = unit
+    parsed["captions"].update({"finansman_gelirleri": 12, "nakit_ve_nakit_benzerleri": 33,
+                               "kisa_vadeli_borclanmalar": 55})
+    row = _recompute_fixture(archive)
+    ratios = row["olcum"]["ratios"]
+    assert ratios["gelir"]["numerator_try"] == 12 * multiplier
+    assert ratios["gelir"]["denominator_try"] == 1012 * multiplier
+    assert ratios["gelir"]["denominator_kind"] == "total_income"
+    assert ratios["varlik"]["numerator_try"] == 33 * multiplier
+    assert ratios["borc"]["numerator_try"] == 55 * multiplier
+    for kind in ("varlik", "borc"):
+        assert ratios[kind]["denominator_try"] == 1000 * multiplier
+        assert ratios[kind]["denominator_kind"] == "total_assets"
+    assert _codes(archive) == set()
+
+
+@pytest.mark.parametrize("unit,conflict", [("belirtilmemiş", False), ("bin USD", False), ("bin TL", True)])
+def test_explicit_null_amounts_pass_only_with_native_unknown_or_conflicting_unit(archive, unit, conflict):
+    archive[2].update(unit=unit, unit_conflict=conflict)
+    row = _recompute_fixture(archive)
+    for ratio in row["olcum"]["ratios"].values():
+        assert ratio["numerator_try"] is None
+        assert ratio["denominator_try"] is None
+    assert _codes(archive) == set()
+
+
+@pytest.mark.parametrize("field", ["numerator_try", "denominator_try", "denominator_kind"])
+@pytest.mark.parametrize("unit", ["TL", "belirtilmemiş"])
+def test_additive_amount_fields_are_required_even_when_native_amount_is_null(archive, field, unit):
+    archive[2]["unit"] = unit
+    row = _recompute_fixture(archive)
+    row["olcum"]["ratios"]["gelir"].pop(field)
+    _row(archive, row)
+    codes = _codes(archive)
+    expected_code = "PUBLISHED_DENOMINATOR_KIND_INVALID" if field == "denominator_kind" else "PUBLISHED_AMOUNT_MISSING"
+    assert expected_code in codes
+    assert "MEASUREMENT_RECOMPUTATION_MISMATCH" in codes
+
+
+@pytest.mark.parametrize("kind", ["gelir", "varlik", "borc"])
+@pytest.mark.parametrize("field,forged", [("numerator_try", 123), ("denominator_try", 999),
+                                        ("denominator_kind", "market_cap")])
+def test_forged_amount_or_plausible_wrong_denominator_kind_fails_exact_recomputation(archive, kind, field, forged):
+    row = archive[3]
+    row["olcum"]["ratios"][kind][field] = forged
+    _row(archive, row)
+    report = audit_publication(**archive[0])
+    assert any(f.code == "MEASUREMENT_RECOMPUTATION_MISMATCH" and f"ratios.{kind}.{field}" in f.detail
+               for f in report.findings)
+
+
+@pytest.mark.parametrize("field", ["numerator_try", "denominator_try"])
+@pytest.mark.parametrize("forged", [True, False, "0", [], {}, -1, float("nan"), float("inf")])
+def test_amounts_reject_non_numeric_nonfinite_negative_and_boolean_values(archive, field, forged):
+    row = archive[3]
+    row["olcum"]["ratios"]["gelir"][field] = forged
+    _row(archive, row)
+    assert "PUBLISHED_AMOUNT_INVALID" in _codes(archive)
+
+
+@pytest.mark.parametrize("field", ["numerator_try", "denominator_try"])
+def test_known_unit_cannot_suppress_proven_amount_with_null(archive, field):
+    row = archive[3]
+    row["olcum"]["ratios"]["gelir"][field] = None
+    _row(archive, row)
+    assert "MEASUREMENT_RECOMPUTATION_MISMATCH" in _codes(archive)
+
+
+@pytest.mark.parametrize("field", ["numerator_try", "denominator_try"])
+def test_unknown_unit_cannot_publish_invented_numeric_tl_amount(archive, field):
+    archive[2]["unit"] = "belirtilmemiş"
+    row = _recompute_fixture(archive)
+    row["olcum"]["ratios"]["gelir"][field] = 1000
+    _row(archive, row)
+    assert "MEASUREMENT_RECOMPUTATION_MISMATCH" in _codes(archive)
+
+
+@pytest.mark.parametrize("forged", [None, [], {}, False, "total_equity"])
+def test_denominator_kind_must_be_explicit_and_valid(archive, forged):
+    row = archive[3]
+    row["olcum"]["ratios"]["gelir"]["denominator_kind"] = forged
+    _row(archive, row)
+    assert "PUBLISHED_DENOMINATOR_KIND_INVALID" in _codes(archive)
+
+
+def test_zero_denominator_amount_is_invalid_even_with_valid_ratio(archive):
+    row = archive[3]
+    row["olcum"]["ratios"]["gelir"]["denominator_try"] = 0
+    _row(archive, row)
+    assert "PUBLISHED_AMOUNT_INVALID" in _codes(archive)
+
+
+def test_positive_exact_try_amount_cannot_underflow_to_exported_zero(archive):
+    archive[2]["captions"]["nakit_ve_nakit_benzerleri"] = "1e-324"
+    row = _recompute_fixture(archive)
+    assert row["olcum"]["ratios"]["varlik"]["numerator_try"] == 0
+    assert "NATIVE_AMOUNT_UNREPRESENTABLE" in _codes(archive)
+
+
+def test_try_scale_overflow_reports_instead_of_crashing(archive):
+    _, paths, parsed, _, _ = archive
+    parsed["unit"] = "milyon TL"
+    parsed["captions"].update(hasilat="1e999999", toplam_varliklar="1e999999")
+    _write(paths["parsed"], parsed)
+    assert "MEASUREMENT_ENGINE_REJECTED" in _codes(archive)
+
+
+def test_native_float_overflow_is_not_an_exportable_amount(archive):
+    archive[2]["captions"].update(hasilat="1e309", toplam_varliklar="1e309")
+    _recompute_fixture(archive)
+    assert "NATIVE_AMOUNT_UNREPRESENTABLE" in _codes(archive)
+
+
+@pytest.mark.parametrize("conflict", ["false", 1, []])
+def test_conflict_null_exception_cannot_be_enabled_by_non_boolean_flag(archive, conflict):
+    archive[2]["unit_conflict"] = conflict
+    _recompute_fixture(archive)
+    assert "STATEMENT_SHAPE_INVALID" in _codes(archive)

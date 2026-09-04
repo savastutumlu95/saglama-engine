@@ -310,6 +310,9 @@ class _Audit:
                          ticker, end_text)
             if not isinstance(data.get("line_items" if ir else "captions"), dict):
                 self.add("STATEMENT_SHAPE_INVALID", path, "Statement requires captions or line_items mapping.", ticker, end_text)
+            if "unit_conflict" in data and not isinstance(data["unit_conflict"], bool):
+                self.add("STATEMENT_SHAPE_INVALID", path,
+                         "unit_conflict must be an explicit boolean; truthy values cannot suppress known TRY amounts.", ticker, end_text)
             warnings = data.get("warnings", []) or []
             if not isinstance(warnings, list):
                 self.add("STATEMENT_SHAPE_INVALID", path, "warnings must be a list.", ticker, end_text)
@@ -439,6 +442,22 @@ class _Audit:
                 grace = _number(ratio["grace_pct"])
                 if grace is None or (threshold is not None and grace < threshold):
                     self.add("PUBLISHED_RATIO_INVALID", path, f"{kind}: invalid grace_pct.", ticker, period)
+            for amount_key in ("numerator_try", "denominator_try"):
+                if amount_key not in ratio:
+                    self.add("PUBLISHED_AMOUNT_MISSING", path,
+                             f"{kind}.{amount_key} is required, including explicit null when the native unit is unknown/conflicting.", ticker, period)
+                    continue
+                amount = ratio[amount_key]
+                if amount is not None:
+                    number = _number(amount)
+                    if (type(amount) not in (int, float) or number is None or number < 0
+                            or (amount_key == "denominator_try" and number == 0)):
+                        self.add("PUBLISHED_AMOUNT_INVALID", path,
+                                 f"{kind}.{amount_key} must be a finite JSON number, with nonnegative numerator and positive denominator; booleans are not amounts.", ticker, period)
+            denominator_kind = ratio.get("denominator_kind")
+            if denominator_kind not in ("total_income", "total_assets", "market_cap"):
+                self.add("PUBLISHED_DENOMINATOR_KIND_INVALID", path,
+                         f"{kind}.denominator_kind must be an explicit engine denominator kind.", ticker, period)
             if not exhaustive and (ratio.get("bounded") is not True or olcum.get("bounded") is not True):
                 self.add("DEDUCTION_BOUND_UNLABELED", path, f"Unknown/non-exhaustive {code} deduction requires bounded=true on ratio and measurement.", ticker, period)
         rule = self.rule_objects.get(method) if isinstance(method, str) else None
@@ -449,19 +468,27 @@ class _Audit:
                      min(computed, self.decision) if computed else self.decision)
         try:
             expected = compute_olcum(statement["statement"], rule)
+            expected_contract = expected.to_contract_olcum()
         except (EngineError, ValueError, TypeError, KeyError, ArithmeticError, AttributeError) as exc:
             self.add("MEASUREMENT_ENGINE_REJECTED", path, str(exc), ticker, period)
             return
-        expected_contract = expected.to_contract_olcum()
         for key in ("status", "bounded", "period", "period_end"):
             if key in olcum and olcum[key] != expected_contract[key]:
                 self.add("MEASUREMENT_RECOMPUTATION_MISMATCH", path, f"{key} differs from the exact parsed statement/ruleset recomputation.", ticker, period)
         for kind, expected_ratio in expected_contract["ratios"].items():
+            screen = expected.screens[kind]
+            for amount_key in ("numerator_try", "denominator_try"):
+                exact_amount = getattr(screen, amount_key)
+                if exact_amount is not None:
+                    exported_amount = _number(expected_ratio[amount_key])
+                    if exported_amount is None or (exact_amount > 0 and exported_amount == 0):
+                        self.add("NATIVE_AMOUNT_UNREPRESENTABLE", path,
+                                 f"ratios.{kind}.{amount_key}: exact TRY amount cannot be exported as a finite nonzero JSON number without overflow/underflow.", ticker, period)
             published_ratio = ratios.get(kind)
             if not isinstance(published_ratio, dict):
                 continue
             for key, value in expected_ratio.items():
-                if key != "numerator_note" and published_ratio.get(key) != value:
+                if key != "numerator_note" and (key not in published_ratio or published_ratio[key] != value):
                     self.add("MEASUREMENT_RECOMPUTATION_MISMATCH", path, f"ratios.{kind}.{key} differs from recomputation.", ticker, period)
         purification = row.get("arindirma")
         if isinstance(purification, dict) and purification.get("oran_pct") is not None:
