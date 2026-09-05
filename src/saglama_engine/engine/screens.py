@@ -494,7 +494,7 @@ def _denominator(
     if den <= 0:
         raise ZeroDenominatorError(
             f"{stmt.ticker} {stmt.label} screen {screen.id!r}: payda "
-            f"({screen.denominator_kind}) = {den}. Oran tanımsız, sayı üretilmedi."
+            f"({screen.denominator_kind}) = {den}, oran tanımsız. Sayı üretilmedi."
         )
     return den, info
 
