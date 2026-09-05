@@ -293,3 +293,22 @@ def test_cutoff_rejects_ambiguous_types(case, as_of):
     _save(case)
     with pytest.raises(CorrectionIntegrityError, match="as_of"):
         _load(case, as_of=as_of)
+
+
+def test_reversed_retraction_is_listed_but_does_not_retract(case):
+    """status «geri_alindi»: satır günlükte kalır (geçmiş silinmez) ama ölçümü geri çekmez."""
+    root, curated, _, entry = case
+    reversed_entry = dict(entry, status="geri_alindi")
+    _save(case, [reversed_entry])
+    entries = load_corrections(curated, as_of=date(2020, 1, 2), repo_root=root)
+    assert [e["status"] for e in entries] == ["geri_alindi"]
+    assert retraction_reasons(entries) == {}
+    assert list(notes_by_ticker(entries)) == ["TEST"]
+
+
+def test_closed_retraction_does_not_retract_either(case):
+    """status «kapandi»: sorun yeni ölçümle giderildi; satır günlükte kalır, geri çekme uygulanmaz."""
+    root, curated, _, entry = case
+    _save(case, [dict(entry, status="kapandi")])
+    entries = load_corrections(curated, as_of=date(2020, 1, 2), repo_root=root)
+    assert retraction_reasons(entries) == {}

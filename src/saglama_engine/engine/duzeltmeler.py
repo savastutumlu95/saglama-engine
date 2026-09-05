@@ -161,7 +161,7 @@ def retraction_reasons(entries: list[dict[str, Any]]) -> dict[str, str]:
     return {
         e["ticker"]: f"Ölçüm {_tr_tarih(e['date'])} tarihinde ihtiyaten geri çekildi. {e['ozet'] or e['gerekce']}"
         for e in entries
-        if e["action"] == "olcum_geri_cekildi"
+        if e["action"] == "olcum_geri_cekildi" and e.get("status") not in ("geri_alindi", "kapandi")
     }
 
 
