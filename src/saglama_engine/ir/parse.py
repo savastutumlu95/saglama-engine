@@ -12,8 +12,9 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
+from decimal import Decimal
 
-PARSER_VERSION = "0.4.7"
+PARSER_VERSION = "0.4.14"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -44,9 +45,12 @@ def parse_amount(tok: str) -> float | int | None:
     if t in {"-", "–", "—", "−", "--"}:
         return 0
     if re.fullmatch(r"\d{1,3}(\.\d{3})+(,\d+)?", t) or re.fullmatch(r"\d+(,\d+)?", t):
-        v = float(t.replace(".", "").replace(",", "."))
-        if v.is_integer():
-            v = int(v)
+        normalized = t.replace(".", "").replace(",", ".")
+        if "," not in t:
+            v = int(normalized)  # preserve integers beyond binary-float precision
+        else:
+            exact = Decimal(normalized)
+            v = int(exact) if exact == exact.to_integral_value() else float(exact)
         return -v if neg else v
     return None
 
