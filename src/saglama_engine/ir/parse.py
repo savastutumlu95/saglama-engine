@@ -13,7 +13,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-PARSER_VERSION = "0.4.2"
+PARSER_VERSION = "0.4.3"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -207,3 +207,6 @@ def _match_caption(caption_norm: str, statement: str, section: str | None,
         elif any(csq == _squash(p) for p in spec.patterns):
             return spec
     return None
+
+
+_BORROWING_PARENT_CODES = {"kv_borclanmalar", "uv_borclanmalarin_kv_kisimlari", "uv_borclanmalar"}
