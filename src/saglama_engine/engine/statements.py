@@ -19,7 +19,8 @@ objects — the fixture/parser style):
       "unit": "bin TL",
       "consolidated": true,                  # optional
       "audit": "sınırlı denetim",           # optional free text
-      "sources": [{"label": "...", "url": "...", "sha256": "...", "date": "..."}],
+      "sources": [{"label": "...", "url": "...", "sha256": "...", "date": "...",
+                   "fetched_at": "...", "published_at": "...", "file": "..."}],
       "captions": { <all REQUIRED_CAPTIONS, numbers> },
       "adjustments": {                       # optional blocks B/D/G/J
         "D": {"total": 1683155, "basis": "dipnot",
@@ -48,8 +49,11 @@ from __future__ import annotations
 
 import json
 import re
+from copy import deepcopy
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from decimal import Decimal
+from datetime import date, datetime
+from decimal import Decimal, DecimalException, Inexact, InvalidOperation, Overflow, localcontext
 from pathlib import Path
 from typing import Any
 
@@ -102,13 +106,47 @@ VARLIK_SUSPECTS = (  # 5F
     "ozkaynak_yontemi_yatirimlar",
     "istirak_yatirimlari",
 )
-BORC_SUSPECTS = (  # 6I
+BASE_BORC_SUSPECTS = (  # existing six 6I captions; meanings never widened
     "kisa_vadeli_borclanmalar",
     "uv_borclanmalarin_kv_kisimlari",
     "uzun_vadeli_borclanmalar",
     "turev_araclar_yukumluluk",
     "finans_sektoru_borclar",
     "diger_borclar",
+)
+EXTRA_LIABILITY_CAPTIONS = (
+    "ek_finansal_borclanmalar", "ek_kiralama_borclari", "ek_diger_finansal_yukumlulukler",
+)
+BORC_SUSPECTS = BASE_BORC_SUSPECTS + EXTRA_LIABILITY_CAPTIONS
+
+# VERIFIED primary wording; the extension is [VARSAYIM] conservative presentation
+# normalization, NOT a determination that every lease/financial liability bears
+# interest. KAFIF J can only deduct amounts already inside I.
+LIABILITY_PRIMARY_BASIS = (
+    {
+        "file": "data/raw/rules/kafif_bilgi_formu.pdf",
+        "sha256": "d23452637870af2d80aa7f1aaac90e309682c0534a32f93c5398fcd881cccdc2",
+        "pdf_page": 6,
+        "quote": "Kısa Vadeli Borçlanmalar",
+    },
+    {
+        "file": "data/raw/rules/kafif_bilgi_formu.pdf",
+        "sha256": "d23452637870af2d80aa7f1aaac90e309682c0534a32f93c5398fcd881cccdc2",
+        "pdf_page": 6,
+        "quote": "I Tablosunda sayılan mali tablo kalemlerinde muhasebeleştirilmiş kısmı",
+    },
+    {
+        "file": "data/raw/rules/tkbb_rehber.pdf",
+        "sha256": "fcf391d329f5bcee5730ff03e3ab5008ff47eec61b7474942f62c3ee96e6bc6e",
+        "pdf_page": 11,
+        "quote": "kiralama işlemlerinden borçlar, finansal kiralama işlemlerinden borçlar",
+    },
+    {
+        "file": "data/raw/rules/tkbb_rehber.pdf",
+        "sha256": "fcf391d329f5bcee5730ff03e3ab5008ff47eec61b7474942f62c3ee96e6bc6e",
+        "pdf_page": 11,
+        "quote": "katılım bankaları hariç kullandıkları krediler",
+    },
 )
 
 ADJUSTMENT_CODES = ("B", "D", "G", "J")
@@ -161,18 +199,48 @@ _CAPTION_ALIASES: dict[str, str] = {
 }
 
 
-def _num(x: Any, ctx: str) -> Decimal:
-    """Accept a bare number or a {value: ...} object; reject anything else."""
+def _num(x: Any, ctx: str, *, allow_negative: bool = False) -> Decimal:
+    """Read a finite amount; signed profit/loss captions opt in explicitly."""
     if isinstance(x, dict):
         if "value" not in x:
             raise StatementError(f"{ctx}: object form must carry 'value'")
         x = x["value"]
-    if isinstance(x, bool) or not isinstance(x, (int, float, str)):
+    if isinstance(x, bool) or not isinstance(x, (int, float, str, Decimal)):
         raise StatementError(f"{ctx}: not numeric: {x!r}")
     try:
-        return Decimal(str(x))
+        value = Decimal(str(x))
     except Exception as exc:  # noqa: BLE001
         raise StatementError(f"{ctx}: not numeric: {x!r}") from exc
+    if not value.is_finite():
+        raise StatementError(f"{ctx}: amount must be finite, got {x!r}")
+    if value < 0 and not allow_negative:
+        raise StatementError(f"{ctx}: negative amount {value} — ölçüm REFUSED")
+    # Decimal construction is exact even when subsequent engine arithmetic
+    # would round or underflow. Refuse values the active arithmetic context
+    # cannot retain exactly; do not silently lower a positive amount to zero.
+    _exact_sum((value,), ctx)
+    return value
+
+
+def _exact_sum(values: Iterable[Decimal], ctx: str) -> Decimal:
+    """Keep the engine's Decimal context, but fail closed on loss or overflow."""
+    try:
+        with localcontext() as arithmetic:
+            for signal in (Inexact, InvalidOperation, Overflow):
+                arithmetic.traps[signal] = True
+            return sum(values, Decimal(0))
+    except DecimalException as exc:
+        raise StatementError(f"{ctx}: amount arithmetic cannot be represented exactly") from exc
+
+
+def _period_date(value: Any, ctx: str) -> date:
+    """Validate the actual calendar date, including when a label is supplied."""
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        raise StatementError(f"{ctx}: period_end {value!r} is not ISO YYYY-MM-DD")
+    try:
+        return date.fromisoformat(value)
+    except ValueError as exc:
+        raise StatementError(f"{ctx}: period_end {value!r} is not a valid calendar date") from exc
 
 
 @dataclass(frozen=True)
@@ -198,7 +266,7 @@ class Adjustment:
         if self.total < 0:
             raise StatementError(f"adjustment {self.code}: negative total {self.total}")
         if self.items:
-            s = sum((i.value for i in self.items), Decimal(0))
+            s = _exact_sum((i.value for i in self.items), f"adjustment {self.code}")
             if s != self.total:
                 raise StatementError(
                     f"adjustment {self.code}: items sum {s} != total {self.total} "
@@ -238,7 +306,7 @@ class MarketCap:
     source: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        if self.value <= 0:
+        if not self.value.is_finite() or self.value <= 0:
             raise MarketCapError(f"market cap must be positive, got {self.value}")
         if not self.basis_note.strip():
             raise MarketCapError("market cap requires a basis_note (source-noted input)")
@@ -263,9 +331,21 @@ class ParsedStatement:
     # The doc-level ``unit`` is then a best-effort label, not a fact: ratios stay
     # valid, TL amounts do not (see :attr:`tl_multiplier`).
     unit_conflict: bool = False
+    liability_evidence: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        _validate_liability_evidence(self)
 
     def caption(self, key: str) -> Decimal:
+        if key in EXTRA_LIABILITY_CAPTIONS:
+            # Legacy required captions retain their original aggregate meaning.
+            # No extension contribution is not a claim of absent underlying debt.
+            return self.captions.get(key, Decimal(0))
         return self.captions[key]
+
+    @property
+    def has_liability_additions(self) -> bool:
+        return any(self.caption(k) > 0 for k in EXTRA_LIABILITY_CAPTIONS)
 
     @property
     def label(self) -> str:
@@ -282,10 +362,8 @@ class ParsedStatement:
 
 def derive_period_label(period_end: str) -> str:
     """'2024-06-30' -> '2024/6A'; 12-31 -> 'Yıllık' (KAP's own display style)."""
-    try:
-        year, month = period_end[:4], int(period_end[5:7])
-    except (ValueError, IndexError) as exc:
-        raise StatementError(f"period_end {period_end!r} is not ISO YYYY-MM-DD") from exc
+    parsed = _period_date(period_end, "period label")
+    year, month = period_end[:4], parsed.month
     if month == 12:
         return f"{year}/Yıllık"
     quarters = {3: "3A", 6: "6A", 9: "9A"}
@@ -325,6 +403,7 @@ _IR_PARSER_MAP: dict[str, tuple[str, ...]] = {
     "yatirim_faaliyet_gelirleri": ("yatirim_faaliyetlerinden_gelirler",),
     "finansman_gelirleri": ("finansman_gelirleri",),
     "ozkaynak_yontemi_kar_zarar": ("ozkaynak_yontemi_kz_paylari",),
+    **{key: (f"{key}_kv", f"{key}_uv") for key in EXTRA_LIABILITY_CAPTIONS},
 }
 
 
@@ -333,9 +412,213 @@ def looks_like_ir_parser_output(data: dict[str, Any]) -> bool:
 
 
 # liability-side scan evidence the IR parser (>= v0.2) records: the KV/UV
-# section subtotals. Their presence proves the liabilities pages were read —
+# section subtotals. Their readable amounts prove the liabilities pages were read —
 # the precondition for treating ABSENT 6I captions as factual zeros.
 _LIAB_EVIDENCE_CODES = ("toplam_kv_yukumlulukler", "toplam_uv_yukumlulukler")
+
+
+def _validate_liability_evidence(stmt: ParsedStatement) -> None:
+    """Validate the additive parser contract at the canonical boundary too.
+
+    Positive extension amounts require exact section reconciliation, unique
+    physical rows and unchanged base caption amounts. No bare canonical input
+    may override them. Evidence is retained in full for independent handchecks.
+    """
+    ctx = f"{stmt.ticker} liability extension"
+    extras = {k: _num(stmt.captions.get(k, 0), f"{ctx} {k}")
+              for k in EXTRA_LIABILITY_CAPTIONS}
+    evidence = stmt.liability_evidence
+    if not isinstance(evidence, dict):
+        raise StatementError(f"{ctx}: liability_evidence must be a mapping")
+    if not any(extras.values()) and not evidence:
+        return
+    from ..ir import parse as ir_parser
+
+    if stmt.unit_conflict or stmt.tl_multiplier is None:
+        raise StatementError(f"{ctx}: readable, unambiguous statement unit required")
+    items = evidence.get("line_items")
+    if not isinstance(items, dict):
+        raise StatementError(f"{ctx}: positive extras require source-backed line_items evidence")
+    source_hashes = set()
+    for source in stmt.sources:
+        digest = source.get("sha256")
+        fetched_at = source.get("fetched_at")
+        file_path = source.get("file") or source.get("path") or source.get("local_path")
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest) \
+                or not isinstance(fetched_at, str) or not isinstance(file_path, str) \
+                or not file_path.strip():
+            continue
+        try:
+            fetched = datetime.fromisoformat(fetched_at)
+        except ValueError:
+            continue
+        if fetched.tzinfo is not None and fetched.utcoffset() is not None:
+            source_hashes.add(digest)
+    if not source_hashes:
+        raise StatementError(f"{ctx}: document path, SHA-256 and timezone-aware fetched_at required")
+    _period_date(stmt.period_end, ctx)
+    for code in _LIAB_EVIDENCE_CODES:
+        if code not in items:
+            raise StatementError(f"{ctx}: both liability anchors required")
+        _num(items[code], f"{ctx} anchor {code}")
+
+    # Reproduce all original six captions from the retained parser rows. This
+    # prevents a canonical caller from folding an extra into a parent and also
+    # submitting the same amount as an extension.
+    for key in BASE_BORC_SUSPECTS + EXTRA_LIABILITY_CAPTIONS:
+        total = _exact_sum((_num(items[c], f"{ctx} {c}") for c in _IR_PARSER_MAP[key]
+                            if c in items), f"{ctx} {key}")
+        if total != stmt.caption(key):
+            raise StatementError(f"{ctx}: evidence sum differs from caption {key}")
+    gross = _exact_sum((stmt.caption(k) for k in BORC_SUSPECTS), ctx)
+    known_bank_bond = _exact_sum((v for v in (stmt.breakdowns.banka_kredileri,
+                                             stmt.breakdowns.tahvil_ihraclari)
+                                 if v is not None), ctx)
+    if known_bank_bond > gross:
+        raise StatementError(f"{ctx}: known bank/bond debt exceeds reconciled gross bound")
+
+    seen_ids: set[str] = set()
+    reconciliations: dict[str, Any] = {}
+    for key in EXTRA_LIABILITY_CAPTIONS:
+        for code in _IR_PARSER_MAP[key]:
+            if code not in items or _num(items[code], f"{ctx} {code}") == 0:
+                continue
+            item = items[code]
+            if not isinstance(item, dict):
+                raise StatementError(f"{ctx}: {code} must carry a source row")
+            proof = item.get("liability_component")
+            if not isinstance(proof, dict):
+                raise StatementError(f"{ctx}: {code} missing liability_component proof")
+            section = code.rsplit("_", 1)[1]
+            expected = {
+                "schema_version": "1", "category": key.removeprefix("ek_"),
+                "treatment": "standalone_addition",
+                "classification_basis": "conservative_gross_unadjusted",
+                "overlap_basis": "same_level_siblings_reconcile_section_total",
+                "statement_date": stmt.period_end, "unit": stmt.unit,
+            }
+            if any(proof.get(k) != v for k, v in expected.items()):
+                raise StatementError(f"{ctx}: {code} inconsistent classification/period/unit proof")
+            if proof.get("source_sha256") not in source_hashes:
+                raise StatementError(f"{ctx}: {code} source SHA mismatch")
+            component_id = proof.get("component_id")
+            match = re.fullmatch(r"p([1-9][0-9]*):(kv|uv):r([1-9][0-9]*)",
+                                 component_id if isinstance(component_id, str) else "")
+            if match is None or item.get("page") != int(match[1]) or item.get("section") != section \
+                    or match[2] != section or isinstance(item.get("page"), bool):
+                raise StatementError(f"{ctx}: {code} inconsistent physical row identity")
+            if component_id in seen_ids:
+                raise StatementError(f"{ctx}: duplicate liability component {component_id}")
+            seen_ids.add(component_id)
+            recon = proof.get("section_reconciliation")
+            anchor_code = _LIAB_EVIDENCE_CODES[0 if section == "kv" else 1]
+            if not isinstance(recon, dict) or recon.get("anchor_code") != anchor_code:
+                raise StatementError(f"{ctx}: {code} missing matching section reconciliation")
+            anchor_item = items[anchor_code]
+            if not isinstance(anchor_item, dict) or anchor_item.get("page") != item["page"] \
+                    or anchor_item.get("section") != section:
+                raise StatementError(f"{ctx}: anchor physical page/section mismatch")
+            anchor = _num(items[anchor_code], f"{ctx} anchor {anchor_code}")
+            if _num(recon.get("anchor_value"), ctx) != anchor:
+                raise StatementError(f"{ctx}: {code} anchor value mismatch")
+            rows = recon.get("sibling_rows")
+            if not isinstance(rows, list) or not rows:
+                raise StatementError(f"{ctx}: {code} readable sibling rows required")
+            row_ids: set[int] = set()
+            retained_codes: set[str] = set()
+            amounts: list[Decimal] = []
+            indents: list[Decimal] = []
+            matched_row = None
+            if item.get("currency") not in (None, "TL (dual-currency page, TL column)"):
+                raise StatementError(f"{ctx}: unknown currency-column proof")
+            current_index = recon.get("current_amount_index")
+            if type(current_index) is not int or current_index < 0 \
+                    or (item.get("currency") is None and current_index != 0):
+                raise StatementError(f"{ctx}: explicit current amount column required")
+            for row in rows:
+                if not isinstance(row, dict):
+                    raise StatementError(f"{ctx}: malformed sibling row")
+                row_id = row.get("row_index")
+                if type(row_id) is not int or row_id <= 0 or row_id in row_ids:
+                    raise StatementError(f"{ctx}: duplicate/invalid sibling row identity")
+                row_ids.add(row_id)
+                if not isinstance(row.get("caption_text"), str) or not row["caption_text"].strip() \
+                        or not isinstance(row.get("raw_values"), list) or not row["raw_values"] \
+                        or any(not isinstance(v, str) for v in row["raw_values"]):
+                    raise StatementError(f"{ctx}: unreadable sibling row evidence")
+                if row.get("dipnot_ref") is not None and not isinstance(row["dipnot_ref"], str):
+                    raise StatementError(f"{ctx}: invalid sibling note reference")
+                indents.append(_num(row.get("x0"), f"{ctx} sibling indent"))
+                value = _num(row.get("value"), f"{ctx} sibling amount")
+                raw = list(row["raw_values"])
+                ref = row.get("dipnot_ref")
+                if ref is not None:
+                    prefix = next((n for n in range(1, len(raw) + 1)
+                                   if "".join(raw[:n]).strip("[]").replace(" ", "")
+                                   == ref.replace(" ", "")), None)
+                    if prefix is None:
+                        raise StatementError(f"{ctx}: note reference is not in source raw cells")
+                    raw = raw[prefix:]
+                decoded = [ir_parser.parse_amount(token) for token in raw]
+                if any(v is None for v in decoded) or current_index >= len(decoded) \
+                        or _num(decoded[current_index], ctx) != value:
+                    raise StatementError(f"{ctx}: raw current amount differs from sibling value")
+                amounts.append(value)
+                normalized_caption = ir_parser.norm(row["caption_text"])
+                spec = ir_parser._match_caption(normalized_caption, "bilanco", section, set())
+                expected_code = spec.code if spec and spec.code in ir_parser._DEBT_ROW_CODES else None
+                category = ir_parser._EXTRA_LIABILITY_CAPTIONS.get(
+                    ir_parser._financial_liability_caption(normalized_caption))
+                if category is not None:
+                    expected_code = f"ek_{category}_{section}"
+                if expected_code is None and ir_parser._is_financial_liability(normalized_caption):
+                    raise StatementError(f"{ctx}: unmapped financial sibling is not a nonsuspect row")
+                if "retained_code" not in row or row["retained_code"] != expected_code:
+                    raise StatementError(f"{ctx}: sibling retained code does not match caption")
+                if expected_code is not None:
+                    if expected_code in retained_codes:
+                        raise StatementError(f"{ctx}: duplicate mapped debt sibling")
+                    retained_codes.add(expected_code)
+                    retained = items.get(expected_code)
+                    if retained is None and value == 0:
+                        # Explicit source nil contributes zero without requiring
+                        # an optional extra entry. Unknown/nonzero cannot use it.
+                        continue
+                    if not isinstance(retained, dict) or retained.get("page") != item["page"] \
+                            or retained.get("section") != section \
+                            or ir_parser.norm(str(retained.get("caption_text", ""))) != normalized_caption \
+                            or retained.get("raw_values") != row["raw_values"] \
+                            or retained.get("dipnot_ref") != row.get("dipnot_ref") \
+                            or _num(retained, ctx) != value:
+                        raise StatementError(f"{ctx}: known debt sibling missing or differs from mapped row")
+                if row_id == int(match[3]):
+                    matched_row = row
+            if max(indents) - min(indents) > Decimal(2):
+                raise StatementError(f"{ctx}: sibling indentation does not prove same-level rows")
+            sibling_sum = _exact_sum(amounts, ctx)
+            if sibling_sum != anchor or _num(recon.get("sum"), ctx) != sibling_sum \
+                    or _num(recon.get("difference"), ctx) != 0:
+                raise StatementError(f"{ctx}: section siblings do not exactly reconcile")
+            if matched_row is None or matched_row.get("retained_code") != code \
+                    or any(matched_row.get(k) != item.get(k)
+                    for k in ("caption_text", "raw_values", "dipnot_ref")) \
+                    or _num(matched_row["value"], ctx) != _num(item, ctx):
+                raise StatementError(f"{ctx}: extra is not the matching reconciled sibling")
+            if section in reconciliations and reconciliations[section] != recon:
+                raise StatementError(f"{ctx}: inconsistent reconciliation for one section")
+            reconciliations[section] = recon
+            for base in BASE_BORC_SUSPECTS:
+                for base_code in _IR_PARSER_MAP[base]:
+                    parent = items.get(base_code)
+                    parent_proof = parent.get("liability_component") if isinstance(parent, dict) else None
+                    if isinstance(parent, dict) and parent.get("page") == item["page"] \
+                            and ((isinstance(parent_proof, dict)
+                                  and parent_proof.get("component_id") == component_id)
+                                 or (ir_parser.norm(str(parent.get("caption_text", "")))
+                                     == ir_parser.norm(item["caption_text"])
+                                     and all(parent.get(k) == item.get(k)
+                                             for k in ("raw_values", "dipnot_ref")))):
+                        raise StatementError(f"{ctx}: extra overlaps existing mapped parent")
 
 
 def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict[str, Any]:
@@ -367,8 +650,10 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
             f"({data.get('confidence_basis', 'no basis')}) — only 'full' parses "
             "enter the engine; partial extractions are failures, not zeros"
         )
-    no_amount_warns = [str(w) for w in (data.get("warnings") or [])
-                       if "WITHOUT amounts" in str(w)]
+    warnings = data.get("warnings", [])
+    if not isinstance(warnings, list) or any(not isinstance(w, str) for w in warnings):
+        raise StatementError(f"{ctx}: 'warnings' must be a list of strings")
+    no_amount_warns = [w for w in warnings if "WITHOUT amounts" in w]
     if no_amount_warns:
         raise StatementError(
             f"{ctx}: caption(s) present WITHOUT amounts — ölçüm REFUSED, "
@@ -377,18 +662,41 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
     period_end = data.get("statement_date")
     if not period_end:
         raise StatementError(f"{ctx}: statement_date missing")
-    items = data.get("line_items") or {}
+    _period_date(period_end, ctx)
+    items = data.get("line_items")
+    if not isinstance(items, dict):
+        raise StatementError(f"{ctx}: 'line_items' must be a mapping")
     captions: dict[str, Any] = {}
     for eng_key, g_codes in _IR_PARSER_MAP.items():
-        vals = [items[c].get("value") for c in g_codes if c in items]
-        if any(v is None for v in vals):
-            raise StatementError(f"{ctx}: null value in line_items for {eng_key}")
+        vals = []
+        for code in g_codes:
+            if code not in items:
+                continue
+            item = items[code]
+            if not isinstance(item, dict) or item.get("value") is None:
+                raise StatementError(f"{ctx}: null/missing value in line_items for {code}")
+            # Validate each split row before summing: a negative row must not
+            # cancel known debt/assets/income into a deceptively lower bound.
+            vals.append(_num(item, f"{ctx} line_items {code}",
+                             allow_negative=eng_key == "ozkaynak_yontemi_kar_zarar"))
         # absent under a FULL parse = the statement lacks the line -> explicit 0
-        captions[eng_key] = sum(vals) if vals else 0
+        captions[eng_key] = _exact_sum(vals, f"{ctx} caption {eng_key}")
 
-    liab_evidence = all(c in items for c in _LIAB_EVIDENCE_CODES)
-    borc_absent = [k for k in BORC_SUSPECTS
-                   if not any(c in items for c in _IR_PARSER_MAP[k])]
+    liab_evidence = True
+    for code in _LIAB_EVIDENCE_CODES:
+        if code not in items:
+            liab_evidence = False
+            continue
+        item = items[code]
+        if not isinstance(item, dict) or item.get("value") is None:
+            raise StatementError(
+                f"{ctx}: liability-side scan evidence {code} has no amount "
+                "— absence is not zero; ölçüm REFUSED"
+            )
+        _num(item, f"{ctx} liability-side scan evidence {code}")
+    # A missing half of a split KV/UV caption is also an inferred zero.
+    borc_absent = [k for k in BASE_BORC_SUSPECTS
+                   if not all(c in items for c in _IR_PARSER_MAP[k])]
     if borc_absent and not liab_evidence:
         raise StatementError(
             f"{ctx}: 6I captions absent ({borc_absent}) WITHOUT liability-side "
@@ -396,26 +704,31 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
             "— absence is not zero; ölçüm REFUSED"
         )
 
-    src = data.get("source") or {}
-    source = {
-        "label": f"{ticker} finansal rapor {period_end} (şirket IR sitesi)",
-        "url": src.get("url"),
-        "sha256": src.get("sha256"),
-        "date": period_end,
-    }
+    src = data.get("source")
+    if src is None:
+        src = {}
+    if not isinstance(src, dict):
+        raise StatementError(f"{ctx}: 'source' must be a mapping")
+    # Keep fetched_at, published_at, file/path and legacy source fields exactly
+    # as recorded. Neither the report period nor parsed_at proves publication.
+    source = dict(src)
+    source.setdefault("label", f"{ticker} finansal rapor {period_end} (şirket IR sitesi)")
+    source.setdefault("url", None)
+    source.setdefault("sha256", None)
+    if "date" not in source:
+        source["date"] = period_end  # frozen legacy display field
+        source.setdefault("date_basis", "statement_period")
     unit = data.get("unit") or ""
     note_bits = [f"ir-parser v{data.get('parser_version', '?')} 'full' dönüşümü"]
     if not unit:
         unit = "belirtilmemiş"
         note_bits.append("birim raporda tespit edilemedi (oranlar birimden bağımsız)")
-    # parser >= wave-3 flags issuer-side unit inconsistencies between statement
-    # pages; the doc-level unit it kept is NOT reliable for TL amounts
-    unit_conflict = any(
-        "conflicting unit" in str(w).casefold() for w in (data.get("warnings") or [])
-    )
-    if data.get("warnings"):
-        note_bits.append("parser uyarıları: " + "; ".join(map(str, data["warnings"])))
-    if all(captions[k] == 0 for k in BORC_SUSPECTS):
+    # An issuer-side conflict makes the retained document unit unreliable for
+    # TL amounts. The warnings list has already passed strict schema checks.
+    unit_conflict = any("conflicting unit" in w.casefold() for w in warnings)
+    if warnings:
+        note_bits.append("parser uyarıları: " + "; ".join(warnings))
+    if borc_absent and all(captions[k] == 0 for k in BORC_SUSPECTS):
         # reachable only WITH liability evidence (the guard above) — a factual
         # zero, stated as such; the page still deserves the hand-verify gate
         note_bits.append(
@@ -436,6 +749,11 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
         "note": " · ".join(note_bits),
         "unit_conflict": unit_conflict,
     }
+    if any(captions[k] > 0 for k in EXTRA_LIABILITY_CAPTIONS):
+        retained_codes = {*_LIAB_EVIDENCE_CODES,
+                          *(c for k in BORC_SUSPECTS for c in _IR_PARSER_MAP[k])}
+        out["liability_evidence"] = {"line_items": deepcopy(
+            {k: v for k, v in items.items() if k in retained_codes})}
     # non-calendar fiscal years (BORSK family): the parser detected a span not
     # starting 1 Ocak and already switched its period to the MAVİ month-end
     # convention ("YYYY/MM") — carry it as period_label so the engine does not
@@ -460,16 +778,31 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
     for req in ("ticker", "period_end", "unit", "captions"):
         if not data.get(req):
             raise StatementError(f"{ctx}: required field {req!r} missing/empty")
+    _period_date(data["period_end"], ctx)
 
     captions_in = data["captions"]
     if not isinstance(captions_in, dict):
         raise StatementError(f"{ctx}: 'captions' must be a mapping")
     captions: dict[str, Decimal] = {}
+    seen_captions: dict[str, Decimal | None] = {}
     for k, v in captions_in.items():
         ck = _canon_key(str(k))
-        if v is None:
-            continue  # explicit null = unknown -> counts as missing below
-        captions[ck] = _num(v, f"{ctx} caption {ck!r}")
+        if ck in EXTRA_LIABILITY_CAPTIONS and v is None:
+            raise StatementError(f"{ctx}: unknown extra liability {ck} is not zero")
+        value = None if v is None else _num(
+            v, f"{ctx} caption {ck!r}",
+            allow_negative=ck == "ozkaynak_yontemi_kar_zarar" or
+                ck not in REQUIRED_CAPTIONS + EXTRA_LIABILITY_CAPTIONS,
+        )
+        if ck in seen_captions and seen_captions[ck] != value:
+            raise StatementError(
+                f"{ctx}: conflicting canonical/alias values for caption {ck!r} "
+                "— evidence cannot be chosen by insertion order"
+            )
+        seen_captions[ck] = value
+        if value is not None:
+            captions[ck] = value
+        # explicit null = unknown -> counts as missing below, even via aliases
     missing = [k for k in REQUIRED_CAPTIONS if k not in captions]
     if missing:
         raise StatementError(
@@ -479,7 +812,9 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
         )
 
     adjustments: dict[str, Adjustment] = {}
-    adj_in = data.get("adjustments") or {}
+    adj_in = data.get("adjustments")
+    if adj_in is None:
+        adj_in = {}
     if not isinstance(adj_in, dict):
         raise StatementError(f"{ctx}: 'adjustments' must be a mapping of B/D/G/J blocks")
     for code, block in adj_in.items():
@@ -489,28 +824,44 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
             continue
         if not isinstance(block, dict):
             raise StatementError(f"{actx}: block must be a mapping")
+        items_in = block.get("items", [])
+        if not isinstance(items_in, list) or any(not isinstance(i, dict) for i in items_in):
+            raise StatementError(f"{actx}: items must be a list of amount mappings")
+        if "total" not in block and not items_in:
+            raise StatementError(f"{actx}: total or nonempty items required — unknown is not zero")
+        exhaustive = block.get("exhaustive", False)
+        if not isinstance(exhaustive, bool):
+            raise StatementError(f"{actx}: exhaustive must be a boolean")
         items = tuple(
             AdjustmentItem(
                 label=str(i.get("label", f"kalem-{n}")),
                 value=_num(i, f"{actx} item {n}"),
                 note=str(i.get("note", "")),
             )
-            for n, i in enumerate(block.get("items", []), 1)
+            for n, i in enumerate(items_in, 1)
         )
-        total = _num(block["total"], actx) if "total" in block else sum(
-            (i.value for i in items), Decimal(0)
+        total = _num(block["total"], actx) if "total" in block else _exact_sum(
+            (i.value for i in items), actx
         )
         adjustments[code] = Adjustment(
             code=code,
             total=total,
             basis=str(block.get("basis", "")),
             items=items,
-            exhaustive=bool(block.get("exhaustive", False)),
+            exhaustive=exhaustive,
         )
 
-    bd_in = data.get("breakdowns") or {}
-    nakit = bd_in.get("nakit") or {}
-    borc = bd_in.get("borclanmalar") or {}
+    bd_in = data.get("breakdowns")
+    if bd_in is None:
+        bd_in = {}
+    if not isinstance(bd_in, dict):
+        raise StatementError(f"{ctx}: 'breakdowns' must be a mapping")
+    nakit = bd_in.get("nakit")
+    borc = bd_in.get("borclanmalar")
+    nakit = {} if nakit is None else nakit
+    borc = {} if borc is None else borc
+    if not isinstance(nakit, dict) or not isinstance(borc, dict):
+        raise StatementError(f"{ctx}: nakit/borclanmalar breakdowns must be mappings")
 
     def opt(d: dict[str, Any], k: str, ctx2: str) -> Decimal | None:
         return _num(d[k], f"{ctx} breakdown {ctx2}.{k}") if k in d and d[k] is not None else None
@@ -526,9 +877,13 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
         faizli_menkul_kiymetler=opt(bd_in, "faizli_menkul_kiymetler", ""),
     )
 
-    sources_in = data.get("sources") or []
+    sources_in = data.get("sources")
+    if sources_in is None:
+        sources_in = []
     if not isinstance(sources_in, list):
         raise StatementError(f"{ctx}: 'sources' must be a list")
+    if any(not isinstance(s, dict) for s in sources_in):
+        raise StatementError(f"{ctx}: each source must be a mapping")
 
     return ParsedStatement(
         ticker=str(data["ticker"]).upper(),
@@ -544,6 +899,7 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
         audit=str(data.get("audit", "")),
         note=str(data.get("note", "")),
         unit_conflict=bool(data.get("unit_conflict", False)),
+        liability_evidence=deepcopy(data.get("liability_evidence", {})),
     )
 
 

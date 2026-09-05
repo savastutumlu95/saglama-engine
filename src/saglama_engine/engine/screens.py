@@ -47,11 +47,14 @@ from .errors import (
 from .rulesets import Ruleset, Screen
 from .statements import (
     BORC_SUSPECTS,
+    EXTRA_LIABILITY_CAPTIONS,
     GELIR_SUSPECTS,
+    LIABILITY_PRIMARY_BASIS,
     VARLIK_SUSPECTS,
     Adjustment,
     MarketCap,
     ParsedStatement,
+    _exact_sum,
 )
 
 _PCT_2 = Decimal("0.01")
@@ -160,6 +163,7 @@ class OlcumResult:
         return {
             "status": self.status,
             "period": self.period_label,
+            "period_end": self.period_end,
             "computed_at": self.computed_at,
             "method_version": self.method_version,
             "bounded": self.bounded,
@@ -214,7 +218,7 @@ def conservative_missing_verdict(
 # sums & adjustment handling
 # --------------------------------------------------------------------------- #
 def _sum(stmt: ParsedStatement, keys: tuple[str, ...]) -> Decimal:
-    return sum((stmt.caption(k) for k in keys), Decimal(0))
+    return _exact_sum((stmt.caption(k) for k in keys), f"{stmt.ticker} caption sum")
 
 
 def gelir_c_sum(stmt: ParsedStatement) -> Decimal:
@@ -358,13 +362,52 @@ def _numerator_borc_tkbb(stmt: ParsedStatement) -> tuple[Decimal, bool, str, dic
             "doğrulaması gerekir."
         )
     comps = {"I_toplam": i_sum, "J_toplam": j.total}
+    if stmt.has_liability_additions:
+        bounded = True
+        note = (
+            "Mevcut borç kalemlerine, ana toplamda bulunmadığı bölüm ara toplamıyla "
+            "doğrulanan ayrı finansal yükümlülükler bir kez eklendi. "
+            f"6J indirimi {j.total} olarak korundu. " + _liability_extension_note()
+        )
+        comps.update(_liability_extension_components(stmt))
     return pay, bounded, note, comps
+
+
+def _liability_extension_note() -> str:
+    return (
+        "[VARSAYIM] Bu ekleme ihtiyatlı sunum normalizasyonudur; kalemlerin faizli "
+        "veya katılım ilkelerine aykırı olduğu ispatlanmış değildir. Kiralama "
+        "borçları Rehber 6.2'de uygun borçlar arasında sayılır. Bu sınıflama tek "
+        "başına otomatik 6J indirimi üretmez; I'ya dahil tutarın indirimi ayrıca "
+        "kaynakla doğrulanmalıdır (KAFİF 6I/6J, Rehber 6.1–6.2). Ek kalemler "
+        "kullanıldığı için oran üst sınır olarak yayımlanır; eksiksiz J beyanı "
+        "da bu sunum varsayımını kesin sınıflamaya dönüştürmez."
+    )
+
+
+def _liability_extension_components(stmt: ParsedStatement) -> dict[str, Any]:
+    return {
+        "I_ek_toplam": _sum(stmt, EXTRA_LIABILITY_CAPTIONS),
+        "I_ek_kalemler": {k: stmt.caption(k) for k in EXTRA_LIABILITY_CAPTIONS},
+        "I_ek_siniflandirma": "[VARSAYIM] conservative_gross_unadjusted",
+        "I_ek_birincil_dayanak": list(LIABILITY_PRIMARY_BASIS),
+        "I_ek_kanit": stmt.liability_evidence,
+    }
 
 
 def _numerator_borc_mcap(stmt: ParsedStatement) -> tuple[Decimal, bool, str, dict[str, Any]]:
     """Faizli KREDİ+tahvil numerator (BMD 6.1-b-i-A / AAOIFI 3/4/2): leasing
     excluded per each ruleset's own v0 implementation note."""
     bd = stmt.breakdowns
+    if stmt.has_liability_additions:
+        # A separate bank/bond breakdown has no proof that it includes or
+        # excludes the new presentation components. Use the reconciled gross
+        # side once, without manufacturing a lease deduction or double count.
+        i_sum = borc_i_sum(stmt)
+        return i_sum, True, _liability_extension_note(), {
+            "I_toplam": i_sum, "kiralama_dusuldu": Decimal(0),
+            **_liability_extension_components(stmt),
+        }
     if bd.has_borclanma:
         pay = (bd.banka_kredileri or Decimal(0)) + (bd.tahvil_ihraclari or Decimal(0))
         note = (

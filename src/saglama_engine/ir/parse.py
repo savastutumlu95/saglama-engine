@@ -13,7 +13,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-PARSER_VERSION = "0.2"
+PARSER_VERSION = "0.4.5"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -71,12 +71,12 @@ def interpret_values(vals: list[str]) -> tuple[str | None, list[float | int], st
     if refs:
         if rest and _DIPNOT_TOKEN.match(rest[0]) and "." not in rest[0] and \
                 len(rest) >= 2 and ("." in rest[1] or "(" in rest[1]
-                                    or rest[1] in {"-", "–", "—"}):
+                                    or rest[1] in {"-", "–", "—", "−"}):
             refs.append(rest.pop(0))
         dipnot = ",".join(refs)
     if dipnot is None and len(rest) >= 2 and _DIPNOT_TOKEN.match(rest[0]) and "(" not in rest[0]:
         first_num = parse_amount(rest[0])
-        second_formatted = ("." in rest[1]) or ("(" in rest[1]) or rest[1] in {"-", "–", "—"}
+        second_formatted = ("." in rest[1]) or ("(" in rest[1]) or rest[1] in {"-", "–", "—", "−"}
         if first_num is not None and abs(first_num) < 100 and second_formatted:
             dipnot = rest.pop(0)
     amounts: list[float | int] = []
@@ -84,8 +84,9 @@ def interpret_values(vals: list[str]) -> tuple[str | None, list[float | int], st
     for t in rest:
         v = parse_amount(t)
         if v is None:
-            warning = f"unparseable token {t!r} in value tail"
-            continue
+            # Never compact columns: dropping this cell would select a
+            # comparative period (or another currency) as the current value.
+            return dipnot, [], f"unparseable token {t!r} in value tail; entire row refused"
         amounts.append(v)
     if dipnot is None and len(vals) >= 2 and _DIPNOT_TOKEN.match(vals[0]) and amounts \
             and abs(amounts[0]) < 100 and all("." not in t for t in vals[:2]):
@@ -206,3 +207,33 @@ def _match_caption(caption_norm: str, statement: str, section: str | None,
         elif any(csq == _squash(p) for p in spec.patterns):
             return spec
     return None
+
+
+_BORROWING_PARENT_CODES = {"kv_borclanmalar", "uv_borclanmalarin_kv_kisimlari", "uv_borclanmalar"}
+_EXTRA_LIABILITY_CAPTIONS = {
+    "finansal borclanmalar": "finansal_borclanmalar",
+    "kiralama islemlerinden borclar": "kiralama_borclari",
+    # GRTHO p4, Note 8 p34 and Note 15 p41: a separate lease liability.
+    "kiralama islemlerinden yukumlulukler": "kiralama_borclari",
+    "diger finansal yukumlulukler": "diger_finansal_yukumlulukler",
+}
+EXTRA_LIABILITY_CODES = tuple(f"ek_{category}_{section}"
+                              for category in dict.fromkeys(_EXTRA_LIABILITY_CAPTIONS.values())
+                              for section in ("kv", "uv"))
+_DEBT_ROW_CODES = _BORROWING_PARENT_CODES | {
+    "turev_araclar_yukumluluk_kv", "turev_araclar_yukumluluk_uv",
+    "finans_sektoru_borclar", "diger_borclar_kv", "diger_borclar_uv",
+}
+
+
+def _financial_liability_caption(caption_norm: str) -> str:
+    # Structural child markers must not hide financial meaning. This is for
+    # classification/refusal only; original captions remain unchanged.
+    return caption_norm.lstrip(" -–—−•")
+
+
+def _is_financial_liability(caption_norm: str) -> bool:
+    caption_norm = _financial_liability_caption(caption_norm)
+    return bool(re.match(r"^(?:diger )?finansal (?:borclanmalar|yukumlulukler)\b", caption_norm)
+                or (caption_norm.startswith(("kiralama ", "finansal kiralama "))
+                    and any(word in caption_norm for word in ("borclar", "yukumlulukler"))))

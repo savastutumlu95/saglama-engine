@@ -15,8 +15,10 @@ stamped on every computation result and every export row.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
+import re
 from typing import Any
 
 import yaml
@@ -158,7 +160,7 @@ def _parse_screen(raw: dict[str, Any], ctx: str) -> Screen:
     if comparator not in VALID_COMPARATORS:
         raise RulesetError(f"{sctx}: comparator {comparator!r} not in {VALID_COMPARATORS}")
     # doctrine #1: no quote, no engine entry
-    quote = raw.get("quote") or raw.get("quote_reported")
+    quote = raw.get("quote")
     if not quote:
         raise RulesetError(f"{sctx}: no quoted clause — alıntısız kural motora giremez")
     if sid not in KIND_BY_SCREEN_ID:
@@ -178,6 +180,38 @@ def _parse_screen(raw: dict[str, Any], ctx: str) -> Screen:
     )
 
 
+def _validate_primary_quotes(quote: Any, sources: Any, ctx: str) -> None:
+    """Require a locatable primary quotation; secondary reports are not rules.
+
+    This validates the citation contract. Byte/hash verification belongs to the
+    publication audit. Reading the actual primary text remains a separate
+    research acceptance requirement; neither metadata nor hashes prove a quote.
+    """
+    quotes = quote if isinstance(quote, list) else [quote]
+    if not quotes or not isinstance(sources, dict):
+        raise RulesetError(f"{ctx}: primary quoted sources are required")
+    for entry in quotes:
+        if not isinstance(entry, dict) or not str(entry.get("text", "")).strip():
+            raise RulesetError(f"{ctx}: empty or malformed primary quote")
+        if not entry.get("clause") or not entry.get("pdf_page"):
+            raise RulesetError(f"{ctx}: quote requires clause and pdf_page")
+        source = sources.get(entry.get("source"))
+        if not isinstance(source, dict):
+            raise RulesetError(f"{ctx}: quote source is not defined in sources")
+        if not source.get("url") or not source.get("file"):
+            raise RulesetError(f"{ctx}: primary source requires URL and archived file")
+        if not re.fullmatch(r"[0-9a-fA-F]{64}", str(source.get("sha256", ""))):
+            raise RulesetError(f"{ctx}: primary source requires SHA-256")
+        if source.get("evidence_status", "VERIFIED") != "VERIFIED":
+            raise RulesetError(f"{ctx}: primary source is not VERIFIED")
+        try:
+            fetched = datetime.fromisoformat(str(source.get("fetched_at", "")))
+            if fetched.utcoffset() is None:
+                raise ValueError("timezone missing")
+        except ValueError as exc:
+            raise RulesetError(f"{ctx}: source fetched_at requires an aware timestamp") from exc
+
+
 def parse_ruleset(raw: dict[str, Any], source_path: Path) -> Ruleset:
     ctx = f"ruleset {source_path.name}"
     ruleset_id = str(_require(raw, "ruleset_id", ctx))
@@ -190,6 +224,7 @@ def parse_ruleset(raw: dict[str, Any], source_path: Path) -> Ruleset:
     screens: dict[str, Screen] = {}
     for s in screens_raw:
         screen = _parse_screen(s, ctx)
+        _validate_primary_quotes(s.get("quote"), raw.get("sources"), f"{ctx} {screen.id}")
         if screen.kind in screens:
             raise RulesetError(
                 f"{ctx}: duplicate screen kind {screen.kind!r} "
@@ -208,6 +243,7 @@ def parse_ruleset(raw: dict[str, Any], source_path: Path) -> Ruleset:
                 f"{ctx}: grace_band present but without machine-readable "
                 "'exceedance_tolerance' — add the numeric mirror of the quote"
             )
+        _validate_primary_quotes(grace.get("quote"), raw.get("sources"), f"{ctx} grace_band")
         grace_tolerance = Decimal(str(grace["exceedance_tolerance"]))
         if not (Decimal(0) < grace_tolerance < Decimal(1)):
             raise RulesetError(f"{ctx}: exceedance_tolerance {grace_tolerance} outside (0,1)")

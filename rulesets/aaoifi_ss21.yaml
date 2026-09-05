@@ -1,10 +1,9 @@
 # Sağlama ruleset — AAOIFI Shariah Standard No. 21 "Financial Paper (Shares and Bonds)"
-# KAYNAK POLİTİKASI: AAOIFI ana metni ücretlidir ve YENİDEN FETCH EDİLMEMİŞTİR
-# . Parametreler ikincil kaynaklardan derlenmiş nottan 'ten
-# alınmıştır; dossier oradaki her alıntıyı ikincil-güvenilir kaynaklara karşı
-# doğrulamıştır (halal.ninja alıntı metni + FCNA restatement + AAOIFI Genel
-# Sekreteri'nin OIC Exchanges sunumu). Bu ruleset'in kanıt düzeyi bu yüzden
-# REPORTED-quoted'dır (clause metinleri alıntı kaynaklarından aynen).
+# KAYNAK POLİTİKASI: Üç finansal ekran 2026-09-05'te AAOIFI'nin resmî
+# açık indirme bağlantısındaki tam külliyattan doğrulandı (PDF 564 / basılı 563).
+# Eşikler/karşılaştırıcılar değişmedi; VERIFIED yükseltmesi kaynak düzeltmesidir.
+# Eski ikincil kaynak zinciri tarihçe olarak korunur. Uygulama tercihleri,
+# arındırma ve yürürlük tarihi bu kaynak yükseltmesiyle doğrulanmış sayılmaz.
 
 ruleset_id: aaoifi_ss21
 version: "2004-05.v1"        # standardın yayım tarihi Mayıs 2004; parametreler o metnin
@@ -14,13 +13,25 @@ effective:
   to: null
 
 sources:
+  official_compendium:
+    title: "AAOIFI Shari'ah Standards — resmî tam külliyat; 2015 yayın künyesi, PDF metadata 2017-12-26; SS-21"
+    url: "https://aaoifi.com/download/24233/"
+    file: "saglama/research/2026-09/sources/AAOIFI_Sharia_Standards_official_24233.pdf"
+    sha256: "b10b13e094de4b59a367320404b9796f8cc11dcce01c7702ec8d7f1c49c0e8f2"
+    fetched_at: "2026-09-04T23:02:18.950364+00:00"
+    fetched_at_basis: "İndirme aracının oluşturduğu dosyanın gözlenen UTC değişiklik zamanı; indirme tamamlanma vekili, yayın tarihi değil."
+    evidence_status: VERIFIED
+    source_text:
+      file: "saglama/research/2026-09/sources/AAOIFI_SS21_pages_563_569.txt"
+      sha256: "c8b1428a4b9a2993f38e5972f4d9be6dffb21829b138de27905cb1f74d6e56ff"
+    note: "PDF 563–569 okundu; PDF 564 görsel doğrulandı. Arapça metin fark halinde üstündür; güncel revizyon olduğu iddia edilmez. Tam metin yalnız iç kanıt olarak tutulur."
   dossier:
     title: "ISLAMIC_PIVOT_DOSSIER §1.5 — pay senedi tarama ölçütleri, birebir (repo içi, doğrulanmış)"
     file: "docs/ISLAMIC_PIVOT_DOSSIER.md"
     lines: "118-141"
     note: "Alıntı zinciri: AAOIFI SS-21 s.562-567 excerpt'leri → halal.ninja/what-is-aaoifi; FCNA restatement (fiqhcouncil.org, 2024-01-18); AAOIFI SG deck (oicexchanges.org PDF); resmi sayfa aaoifi.com/ss-21-financial-paper-shares-and-bonds/?lang=en"
   aaoifi_official_page:
-    title: "AAOIFI SS-21 resmi sayfa (tam metin ücretli)"
+    title: "AAOIFI SS-21 resmî tanıtım sayfası; tam metin için official_compendium"
     url: "https://aaoifi.com/ss-21-financial-paper-shares-and-bonds/?lang=en"
 
 default_rule:
@@ -32,10 +43,12 @@ screens:
     name: "Faizli borçlar (uzun+kısa vadeli) / piyasa değeri"
     threshold: 0.30
     comparator: "<="
-    quote_reported:
-      text: "the collective amount raised as loan on interest — whether long-term or short-term debt — does not exceed 30% of the market capitalization of the corporation, knowingly that raising loans on interest is prohibited whatsoever the amount is."
+    quote:
+      text: "does not exceed 30% of the market capitalization of the corporation"
+      source: official_compendium
       clause: "3/4/2"
-      via: "ikincil kaynaklar (halal.ninja + FCNA + AAOIFI SG deck)"
+      pdf_page: 564
+      printed_page: 563
     numerator:
       definition: "Faiz üzerine alınmış toplam borç (kredi + faizli tahvil), kısa+uzun vade. TR uygulama eşlemesi (v0): KAFİF I-tablosu kalemleri − kiralama borçları − katılım/sukuk kalemleri (TKBB eşlemesiyle aynı kalem seti; fark paydadadır)."
     denominator:
@@ -46,10 +59,12 @@ screens:
     name: "Faiz getirili mevduat + menkul kıymetler / piyasa değeri"
     threshold: 0.30
     comparator: "<="
-    quote_reported:
-      text: "the total amount of interest-taking deposits… shall not exceed 30% of the market capitalization of total equity…"
+    quote:
+      text: "shall not exceed 30%"
+      source: official_compendium
       clause: "3/4/3"
-      via: "ikincil kaynaklar"
+      pdf_page: 564
+      printed_page: 563
     numerator:
       definition: "Faiz getiren mevduat ve faizli menkul kıymetler (vadeli mevduat, bono/tahvil/eurobond, faiz tahakkukları). v0 TR eşlemesi: KAFİF F−G mantığındaki faiz-getirili altküme."
     denominator:
@@ -60,10 +75,12 @@ screens:
     name: "Mahzurlu gelir / toplam gelir"
     threshold: 0.05
     comparator: "<="
-    quote_reported:
-      text: "the amount of income generated from prohibited component does not exceed 5% of the total income of the corporation…"
+    quote:
+      text: "does not exceed 5% of the total income"
+      source: official_compendium
       clause: "3/4/4"
-      via: "ikincil kaynaklar"
+      pdf_page: 564
+      printed_page: 563
     numerator:
       definition: "Yasak bileşenden elde edilen gelir (faiz + haram faaliyet gelirleri). v0 TR eşlemesi: TKBB mahzurlu-gelir payı ile aynı kalem seti (fark: TKBB'nin tütün-perakende ve kira-%25 gibi Rehber ayrıntıları AAOIFI metninde yoktur; v0 aynı ihtiyatlı seti kullanır ve notta ayrışmayı belirtir)."
     denominator:
@@ -109,8 +126,12 @@ implementation_notes:
     choice: "v0: likidite/tradability ekranı (nakit+alacak %'si) HESAPLANMAZ; kartta 'SS-21 tradability kuralları uygulanmadı' notu."
     rationale: "Dossier §1.5 bu ekranı 'reported variably (commonly liquid assets < 70%)' diye işaretler — birincil clause metni elimizde yok; alıntısız kural motora giremez (README doktrin #1). AAOIFI tam metni edinilirse eklenir (AMBIGUITIES #7)."
   - id: primary-text-upgrade
-    choice: "AAOIFI 2015/2017 Shariah Standards külliyatının resmî İngilizce PDF'i (iefpedia aynası ikincil kaynaklarda) Wave-2'de indirilip SS-21 tam metni doğrulanacak; bu dosya o zaman VERIFIED'a yükseltilir."
-    rationale: "Şu an clause numaraları + metinler alıntı-kaynaklı (REPORTED). Ürün kartındaki kanıt çipi bunu 'kaynak: AAOIFI SS-21 (aktaran FCNA/AAOIFI SG)' diye dürüstçe gösterir."
+    choice: "2026-09-05: Üç ekranın eşiği, karşılaştırıcısı ve alıntısı resmî tam metinden VERIFIED. Eşik/hesap/version değişmedi."
+    rationale: "official_compendium PDF 564, basılı 563, 3/4/2–4. Bu doğrulama TR kalem eşlemesini, tek-nokta pencere seçimini veya arındırma yardımcı formülünü doğrulamaz."
+  - id: primary-text-unresolved-2026-09
+    choice: "[SAHİP] Kaynak-kod uyumu çözülmeden AAOIFI tam uygunluk/arındırma iddiası yayımlanamaz."
+    rationale: "VERIFIED: PDF 569 §7 yayım tarihi 20.05.2004; effective.from 01.05.2004 desteklenmiyor. PDF 565 §3/4/6/4 pay-başına arındırma verir. PDF 568 §3/19 faaliyet amacına bağlı tradability koşulu içerir. Mevcut v0 tercihler tarihçe olarak korunmuştur; bu not onları onaylamaz."
 
 changelog:
   - "2026-07-17 v1: ikincil kaynaklardan oluşturuldu; AAOIFI paywall'ı yeniden fetch edilmedi (talimat gereği)."
+  - "2026-09-05: Resmî AAOIFI tam metni indirildi; yalnız üç finansal ekranın kaynak kanıtı VERIFIED'a yükseltildi. Hesap parametreleri/version aynı; ilk alıntıların REPORTED oluşu yukarıdaki 2026-07-17 kaydında korunur. Yürürlük/arındırma/tradability açık bulguları kaydedildi."
