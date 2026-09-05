@@ -13,7 +13,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-PARSER_VERSION = "0.4.4"
+PARSER_VERSION = "0.4.5"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -210,3 +210,30 @@ def _match_caption(caption_norm: str, statement: str, section: str | None,
 
 
 _BORROWING_PARENT_CODES = {"kv_borclanmalar", "uv_borclanmalarin_kv_kisimlari", "uv_borclanmalar"}
+_EXTRA_LIABILITY_CAPTIONS = {
+    "finansal borclanmalar": "finansal_borclanmalar",
+    "kiralama islemlerinden borclar": "kiralama_borclari",
+    # GRTHO p4, Note 8 p34 and Note 15 p41: a separate lease liability.
+    "kiralama islemlerinden yukumlulukler": "kiralama_borclari",
+    "diger finansal yukumlulukler": "diger_finansal_yukumlulukler",
+}
+EXTRA_LIABILITY_CODES = tuple(f"ek_{category}_{section}"
+                              for category in dict.fromkeys(_EXTRA_LIABILITY_CAPTIONS.values())
+                              for section in ("kv", "uv"))
+_DEBT_ROW_CODES = _BORROWING_PARENT_CODES | {
+    "turev_araclar_yukumluluk_kv", "turev_araclar_yukumluluk_uv",
+    "finans_sektoru_borclar", "diger_borclar_kv", "diger_borclar_uv",
+}
+
+
+def _financial_liability_caption(caption_norm: str) -> str:
+    # Structural child markers must not hide financial meaning. This is for
+    # classification/refusal only; original captions remain unchanged.
+    return caption_norm.lstrip(" -–—−•")
+
+
+def _is_financial_liability(caption_norm: str) -> bool:
+    caption_norm = _financial_liability_caption(caption_norm)
+    return bool(re.match(r"^(?:diger )?finansal (?:borclanmalar|yukumlulukler)\b", caption_norm)
+                or (caption_norm.startswith(("kiralama ", "finansal kiralama "))
+                    and any(word in caption_norm for word in ("borclar", "yukumlulukler"))))
