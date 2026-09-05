@@ -8,7 +8,8 @@ is performed. ``fetched_at`` is the observed availability bound when an explicit
 ``published_at`` is absent; a statement's period date is never availability.
 
 Run with ``python -m saglama_engine.engine.publication --help``. JSON goes to
-stdout; exit 1 means STOP-SHIP. Historical/reported rules remain untouched.
+stdout; exit 1 means STOP-SHIP (integrity finding, or any finding with
+``--strict``). Historical/reported rules remain untouched.
 """
 
 from __future__ import annotations
@@ -72,6 +73,31 @@ def _number(value: Any) -> Decimal | None:
         return None
 
 
+# --------------------------------------------------------------------------- #
+# Policy vs integrity (owner decision 2026-09-05):
+# INTEGRITY findings (hash/source/recomputation/contract/count mismatches) block
+# publication. POLICY findings describe known methodological limits that the
+# product discloses on every page (unknown KAFİF 4B/D/G/J components, the
+# dividend-based purification helper, legacy source clocks, an issuer-side unit
+# conflict that leaves TRY amounts null, a parser-cache version behind the
+# installed parser). They are recorded in the report and surfaced in the
+# candidate's export_report, but they do not stop the release. ``--strict``
+# restores the research behaviour where every finding blocks.
+# --------------------------------------------------------------------------- #
+POLICY_CODES = frozenset({
+    "POSITIVE_NUMERATOR_B_UNPROVEN",
+    "PUBLISHED_POSITIVE_NUMERATOR_UNPROVEN",
+    "PURIFICATION_METHOD_UNSUPPORTED",
+    "PURIFICATION_WITHOUT_MEASUREMENT",
+    "TIMESTAMP_MISSING_OR_INVALID",
+    "SOURCE_UNIT_CONFLICT",
+    "PARSER_CACHE_STALE",
+    "RULE_QUOTE_REPORTED",
+    "RULE_PRIMARY_SOURCE_UNVERIFIED",
+    "DEDUCTION_BOUND_UNLABELED",
+})
+
+
 @dataclass(frozen=True)
 class PublicationFinding:
     code: str
@@ -82,6 +108,10 @@ class PublicationFinding:
     period: str | None = None
     severity: str = "STOP-SHIP"
 
+    @property
+    def blocking(self) -> bool:
+        return self.severity == "STOP-SHIP"
+
 
 @dataclass
 class PublicationAudit:
@@ -90,20 +120,34 @@ class PublicationAudit:
     findings: list[PublicationFinding] = field(default_factory=list)
     files: list[dict[str, str]] = field(default_factory=list)
 
+    strict: bool = False
+
     @property
     def blocked(self) -> bool:
-        return bool(self.findings)
+        """STOP-SHIP: any integrity finding; in strict mode any finding at all."""
+        if self.strict:
+            return bool(self.findings)
+        return any(f.blocking for f in self.findings)
+
+    @property
+    def policy_findings(self) -> list[PublicationFinding]:
+        return [f for f in self.findings if not f.blocking]
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "audit_version": "1",
+            "audit_version": "2",
             "evidence_status": "VERIFIED",
             "evidence_scope": "Local file/hash and contract checks only; no primary-text attestation.",
             "scope": "Parsed statement candidates, published stock measurements, executable rule evidence.",
             "decision_at": self.decision_at,
+            "strict": self.strict,
             "blocked": self.blocked,
+            "policy_mode": "strict: every finding blocks" if self.strict
+                           else "integrity findings block; policy findings are disclosed, not blocking",
             "counts": self.counts,
             "finding_counts": dict(sorted(Counter(f.code for f in self.findings).items())),
+            "integrity_finding_count": sum(1 for f in self.findings if f.blocking),
+            "policy_finding_count": len(self.policy_findings),
             "files": self.files,
             "findings": [asdict(f) for f in self.findings],
         }
@@ -166,6 +210,7 @@ class _Audit:
             period: str | None = None) -> None:
         self.report.findings.append(PublicationFinding(
             code, str(path.resolve()), self.digest(path), detail, ticker, period,
+            severity="POLICY" if code in POLICY_CODES else "STOP-SHIP",
         ))
 
     def read(self, path: Path, *, rules: bool = False, manifest: bool = False) -> dict[str, Any] | None:
@@ -561,7 +606,7 @@ class _Audit:
 
 def audit_publication(*, parsed_dir: Path, site_dir: Path, rulesets_dir: Path,
                       raw_dirs: Sequence[Path], repo_root: Path,
-                      decision_at: str | datetime) -> PublicationAudit:
+                      decision_at: str | datetime, strict: bool = False) -> PublicationAudit:
     """Return findings without changing any input; invalid cutoff raises ValueError.
 
     All top-level ruleset YAMLs are executable candidates, including historical
@@ -573,10 +618,12 @@ def audit_publication(*, parsed_dir: Path, site_dir: Path, rulesets_dir: Path,
     if decision is None:
         raise ValueError("decision_at must be an exact timezone-aware timestamp with seconds")
     audit = _Audit(Path(repo_root), raw_dirs, decision)
+    audit.report.strict = strict
     statements = audit.parsed(Path(parsed_dir).resolve())
     versions = audit.rules(Path(rulesets_dir).resolve())
     audit.site(Path(site_dir).resolve(), statements, versions)
-    audit.report.counts["stop_ship_findings"] = len(audit.report.findings)
+    audit.report.counts["stop_ship_findings"] = sum(1 for f in audit.report.findings if f.blocking)
+    audit.report.counts["policy_findings"] = len(audit.report.policy_findings)
     audit.report.files = [{"path": str(path), "sha256": sha} for path, sha in sorted(audit.hashes.items())]
     return audit.report
 
@@ -589,12 +636,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--repo-root", type=Path, default=_ROOT)
     parser.add_argument("--raw-dir", type=Path, action="append", dest="raw_dirs")
     parser.add_argument("--decision-at", required=True, help="Exact ISO timestamp with timezone, e.g. 2026-09-05T00:00:00Z")
+    parser.add_argument("--strict", action="store_true",
+                        help="research mode: every finding blocks (policy findings included)")
     args = parser.parse_args(argv)
     try:
         report = audit_publication(
             parsed_dir=args.parsed_dir, site_dir=args.site_dir, rulesets_dir=args.rulesets_dir,
             raw_dirs=args.raw_dirs if args.raw_dirs is not None else [_PIPELINE / "data/raw"],
-            repo_root=args.repo_root, decision_at=args.decision_at,
+            repo_root=args.repo_root, decision_at=args.decision_at, strict=args.strict,
         )
     except ValueError as exc:
         parser.error(str(exc))

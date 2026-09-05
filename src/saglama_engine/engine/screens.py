@@ -17,11 +17,11 @@ Denominator families come from the ruleset YAML itself (never guessed):
 ``total_income`` / ``total_assets`` (TKBB) and ``market_cap`` (BMD legacy §6.1-b-i,
 AAOIFI SS-21 3/4/2–3/4/3) — market cap is a source-noted input.
 
-Status vocabulary (voice canon T1): ``uygun`` (Ölçütlere uygun) · ``yakin``
+Status vocabulary (voice canon T1): ``uygun`` (Üç oran eşik içinde) · ``yakin``
 (Eşiğe yakın — covers BOTH the product's approach band [> %90 of the threshold,
 a v0 PRODUCT convention, not primary text] AND a within-grace-band breach
 [Standart 3.5: eşik + eşiğin %10'u → bir sonraki değerlemeye kadar beklenir]) ·
-``degil`` (Ölçütlere uygun değil — band exceeded → derhal, Gerekçe §3).
+``degil`` (Eşik aşımı var — band exceeded → derhal, Gerekçe §3).
 
 The one-period-wait semantics (Kural Seti 6.8.f: "Üst üste iki dönemsel
 değerlemede de ... aşılması durumunda ... endeksten çıkarılır"; Standart 3.5:

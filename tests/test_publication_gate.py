@@ -113,9 +113,13 @@ def test_unknown_or_non_exhaustive_positive_b_blocks_even_when_bounded(archive, 
     _write(paths["parsed"], parsed)
     report = audit_publication(**archive[0])
     finding = next(f for f in report.findings if f.code == "POSITIVE_NUMERATOR_B_UNPROVEN")
-    assert finding.severity == "STOP-SHIP"
+    # 2026-09-05 owner policy: a known 4B limit is DISCLOSED,
+    # not a release blocker; --strict restores the research behaviour.
+    assert finding.severity == "POLICY"
     assert finding.ticker == "TEST" and finding.period == "2026-06-30"
     assert finding.sha256 == hashlib.sha256(paths["parsed"].read_bytes()).hexdigest()
+    assert finding in report.policy_findings
+    assert audit_publication(**archive[0], strict=True).blocked is True
 
 
 @pytest.mark.parametrize("code,kind", [("D", "gelir"), ("G", "varlik"), ("J", "borc")])
@@ -609,8 +613,27 @@ def test_ir_conflicting_unit_warning_blocks_without_explicit_conflict_flag(archi
     })
     report = audit_publication(**archive[0])
     finding = next(f for f in report.findings if f.code == "SOURCE_UNIT_CONFLICT")
-    assert finding.severity == "STOP-SHIP"
+    # unit conflict leaves TRY amounts null (ratios are within-statement) → disclosed, not blocking
+    assert finding.severity == "POLICY"
     assert finding.ticker == "TEST"
     assert finding.period == "2026-06-30"
     assert finding.path == str(paths["parsed"])
+    assert audit_publication(**archive[0], strict=True).blocked is True
     assert finding.sha256 == hashlib.sha256(paths["parsed"].read_bytes()).hexdigest()
+
+
+def test_policy_findings_disclose_but_integrity_findings_block(archive):
+    """The 2026-09-05 split: policy findings never block alone; any integrity
+    finding (here: a source hash that matches no local bytes) blocks."""
+    _, paths, parsed, row, _ = archive
+    report = audit_publication(**archive[0])
+    assert all(f.severity in ("POLICY", "STOP-SHIP") for f in report.findings)
+    if report.findings and all(not f.blocking for f in report.findings):
+        assert report.blocked is False
+        assert report.to_dict()["policy_finding_count"] == len(report.findings)
+        assert report.to_dict()["integrity_finding_count"] == 0
+    row["olcum"]["sources"][0]["sha256"] = "0" * 64
+    _row(archive, row)
+    broken = audit_publication(**archive[0])
+    assert broken.blocked is True
+    assert any(f.blocking for f in broken.findings)
