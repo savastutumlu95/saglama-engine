@@ -15,37 +15,37 @@ effective:
 
 sources:
   standart:
-    title: "TKBB Katılım Finansı Standartları No:1 — Pay Senedi İhracı ve Alım-Satımı Standardı (18.07.2024 güncel hali)"
+    title: "TKBB Katılım Finansı Standartları No:1, Pay Senedi İhracı ve Alım-Satımı Standardı (18.07.2024 güncel hali)"
     url: "https://tkbb.org.tr/upload/Pay%20Senedi%20I%CC%87hrac%C4%B1%20ve%20Al%C4%B1m-Sat%C4%B1m%C4%B1%20Standard%C4%B1.pdf"
     file: "saglama/pipeline/data/raw/rules/tkbb_pay_senedi_standardi.pdf"
     sha256: "a9966496eb3926b5fd26931892dffc500bb9930e9c0d30d6f64a9f47c5f1f7a2"
     fetched_at: "2026-07-17T13:55:33+00:00"
   rehber:
-    title: "Katılım Finans İlkelerine Uygun Faaliyet Gösteren Şirketlerin Belirlenmesinde Esas Alınacak Rehber (TKBB Danışma Kurulu; PDF tarihsiz — Standart md. 1.5'e atıf yaptığı için 2024-07 sonrası basım)"
+    title: "Katılım Finans İlkelerine Uygun Faaliyet Gösteren Şirketlerin Belirlenmesinde Esas Alınacak Rehber (TKBB Danışma Kurulu; PDF tarihsiz, Standart md. 1.5'e atıf yaptığı için 2024-07 sonrası basım)"
     url: "https://tkbb.org.tr/upload/KATILIM%20FI%CC%87NANS%20I%CC%87LKELERI%CC%87NE%20UYGUN%20FAALI%CC%87YET%20GO%CC%88STEREN%20S%CC%A7I%CC%87RKETLERI%CC%87N%20BELI%CC%87RLENMESI%CC%87NDE%20ESAS%20ALINACAK%20REHBER.pdf"
     file: "saglama/pipeline/data/raw/rules/tkbb_rehber.pdf"
     sha256: "fcf391d329f5bcee5730ff03e3ab5008ff47eec61b7474942f62c3ee96e6bc6e"
     fetched_at: "2026-07-17T13:55:34+00:00"
   kural_seti:
-    title: "BIST Piyasa Değeri Ağırlıklı Pay Endeksleri Kural Seti — Ağustos 2025"
+    title: "BIST Piyasa Değeri Ağırlıklı Pay Endeksleri Kural Seti, Ağustos 2025"
     url: "https://www.borsaistanbul.com/files/kural-seti-son-hali-2025.pdf"
     file: "saglama/pipeline/data/raw/rules/bist_katilim_kural_seti_2025.pdf"
     sha256: "5a1ae749fdc3d035872882c51320ad2ab836f4830f6e5ff5f750f43e86e20064"
     fetched_at: "2026-07-17T13:56:26+00:00"
   kafif_form:
-    title: "Katılım Finansı İlkeleri Bilgi Formu (KAFİF) — boş şablon"
+    title: "Katılım Finansı İlkeleri Bilgi Formu (KAFİF), boş şablon"
     url: "https://borsaistanbul.com/files/katilim-finans-ilkeleri-bilgi-formu.pdf"
     file: "saglama/pipeline/data/raw/rules/kafif_bilgi_formu.pdf"
     sha256: "d23452637870af2d80aa7f1aaac90e309682c0534a32f93c5398fcd881cccdc2"
     fetched_at: "2026-07-17T13:54:57+00:00"
   degisiklik_duyurusu:
-    title: "BIST Endeks Direktörlüğü duyurusu E-18454353-100.04.02-28384 (15.08.2024) — Kural Seti değişiklikleri; yürürlük 29.08.2024"
+    title: "BIST Endeks Direktörlüğü duyurusu E-18454353-100.04.02-28384 (15.08.2024), Kural Seti değişiklikleri; yürürlük 29.08.2024"
     url: "https://www.borsaistanbul.com/files/duyuru-23384.pdf"
     file: "saglama/pipeline/data/raw/rules/bist_duyuru_23384.pdf"
     sha256: "ca5417f8319ad6695a2876c6761ecbc70a3ab7a253482ee632aa3b509a455987"
     fetched_at: "2026-07-17T14:01:20+00:00"
   donem_takvimi_canli:
-    title: "borsaistanbul.com — Endeks Dönemsel Takvimleri (canlı sayfa)"
+    title: "borsaistanbul.com, Endeks Dönemsel Takvimleri (canlı sayfa)"
     url: "https://borsaistanbul.com/endeksler/endeks-donemsel-takvimleri"
     file: "saglama/pipeline/data/raw/rules/bist_endeks_donemsel_takvimleri.html"
     sha256: "14b5ab4bb07341e36ec0f4fc56b3966fe9d60ab5a24da1a164ee837e8365272d"
@@ -93,7 +93,7 @@ screens:
         - "hizmet gelirleri"
         - "kira ve bakım-onarım gelirleri"
         - "ardiye gelirleri"
-        - "tazminat ve gecikme cezası gelirleri (enflasyona kadar olan gecikme faizi dahil — Rehber 4.2)"
+        - "tazminat ve gecikme cezası gelirleri (enflasyona kadar olan gecikme faizi dahil, Rehber 4.2)"
         - "sigorta hasar tazminatları"
         - "dava gelirleri"
         - "uygun şirket temettüleri"
@@ -118,7 +118,7 @@ screens:
         Toplam gelirler = Hasılat + Esas Faaliyetlerden Diğer Gelirler + Finansman
         Gelirleri + Yatırım Faaliyetlerinden Gelirler + (varsa) Finans Sektörü
         Faaliyetleri Hasılatı + Özkaynak Yöntemiyle Değerlenen Yatırımların
-        Karlarından Paylar (yalnız KÂR ise; zarar ise 0 alınır — Rehber 4.3).
+        Karlarından Paylar (yalnız KÂR ise; zarar ise 0 alınır, Rehber 4.3).
       averaging: none
       statement_basis: "bağımsız denetimden geçmiş 6 aylık veya 12 aylık konsolide tablolar (Rehber §7–8; Standart 3.4)"
       quote:
@@ -202,7 +202,7 @@ screens:
         yazılı sözleşme gereği faiz içerenler mahzurlu borçtur. (Ticari Borçlar
         kalemi şüpheli listede DEĞİLDİR; Diğer Borçlar şüpheli listededir.)
     denominator:
-      definition: "Toplam varlıklar (5H) — gelir ekranı hariç iki ekranın ortak paydası."
+      definition: "Toplam varlıklar (5H), gelir ekranı hariç iki ekranın ortak paydası."
       averaging: none
 
 # ---------------------------------------------------------------------------
@@ -229,11 +229,11 @@ activity_exclusions:
     - "Standart 1.4: Tüzel kişi ortakların ve iştiraklerin sözleşme/faaliyetleri şirketin hükmündedir."
     - "Standart 1.5 (+Rehber 1.D, 2024 eklemesi): İnsan haklarını/temel İslami değerleri ihlal eden eylemleri açıkça desteklediği kesinleşen şirketler uygun değildir; KAFİF'te beyan zorunlu."
     - "Standart 1.8 + Rehber 2: Kâr payı / tasfiye payı imtiyazı taşıyan pay yapısı uygun değildir (sembolik ör. 1 TL'lik imtiyaz hariç); idari imtiyazlar ve rüçhan öncelikleri uygundur."
-    - "Rehber 1.A: Katılım esaslı olmayan TÜM finans sektörü faaliyetleri sayılmıştır (aracı kurum, emeklilik, faktoring, finansal kiralama, finansman şirketi, mevduat/yatırım bankacılığı, MKYO, PYŞ, varlık yönetimi) — bunlar mutlak dışlamadır (Rehber §8 son paragraf: sigorta şirketleri de)."
+    - "Rehber 1.A: Katılım esaslı olmayan TÜM finans sektörü faaliyetleri sayılmıştır (aracı kurum, emeklilik, faktoring, finansal kiralama, finansman şirketi, mevduat/yatırım bankacılığı, MKYO, PYŞ, varlık yönetimi), bunlar mutlak dışlamadır (Rehber §8 son paragraf: sigorta şirketleri de)."
     - "Rehber 1.A istisnası: esas sözleşmede FİNANSMAN YÖNTEMİ olarak menkul kıymet alım-satımı / borçlanma aracı ihracı / banka kredisi / KORUNMA AMAÇLI türev yazması doğrudan aykırılık değildir; sonuç %33 oranlarına bağlıdır."
     - "Rehber 1.B: Turizm/eğlence/yayıncılık/reklam vb. sözleşmede yazıp fiilen yapılmıyorsa uygun; yapılıyorsa 'ahlaka ve İslami değerlere aykırı olmama' KAFİF beyanı şarttır."
     - "BMD legacy'den FARK: silah/savunma bu listede YOKTUR (savunma şirketleri BIST Katılım evrenine girebilir; OTKAR fixture'ı canlı örnek)."
-    - "Kripto: Rehber 4.1 — her türlü kripto varlık geliri ihtiyat gereği uygun değildir; kripto varlıklar mahzurlu varlıktır."
+    - "Kripto: Rehber 4.1, her türlü kripto varlık geliri ihtiyat gereği uygun değildir; kripto varlıklar mahzurlu varlıktır."
 
 # ---------------------------------------------------------------------------
 # 3. BANT (eşik aşım toleransı) + statü mekaniği
@@ -263,14 +263,14 @@ grace_band:
   charter_violation_immediate: >
     Rehber §8: Standart 1.2/1.5 yasaklarına esas sözleşme değişikliği veya fiilî
     faaliyetle aykırılık DÖNEM SONU BEKLENMEKSİZİN uygunluk kaybettirir
-    (tescil/tespit tarihi esas — Standart 1.6).
+    (tescil/tespit tarihi esas, Standart 1.6).
 
 # ---------------------------------------------------------------------------
 # 4. KAFİF ETKİLEŞİMİ (beyan vs hesap — divergence motorunun hukuku)
 # ---------------------------------------------------------------------------
 kafif_interplay:
   self_declared:            # yalnız şirket beyanından bilinebilir
-    - "Katılım bankalarından alınmış krediler (J-2) — IFRS tablosunda kredinin faizli/katılım ayrımı görünmez"
+    - "Katılım bankalarından alınmış krediler (J-2), IFRS tablosunda kredinin faizli/katılım ayrımı görünmez"
     - "Faaliyet-bazlı mahzurlu gelir kalemleri (B tablosu) ve D/G/J 'diğer' satırlarının içerikleri"
     - "Rehber 1.B/1.D beyanları (yayıncılık/eğlence uygunluğu; insan hakları)"
     - "İştirak KAFİF'i olmayan iştiraklerin durumu (Rehber 3.3 son cümle: şirket beyanı esas alınır)"
@@ -293,7 +293,7 @@ kafif_interplay:
       pdf_page: 19
     product_string_check: "D11 'KAFİF missing' metnindeki 'Borsa İstanbul'un kuralı da böyledir' iddiası bu maddeyle DOĞRULANDI."
   ipo_rule: "Kural Seti 6.8.d: İzahnamenin Borsa Görüşü kısmında kriter-sağlama açıklaması varsa pay, işlem görmeye başladığı gün endekse alınır."
-  committee_composition: "Kural Seti 2.28: KAFİF Komitesi 6 üye — 3 Borsa İstanbul, 3 TKBB; Standart+Rehber+Kural Seti çerçevesinde çalışır."
+  committee_composition: "Kural Seti 2.28: KAFİF Komitesi 6 üye, 3 Borsa İstanbul, 3 TKBB; Standart+Rehber+Kural Seti çerçevesinde çalışır."
 
 # ---------------------------------------------------------------------------
 # 5. ARINDIRMA (purification)
@@ -331,7 +331,7 @@ other_rulings:
   - "Standart 2.6: Pay senedi selemde bedel olabilir, konu olamaz."
   - "Standart 2.7: Pay senedine dayalı future/opsiyon/swap yapılamaz."
   - "Standart 2.8/2.10: Pay senedi borç ve kira akdine konu edilemez; 2.9/2.11: rehin ve rehin-amaçlı âriyet caizdir."
-  - "Standart 4.1: Nakit/alacak ağırlıklı şirket payında ORAN KISITI YOKTUR ('nakit ve/veya alacakların diğer varlıklara oranı dikkate alınmaz') — AAOIFI'nin tradability yaklaşımından ayrılır; likidite ekranı bu rejimde bilinçli olarak yoktur."
+  - "Standart 4.1: Nakit/alacak ağırlıklı şirket payında ORAN KISITI YOKTUR ('nakit ve/veya alacakların diğer varlıklara oranı dikkate alınmaz'), AAOIFI'nin tradability yaklaşımından ayrılır; likidite ekranı bu rejimde bilinçli olarak yoktur."
 
 # ---------------------------------------------------------------------------
 # 7. ENDEKS OPERASYONU (dönem, veri kesimi, seçim, ağırlık)
@@ -356,7 +356,7 @@ index_operations:
     statement_basis: "Bağımsız denetimden geçmiş 6 aylık veya 12 aylık finansal tablolar (Rehber §8); yeni halka arzlarda denetimden geçmiş son tablolar"
   selection:
     katilim_tum: "Yıldız/Ana/Alt Pazar şirketlerinden Standart+Rehber'e uygun olanlar; KAFİF yanıtları çerçevesinde KAFİF Komitesi belirler (6.8.a)"
-    katilim_30_50_100: "Katılım Tüm'de yer alacaklar arasından, Değerleme Günü itibarıyla ≥20 gün işlem görmüş paylardan 7.1 sıralama + 7.2 seçim (FDP PD ve hacim) — 6.9"
+    katilim_30_50_100: "Katılım Tüm'de yer alacaklar arasından, Değerleme Günü itibarıyla ≥20 gün işlem görmüş paylardan 7.1 sıralama + 7.2 seçim (FDP PD ve hacim), 6.9"
     katilim_surdurulebilirlik: "Katılım Tüm ∩ BIST Sürdürülebilirlik (6.10)"
   weight_caps: "Katılım 30/50/100/Sürdürülebilirlik/Temettü: Sınırlama Oranı %10, Ağırlık Eşiği %15 (Kural Seti 2.21)"
 
@@ -371,12 +371,12 @@ versions:
       kriteri kullanıyordu; duyuru-23384 bu kriterin kullanımına SON verildiğini ve
       6.8'in yeniden düzenlendiğini ilan eder ('BIST Katılım Tüm Endeksi'nde yer
       alacak paylar belirlenirken "Ortalama Piyasa Değeri" kriterinin kullanımına
-      son verilmesine' — duyuru, s.2). Dossier §3.1'in REPORTED 'faizli borç ≤ %33
+      son verilmesine', duyuru, s.2). Dossier §3.1'in REPORTED 'faizli borç ≤ %33
       × max(ortalama piyasa değeri, toplam varlıklar)' formülasyonu bu ESKİ rejime
-      aittir. Eski rejimin tam metni (KAP ek-indir kopyası) henüz arşivlenemedi —
+      aittir. Eski rejimin tam metni (KAP ek-indir kopyası) henüz arşivlenemedi ,
       AMBIGUITIES #3. FIXTURE KANITI: OTKAR 01/07/2024'te endekse alındı (PD
       paydası ~%25 → geçer) ve payda değişince 01/12/2024'te çıkarıldı (TA paydası
-      %52,7 → kalır-mı-testi geçmez) — iki BIST dönem PDF'i + elle hesap tutarlı.
+      %52,7 → kalır-mı-testi geçmez), iki BIST dönem PDF'i + elle hesap tutarlı.
   - id: "2024-08-29"
     status: superseded_calendar
     note: "Yeni Standart/Rehber'e uyum; 'Bilgi Formu'→'KAFİF Formu'; payda = toplam varlıklar. Dönem sınırları o tarihte hâlâ Temmuz/Aralık başlangıçlı (kanıt: 01/07/2024–30/11/2024 ve 01/12/2024–30/04/2025 dönem değişiklik PDF'leri)."
@@ -385,5 +385,5 @@ versions:
     note: "Ağustos 2025 Kural Seti: dönemler Mayıs–Eylül / Ekim–Nisan. Takvim geçişinin duyurusu ayrıca aranacak (AMBIGUITIES #4)."
 
 changelog:
-  - "2026-07-17 v1: İlk sürüm — birincil metinlerden (Standart 18.07.2024, Rehber, Kural Seti Ağustos 2025, KAFİF formu, duyuru-23384) alıntılarla oluşturuldu."
-  - "2026-07-17 v1 (Wave-2F, kural değişikliği DEĞİL): grace_band bloğuna makine-okunur exceedance_tolerance: 0.10 alanı eklendi — Standart 3.5 + Kural Seti 6.8.f alıntılarının sayısal aynası; motor eşik bandını buradan okur, kod içinde gömülü sayı yoktur."
+  - "2026-07-17 v1: İlk sürüm, birincil metinlerden (Standart 18.07.2024, Rehber, Kural Seti Ağustos 2025, KAFİF formu, duyuru-23384) alıntılarla oluşturuldu."
+  - "2026-07-17 v1 (Wave-2F, kural değişikliği DEĞİL): grace_band bloğuna makine-okunur exceedance_tolerance: 0.10 alanı eklendi, Standart 3.5 + Kural Seti 6.8.f alıntılarının sayısal aynası; motor eşik bandını buradan okur, kod içinde gömülü sayı yoktur."

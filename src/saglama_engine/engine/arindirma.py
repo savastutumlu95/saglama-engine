@@ -30,10 +30,10 @@ METHOD = "temettu"
 _BASE_NOTE = (
     "Arındırma tutarı = brüt temettü × mahzurlu gelir oranı (temettü bazlı "
     "yöntem). TKBB Standardı 3.6.1 gereği şirket zarar etse de, temettü "
-    "dağıtılmasa da arındırma gerekir; pay-gün yöntemi ve 3.6.2 enflasyon "
+    "dağıtılmasa da arındırma gerekir. Pay-gün yöntemi ve 3.6.2 enflasyon "
     "indirimi yöntem sayfasında anlatılır."
 )
-_IHTIYAT_NOTE = "İhtiyatlı hesap — tutar gerçeğin biraz üzerinde çıkabilir."
+_IHTIYAT_NOTE = "İhtiyatlı hesaptır. Tutar gerçeğin biraz üzerinde çıkabilir."
 
 
 def arindirma_block(olcum: OlcumResult | None) -> dict[str, Any]:

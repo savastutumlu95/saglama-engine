@@ -22,7 +22,7 @@ sources:
     sha256: "02299010ec5ae76b95db2bda661d59f9d30f882c81f9992f380cdfe932b92500"
     fetched_at: "2026-07-17T13:55:36+00:00"
   yonlendirme_kaniti:
-    title: "katilimendeksi.org ana sayfa fetch'i — borsaistanbul.com katılım sayfasına redirect"
+    title: "katilimendeksi.org ana sayfa fetch'i, borsaistanbul.com katılım sayfasına redirect"
     url: "http://www.katilimendeksi.org/"
     final_url: "https://borsaistanbul.com/endeksler/bist-pay/katilim"
     file: "saglama/pipeline/data/raw/rules/katilimendeksi_org_home.html"
@@ -47,7 +47,7 @@ screens:
         dahil edilmez.' (6.1-b-i, s.9)
     denominator:
       definition: "Piyasa değeri = sermayeyi temsil eden toplam pay sayısı × pay fiyatı (madde 4.1; MKK geçici paylar dahil)."
-      averaging: "yok — Değerleme Günü itibarıyla tek nokta (madde 4.7)"
+      averaging: "yok, Değerleme Günü itibarıyla tek nokta (madde 4.7)"
 
   - id: faiz_getirili_nakit_menkul
     name: "Faiz getirili nakit ve menkul kıymetler / Piyasa değeri"
@@ -77,7 +77,7 @@ screens:
       definition: "6.1-a listesindeki faaliyetlerden elde edilen gelirler + faiz gelirleri; iştirak/ortaklık yoluyla dolaylı gelirler iştirak oranıyla dahil (6.1-b-iii)."
     denominator:
       definition: "Toplam gelir = satış gelirleri + faiz gelirleri + diğer faaliyet gelirleri + esas faaliyet dışı finansal gelirler."
-      averaging: "yok — Değerleme Günü itibarıyla açıklanmış en son mali tablolar (4.7)"
+      averaging: "yok, Değerleme Günü itibarıyla açıklanmış en son mali tablolar (4.7)"
 
 activity_exclusions:
   quote:
@@ -86,7 +86,7 @@ activity_exclusions:
     clause: "6.1-a"
     pdf_page: 9
   notes:
-    - "TKBB-current'ten FARKLAR: (1) 'silah' burada DIŞLANIR — BIST Katılım rejiminde dışlanmaz; (2) 'basın, yayın, reklam' ve 'turizm, eğlence' burada kayıtsız-şartsız dışlanır — Rehber 1.B bunları beyana bağlar; (3) 'vadeli altın, gümüş ve döviz ticareti' burada açık dışlamadır."
+    - "TKBB-current'ten FARKLAR: (1) 'silah' burada DIŞLANIR, BIST Katılım rejiminde dışlanmaz; (2) 'basın, yayın, reklam' ve 'turizm, eğlence' burada kayıtsız-şartsız dışlanır, Rehber 1.B bunları beyana bağlar; (3) 'vadeli altın, gümüş ve döviz ticareti' burada açık dışlamadır."
     - "Ana sözleşme esas alınır; sözleşmede yasak faaliyet olsa bile 'fiilen iştigal etmediği sabit ise' Ana Listeye alınabilir (6.1-a son paragraf)."
 
 charter_exemption_rule:
@@ -95,7 +95,7 @@ charter_exemption_rule:
     source: kitapcik
     clause: "6.1-b-i (son cümle)"
     pdf_page: 9
-  note: "TKBB-current'te KARŞILIĞI YOK — legacy rejime özgü bir muafiyet; PIT karşılaştırmalarında işaretlenmeli."
+  note: "TKBB-current'te KARŞILIĞI YOK, legacy rejime özgü bir muafiyet; PIT karşılaştırmalarında işaretlenmeli."
 
 estimation_rule:
   quote:
@@ -103,11 +103,11 @@ estimation_rule:
     source: kitapcik
     clause: "6.1-b-iv"
     pdf_page: "9-10"
-  note: "İhtiyat ilkesinin legacy formülasyonu — bizim 'ayrıştırılamayan kalem mahzurludur' v0 kuralının tarihsel emsali."
+  note: "İhtiyat ilkesinin legacy formülasyonu, bizim 'ayrıştırılamayan kalem mahzurludur' v0 kuralının tarihsel emsali."
 
-kafif_interplay: "YOK — KAFİF mekanizması BIST rejimine aittir. BMD rejimi kamuya açık mali tablolar + şirketten doğrudan bilgi ile çalışırdı (6.1-b-iv). Öz-beyan formu yoktur."
+kafif_interplay: "YOK, KAFİF mekanizması BIST rejimine aittir. BMD rejimi kamuya açık mali tablolar + şirketten doğrudan bilgi ile çalışırdı (6.1-b-iv). Öz-beyan formu yoktur."
 
-purification: "Kitapçıkta arındırma hükmü YOKTUR; yalnız 6.1-b-iii'te endeks şirketlerinin C-oranı ortalamasının Değerleme Günleri itibarıyla İLAN edileceği yazar (yatırımcı arındırması için veri yayını). Arındırma yükümlülüğü dönemin BMD/katilimendeksi.org yayınlarında ayrı duyurulurdu — birincil metni bulunursa eklenecek."
+purification: "Kitapçıkta arındırma hükmü YOKTUR; yalnız 6.1-b-iii'te endeks şirketlerinin C-oranı ortalamasının Değerleme Günleri itibarıyla İLAN edileceği yazar (yatırımcı arındırması için veri yayını). Arındırma yükümlülüğü dönemin BMD/katilimendeksi.org yayınlarında ayrı duyurulurdu, birincil metni bulunursa eklenecek."
 
 index_operations:
   donem:
@@ -124,11 +124,11 @@ index_operations:
       source: kitapcik
       clause: "4.7"
       pdf_page: "4-5"
-    financials: "Değerleme Günü itibarıyla açıklanmış EN SON mali tablolar (4.7) — denetim şartı yazmaz (TKBB-current'teki 6/12-aylık denetimli kısıtından fark)."
+    financials: "Değerleme Günü itibarıyla açıklanmış EN SON mali tablolar (4.7), denetim şartı yazmaz (TKBB-current'teki 6/12-aylık denetimli kısıtından fark)."
   selection:
     universe: "Ulusal Pazar şirketleri + Kurumsal Ürünler Pazarı'ndaki GYO ve Girişim Sermayesi YO'larından A/B listesindekiler (4.6)"
     ranking: "FDP piyasa değeri büyükten küçüğe; ilk 30 + 3 yedek (31.–33.)"
-    founder_banks_rule: "Sıralamaya giremeyen Kurucu Katılım Bankaları (kural kitapçığında adlarıyla sayılan dört banka) — en fazla 4 olmak üzere — en küçük şirketlerin yerine endekse alınır (6.1-c). TKBB-current'te karşılığı yok."
+    founder_banks_rule: "Sıralamaya giremeyen Kurucu Katılım Bankaları (kural kitapçığında adlarıyla sayılan dört banka), en fazla 4 olmak üzere, en küçük şirketlerin yerine endekse alınır (6.1-c). TKBB-current'te karşılığı yok."
     ipo_seasoning: "İlk kez işlem görenler için Değerleme Günü itibarıyla en az 10 gün işlem şartı (7.1)."
   governance: "Endekse alma/çıkarma: Endeks Danışma Kurulu onayı ile Endeks Danışmanı Bizim Menkul Değerler A.Ş.; hesaplama Borsa İstanbul (2.1–2.2)."
 

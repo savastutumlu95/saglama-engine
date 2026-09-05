@@ -206,9 +206,9 @@ def conservative_missing_verdict(
         status="degil",
         rule="kural_seti 6.8.b",
         note=(
-            "KAFİF formu girilmemiş/eksik veya mali tablo ilan edilmemiş; "
-            "ihtiyat gereği ölçütlere uygun değil sayılır (Kural Seti 6.8.b). "
-            "Oran hesaplanmadı — veri yokken sayı üretilmez."
+            "KAFİF formu girilmemiş veya eksik ya da mali tablo ilan edilmemiş. "
+            "Kural Seti 6.8.b gereği ihtiyaten ölçütlere uygun değil sayılır. "
+            "Oran hesaplanmadı."
         ),
         quote=quote,
     )
@@ -259,8 +259,8 @@ def _check_within(code: str, adj_total: Decimal, cap_sum: Decimal, cap_label: st
     if adj_total > cap_sum:
         raise InconsistentAdjustmentError(
             f"KAFİF {code} düzeltmesi ({adj_total}) {cap_label} toplamını "
-            f"({cap_sum}) aşıyor — form yapısı gereği {code} bu kalemlerin "
-            "İÇİNDEN düşülür; girdi tutarsız, hesap reddedildi"
+            f"({cap_sum}) aşıyor. Form yapısı gereği {code} bu kalemlerin "
+            "içinden düşülür. Girdi tutarsız, hesap reddedildi."
         )
 
 
@@ -305,21 +305,21 @@ def _numerator_gelir(stmt: ParsedStatement) -> tuple[Decimal, bool, str, dict[st
     parts = ["Şüpheli gelir kalemleri (4C) kamuya açık tablodan tam alındı."]
     if d.defaulted:
         parts.append(
-            "İspat edilebilir uygun-gelir indirimi (4D) bilinmiyor; 0 alındı — "
+            "İspat edilebilir uygun gelir indirimi (4D) bilinmiyor ve 0 alındı. "
             "4C tarafı için oran üst sınırdır."
         )
     elif not d.exhaustive:
         parts.append(
-            "4D dipnotlardan ispatlanabilen kadarıyla düşüldü; ayrıştırılamayan "
-            "kalemler ihtiyat gereği payda kaldı — 4C tarafı için oran üst sınırdır."
+            "4D dipnotlardan ispatlanabilen kadarıyla düşüldü. Ayrıştırılamayan "
+            "kalemler ihtiyat gereği payda kaldı. 4C tarafı için oran üst sınırdır."
         )
     else:
         parts.append("4D eksiksiz beyan edildi.")
     if b.defaulted:
         parts.append(
-            "Faaliyet-bazlı mahzurlu gelirler (4B) yalnız şirket beyanından "
-            "bilinebilir; beyan yok — bu bileşen 0 alındı, beyan yayımlanırsa "
-            "fark yan yana gösterilir."
+            "Faaliyet bazlı mahzurlu gelirler (4B) yalnız şirket beyanından "
+            "bilinebilir. Beyan bulunmadığı için bu bileşen 0 alındı. Beyan "
+            "yayımlanırsa fark yan yana gösterilir."
         )
     elif b.total == 0:
         parts.append(f"4B = 0 ({b.basis})." if b.basis else "4B beyanı 0.")
@@ -357,9 +357,9 @@ def _numerator_borc_tkbb(stmt: ParsedStatement) -> tuple[Decimal, bool, str, dic
     if i_sum == 0:
         # a zero suspect side rests entirely on the parser's completeness claim
         note += (
-            " DİKKAT: 6I şüpheli borç toplamı 0 — raporda hiç borçlanma kalemi "
-            "bulunamadı; sıfır faizli-borçlanma nadirdir, yayın öncesi el "
-            "doğrulaması gerekir."
+            " Dikkat: 6I şüpheli borç toplamı 0. Raporda borçlanma kalemi "
+            "bulunamadı. Sıfır faizli borçlanma nadirdir ve yayın öncesi manuel "
+            "doğrulama gerekir."
         )
     comps = {"I_toplam": i_sum, "J_toplam": j.total}
     if stmt.has_liability_additions:
@@ -375,12 +375,12 @@ def _numerator_borc_tkbb(stmt: ParsedStatement) -> tuple[Decimal, bool, str, dic
 
 def _liability_extension_note() -> str:
     return (
-        "[VARSAYIM] Bu ekleme ihtiyatlı sunum normalizasyonudur; kalemlerin faizli "
+        "[VARSAYIM] Bu ekleme ihtiyatlı sunum normalizasyonudur. Kalemlerin faizli "
         "veya katılım ilkelerine aykırı olduğu ispatlanmış değildir. Kiralama "
         "borçları Rehber 6.2'de uygun borçlar arasında sayılır. Bu sınıflama tek "
-        "başına otomatik 6J indirimi üretmez; I'ya dahil tutarın indirimi ayrıca "
-        "kaynakla doğrulanmalıdır (KAFİF 6I/6J, Rehber 6.1–6.2). Ek kalemler "
-        "kullanıldığı için oran üst sınır olarak yayımlanır; eksiksiz J beyanı "
+        "başına otomatik 6J indirimi üretmez. I'ya dahil tutarın indirimi ayrıca "
+        "kaynakla doğrulanmalıdır (KAFİF 6I/6J, Rehber 6.1 ve 6.2). Ek kalemler "
+        "kullanıldığı için oran üst sınır olarak yayımlanır. Eksiksiz J beyanı "
         "da bu sunum varsayımını kesin sınıflamaya dönüştürmez."
     )
 
@@ -426,9 +426,9 @@ def _numerator_borc_mcap(stmt: ParsedStatement) -> tuple[Decimal, bool, str, dic
     i_sum = borc_i_sum(stmt)
     pay = i_sum - kiralama
     note = (
-        "Dipnot borçlanma dökümü yok: 6I şüpheli borç toplamından bilinen "
+        "Dipnot borçlanma dökümü yok. 6I şüpheli borç toplamından bilinen "
         "kiralama borçları düşüldü. Türev ve diğer borçlar gibi kredi olmayan "
-        "kalemleri de içerir — oran üst sınırdır."
+        "kalemleri de içerdiği için oran üst sınırdır."
     )
     return pay, True, note, {"I_toplam": i_sum, "kiralama_dusuldu": kiralama}
 
@@ -440,10 +440,10 @@ def _numerator_varlik_mcap(stmt: ParsedStatement) -> tuple[Decimal, bool, str, d
         menkul = bd.faizli_menkul_kiymetler or Decimal(0)
         pay = (bd.vadeli_mevduat or Decimal(0)) + (bd.faiz_gelir_tahakkuku or Decimal(0)) + menkul
         note = (
-            "Faiz getirili nakit = vadeli mevduat + faiz tahakkukları "
-            "(+ ispatlanmış faizli menkul kıymetler) — dipnot dökümünden. Faiz "
-            "getirdiği ispatlanamayan ortaklık payları v0 gereği hariç (duyarlılık "
-            "notu ruleset'te)."
+            "Faiz getirili nakit, dipnot dökümünden vadeli mevduat, faiz "
+            "tahakkukları ve ispatlanmış faizli menkul kıymetler toplamı olarak "
+            "alındı. Faiz getirdiği ispatlanamayan ortaklık payları sürüm 0 "
+            "gereği hariç tutuldu."
         )
         comps = {
             "vadeli_mevduat": bd.vadeli_mevduat,
@@ -453,8 +453,8 @@ def _numerator_varlik_mcap(stmt: ParsedStatement) -> tuple[Decimal, bool, str, d
         return pay, False, note, comps
     pay = stmt.caption("nakit_ve_nakit_benzerleri") + stmt.caption("finansal_yatirimlar")
     note = (
-        "Dipnot nakit dökümü yok: nakit ve nakit benzerleri + finansal "
-        "yatırımların tamamı alındı (vadesiz mevduat ve kasa dahil) — oran üst "
+        "Dipnot nakit dökümü yok. Nakit ve nakit benzerleri ile finansal "
+        "yatırımların tamamı alındı (vadesiz mevduat ve kasa dahil). Oran üst "
         "sınırdır."
     )
     return pay, True, note, {
@@ -479,12 +479,12 @@ def _denominator(
         if market_cap is None:
             raise MarketCapError(
                 f"screen {screen.id!r} ({stmt.ticker}) piyasa değeri paydası ister; "
-                "kaynaklı market_cap girdisi verilmedi — hesap yapılmadı"
+                "kaynaklı market_cap girdisi verilmedi, hesap yapılmadı"
             )
         if market_cap.unit != stmt.unit:
             raise MarketCapError(
                 f"unit mismatch: statement {stmt.unit!r} vs market cap "
-                f"{market_cap.unit!r} — aynı birim şart"
+                f"{market_cap.unit!r}, aynı birim şart"
             )
         den = market_cap.value
         info = {"kaynak": "piyasa değeri", "dayanak": market_cap.basis_note,
@@ -494,8 +494,7 @@ def _denominator(
     if den <= 0:
         raise ZeroDenominatorError(
             f"{stmt.ticker} {stmt.label} screen {screen.id!r}: payda "
-            f"({screen.denominator_kind}) = {den} — oran tanımsız; dürüst hata, "
-            "sayı üretilmedi"
+            f"({screen.denominator_kind}) = {den}. Oran tanımsız, sayı üretilmedi."
         )
     return den, info
 
@@ -581,7 +580,7 @@ def compute_olcum(
     notes: list[str] = []
     if any(s.band_state == "asim_bant_ustu" for s in screens.values()):
         notes.append(
-            "Aşım bandın da üstünde — bekleme süresi işlemez, uygunluk derhal "
+            "Aşım bandın da üstündedir. Bekleme süresi işlemez, uygunluk derhal "
             "kaybedilir (Standart 3.5 Gerekçe; Kural Seti 6.8.f)."
         )
     return OlcumResult(

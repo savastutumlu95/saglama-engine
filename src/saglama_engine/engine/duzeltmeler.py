@@ -45,10 +45,16 @@ def load_corrections(curated_dir: Path) -> list[dict[str, Any]]:
     return out
 
 
+def _tr_tarih(iso: str) -> str:
+    """2026-09-05 -> 05.09.2026 (metin içinde Türkçe tarih biçimi)."""
+    parts = str(iso)[:10].split("-")
+    return ".".join(reversed(parts)) if len(parts) == 3 else str(iso)
+
+
 def retraction_reasons(entries: list[dict[str, Any]]) -> dict[str, str]:
     """ticker -> olcum_durum.detail metni (yalnız geri çekilenler)."""
     return {
-        e["ticker"]: f"Ölçüm {e['date']} tarihinde ihtiyaten geri çekildi — {e['ozet'] or e['gerekce']}"
+        e["ticker"]: f"Ölçüm {_tr_tarih(e['date'])} tarihinde ihtiyaten geri çekildi. {e['ozet'] or e['gerekce']}"
         for e in entries
         if e["action"] == "olcum_geri_cekildi"
     }
