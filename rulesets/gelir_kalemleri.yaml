@@ -191,7 +191,8 @@ rules:
       quote: "Adat gelirleri de genellikle şirket ortaklarına ya da ilişkili taraflara verilen borçlara karşılık kazanılan faiz gelirleri olduğundan katılım finansı ilkelerine uygun değildir."
     note: >
       Adat geliri, ilişkili taraflara verilen borçların faizidir. Şirketin grup içi olduğu
-      gerekçesiyle uygunluk iddiası kanıt sayılmaz; böyle bir iddia satırı belirsiz bırakır.
+      gerekçesiyle uygunluk iddiası kanıt sayılmaz; satır mahzurlu kalır ve iddia satır
+      notuna yazılır (Komite'ye götürülecek açık soru).
 
   - id: turev
     category: faiz
