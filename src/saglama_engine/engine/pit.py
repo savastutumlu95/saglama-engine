@@ -297,9 +297,16 @@ class PitStore:
                     "bounded": s.bounded,
                     "numerator_note": s.numerator_note,
                     "components": _jsonable(s.components),
+                    # interval side (v0.2): lower/upper bound, certainty, note evidence
+                    "lower_pct": str(s.lower_pct_effective),
+                    "upper_pct": str(s.value_pct),
+                    "certainty": s.certainty,
+                    "dipnot": _jsonable(s.dipnot),
                 }
                 for k, s in screens.items()
             },
+            "certainty": olcum.certainty,
+            "beyana_bagli_screens": list(olcum.beyana_bagli_screens),
         }
         cur = self.conn.execute(
             "INSERT INTO olcum_runs (ticker, period_end, period_label, ruleset_id,"
@@ -386,7 +393,10 @@ class PitStore:
                 states = [screens[k]["band_state"] for k in ("gelir", "varlik", "borc")]
             except (ValueError, TypeError, KeyError):
                 return None
-            known_states = {"uygun", "yaklasiyor", "asim_bant_ici", "asim_bant_ustu", "asim"}
+            # interval states (beyana_bagli / asim_kesin_bant_belirsiz) are KNOWN but
+            # "breach not established": they neither start nor end the grace wait
+            known_states = {"uygun", "yaklasiyor", "asim_bant_ici", "asim_bant_ustu", "asim",
+                            "beyana_bagli", "asim_kesin_bant_belirsiz"}
             if any(not isinstance(state, str) or state not in known_states for state in states):
                 return None
             return any(state in ("asim_bant_ici", "asim_bant_ustu", "asim") for state in states)

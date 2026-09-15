@@ -44,6 +44,18 @@ def mk_stmt(captions_overrides: dict | None = None, **kw) -> dict:
     return d
 
 
+EXACT_ADJUSTMENTS = {
+    # exhaustive (empty) declarations: every screen is exact, lower == upper, so
+    # the band arithmetic below is judged on a single certain value
+    code: {"total": 0, "basis": "beyan", "exhaustive": True} for code in ("B", "D", "G", "J")
+}
+
+
+def mk_exact(captions_overrides: dict | None = None, **kw) -> dict:
+    """``mk_stmt`` + exhaustive B/D/G/J = 0 (certain ratios, no interval)."""
+    return mk_stmt(captions_overrides, adjustments=EXACT_ADJUSTMENTS, **kw)
+
+
 # --------------------------------------------------------------------------- #
 # missing KAFİF -> conservative degil (Kural Seti 6.8.b)
 # --------------------------------------------------------------------------- #
@@ -72,11 +84,34 @@ def test_missing_kafif_is_conservative_degil(rulesets):
     ],
 )
 def test_grace_boundary_tkbb(rulesets, borc_suspect, expected_pct, expected_status, expected_state):
+    # exhaustive declarations: the ratio is exact, so the band is judged on one value
+    stmt = parse_statement(mk_exact({"kisa_vadeli_borclanmalar": borc_suspect}))
+    s = compute_olcum(stmt, rulesets["tkbb_current"]).screens["borc"]
+    assert s.value_pct == Decimal(expected_pct)
+    assert s.lower_pct == s.value_pct and s.certainty == "kesin"
+    assert s.status == expected_status
+    assert s.band_state == expected_state
+
+
+@pytest.mark.parametrize(
+    "borc_suspect, expected_pct, expected_status, expected_state",
+    [
+        (2970, "29.70", "uygun", "uygun"),           # upper bound passes -> certain pass
+        (3300, "33.00", "yakin", "yaklasiyor"),      # upper bound at the threshold -> certain
+        (3301, "33.01", "beyana_bagli", "beyana_bagli"),  # [0, 33.01] straddles the threshold
+        (3631, "36.31", "beyana_bagli", "beyana_bagli"),  # [0, 36.31]: even above the band, unproven
+    ],
+)
+def test_unproven_breach_is_beyana_bagli(rulesets, borc_suspect, expected_pct, expected_status, expected_state):
+    """Without a declaration or note evidence 6J is unknown: the lower bound is
+    0 and any breach of the UPPER bound alone is 'beyana bağlı', never 'degil'."""
     stmt = parse_statement(mk_stmt({"kisa_vadeli_borclanmalar": borc_suspect}))
     s = compute_olcum(stmt, rulesets["tkbb_current"]).screens["borc"]
     assert s.value_pct == Decimal(expected_pct)
+    assert s.lower_pct == Decimal("0.00")
     assert s.status == expected_status
     assert s.band_state == expected_state
+    assert s.certainty == ("kesin" if expected_status in ("uygun", "yakin") else "beyana_bagli")
 
 
 def test_grace_limit_is_exact_decimal_not_float(rulesets):
@@ -86,14 +121,30 @@ def test_grace_limit_is_exact_decimal_not_float(rulesets):
 
 
 def test_bmd_has_no_band_breach_is_immediate(rulesets):
-    stmt = parse_statement(mk_stmt({"kisa_vadeli_borclanmalar": 3000}))
+    # dipnot borrowing breakdown -> exact faizli kredi numerator (lower == upper)
+    stmt = parse_statement(mk_stmt(
+        {"kisa_vadeli_borclanmalar": 3000},
+        breakdowns={"borclanmalar": {"banka_kredileri": 3000, "tahvil_ihraclari": 0,
+                                     "kiralama_borclari": 0}},
+    ))
     mcap = MarketCap(value=Decimal(10000), unit="bin TL", basis_note="test tek nokta")
     s = compute_olcum(stmt, rulesets["bmd_legacy"], market_cap=mcap).screens["borc"]
     # comparator '<': tam eşikte (%30,00) bile GEÇMEZ ve bant yok → derhal degil
-    assert s.value_pct == Decimal("30.00")
+    assert s.value_pct == Decimal("30.00") == s.lower_pct
     assert s.status == "degil"
     assert s.band_state == "asim"
     assert s.grace_limit_pct is None
+
+
+def test_bmd_fallback_upper_bound_without_band_is_beyana_bagli(rulesets):
+    # no breakdown: the mcap numerator is an honest upper bound (lower 0) and a
+    # band-less regime answers 'beyana_bagli', not an immediate 'degil'
+    stmt = parse_statement(mk_stmt({"kisa_vadeli_borclanmalar": 3000}))
+    mcap = MarketCap(value=Decimal(10000), unit="bin TL", basis_note="test tek nokta")
+    s = compute_olcum(stmt, rulesets["bmd_legacy"], market_cap=mcap).screens["borc"]
+    assert s.value_pct == Decimal("30.00") and s.lower_pct == Decimal("0.00")
+    assert s.bounded is True
+    assert (s.status, s.band_state, s.certainty) == ("beyana_bagli", "beyana_bagli", "beyana_bagli")
 
 
 # --------------------------------------------------------------------------- #
@@ -183,11 +234,22 @@ def test_equity_method_loss_zeroed_profit_counted(rulesets):
 # grace history (one-period-wait semantics, Kural Seti 6.8.f)
 # --------------------------------------------------------------------------- #
 def test_second_consecutive_breach_loses_compliance(rulesets):
-    stmt = parse_statement(mk_stmt({"kisa_vadeli_borclanmalar": 3350}))  # %33,50 bant içi
+    stmt = parse_statement(mk_exact({"kisa_vadeli_borclanmalar": 3350}))  # %33,50 bant içi, kesin
     cur = compute_olcum(stmt, rulesets["tkbb_current"])
     assert cur.status == "yakin"                       # tek dönem: bekleme
     assert apply_grace_history(previous_breached=True, current=cur) == "degil"
     assert apply_grace_history(previous_breached=False, current=cur) == "yakin"
+
+
+def test_grace_history_beyana_bagli_is_breach_not_established(rulesets):
+    # [0, 33.50]: the breach is not established, so a previous breach does not
+    # escalate it to 'degil'; the interval verdict stands
+    stmt = parse_statement(mk_stmt({"kisa_vadeli_borclanmalar": 3350}))
+    cur = compute_olcum(stmt, rulesets["tkbb_current"])
+    assert cur.status == "beyana_bagli"
+    assert not any(s.breached for s in cur.screens.values())
+    assert apply_grace_history(previous_breached=True, current=cur) == "beyana_bagli"
+    assert apply_grace_history(previous_breached=False, current=cur) == "beyana_bagli"
 
 
 def test_grace_history_no_current_breach_keeps_status(rulesets):

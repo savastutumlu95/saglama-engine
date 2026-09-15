@@ -28,9 +28,10 @@ from typing import Any
 
 import yaml
 
+from .dipnot import Lexicon, build_evidence, is_lexicon_file, load_notes, notes_path_for, parse_lexicon
 from .errors import EngineError
 from .rulesets import parse_ruleset
-from .screens import compute_olcum
+from .screens import STATUS_ORDER, compute_olcum
 from .statements import parse_statement
 
 _ROOT = Path(__file__).resolve().parents[4]
@@ -154,11 +155,16 @@ class PublicationAudit:
 
 
 class _Audit:
-    def __init__(self, repo_root: Path, raw_dirs: Sequence[Path], decision: datetime):
+    def __init__(self, repo_root: Path, raw_dirs: Sequence[Path], decision: datetime,
+                 notes_dir: Path | None = None):
         self.root = repo_root.resolve()
         self.decision = decision
         self.report = PublicationAudit(decision.isoformat())
         self.hashes: dict[Path, str] = {}
+        # note evidence (data/parsed/notes) + the lexicon found next to the rulesets:
+        # the recomputation must see exactly what the exporter saw
+        self.notes_dir = Path(notes_dir).resolve() if notes_dir is not None else None
+        self.lexicon: Lexicon | None = None
         self.by_name: dict[str, list[Path]] = defaultdict(list)
         self.by_sha: dict[str, list[Path]] = defaultdict(list)
         self.raw_files: list[Path] = []
@@ -383,6 +389,15 @@ class _Audit:
             raw = self.read(path, rules=True)
             if raw is None:
                 continue
+            if is_lexicon_file(raw):
+                # the dipnot lexicon lives next to the rulesets; it is rule DATA the
+                # recomputation needs, not a ruleset with screens
+                self.report.counts["lexicon_files"] = self.report.counts.get("lexicon_files", 0) + 1
+                try:
+                    self.lexicon = parse_lexicon(raw, path)
+                except (EngineError, ValueError, TypeError, KeyError, AttributeError) as exc:
+                    self.add("LEXICON_ENGINE_REJECTED", path, str(exc))
+                continue
             if not raw.get("ruleset_id") or not raw.get("version"):
                 self.add("RULESET_IDENTITY_MISSING", path, "ruleset_id and version are required.")
             else:
@@ -444,7 +459,8 @@ class _Audit:
         method = olcum.get("method_version")
         if not isinstance(method, str) or method not in versions:
             self.add("MEASUREMENT_RULESET_UNKNOWN", path, "method_version does not match an audited ruleset.", ticker, period)
-        if olcum.get("status") not in ("uygun", "yakin", "degil") or not isinstance(olcum.get("bounded"), bool):
+        status = olcum.get("status")
+        if not isinstance(status, str) or status not in STATUS_ORDER or not isinstance(olcum.get("bounded"), bool):
             self.add("MEASUREMENT_CONTRACT_INVALID", path, "Measurement requires a valid status and boolean bounded.", ticker, period)
         matches = [s for s in statements.get(ticker, []) if s["label"] == period or s["period"] == period]
         exact_period = matches[0]["period"] if len(matches) == 1 else olcum.get("period_end")
@@ -515,12 +531,18 @@ class _Audit:
         self.sources(self.rule_sources[method], rule.source_path, ticker, None,
                      min(computed, self.decision) if computed else self.decision)
         try:
-            expected = compute_olcum(statement["statement"], rule)
+            evidence = None
+            if self.notes_dir is not None and self.lexicon is not None:
+                notes_path = notes_path_for(self.notes_dir, ticker)
+                if notes_path.is_file():
+                    self.digest(notes_path)
+                    evidence = build_evidence(statement["statement"], load_notes(notes_path), self.lexicon)
+            expected = compute_olcum(statement["statement"], rule, dipnot=evidence)
             expected_contract = expected.to_contract_olcum()
         except (EngineError, ValueError, TypeError, KeyError, ArithmeticError, AttributeError) as exc:
             self.add("MEASUREMENT_ENGINE_REJECTED", path, str(exc), ticker, period)
             return
-        for key in ("status", "bounded", "period", "period_end"):
+        for key in ("status", "bounded", "period", "period_end", "certainty"):
             if key in olcum and olcum[key] != expected_contract[key]:
                 self.add("MEASUREMENT_RECOMPUTATION_MISMATCH", path, f"{key} differs from the exact parsed statement/ruleset recomputation.", ticker, period)
         for kind, expected_ratio in expected_contract["ratios"].items():
@@ -606,18 +628,22 @@ class _Audit:
 
 def audit_publication(*, parsed_dir: Path, site_dir: Path, rulesets_dir: Path,
                       raw_dirs: Sequence[Path], repo_root: Path,
-                      decision_at: str | datetime, strict: bool = False) -> PublicationAudit:
+                      decision_at: str | datetime, strict: bool = False,
+                      notes_dir: Path | None = None) -> PublicationAudit:
     """Return findings without changing any input; invalid cutoff raises ValueError.
 
     All top-level ruleset YAMLs are executable candidates, including historical
-    comparison regimes. Explicitly partial/failed IR parses are inventoried but
-    may not be published. Full/canonical candidates must pass the input checks.
-    Manifests may resolve source bytes by SHA; they never supply missing clocks.
+    comparison regimes (the dipnot lexicon next to them is rule data, parsed and
+    used by the recomputation, never a ruleset). Explicitly partial/failed IR
+    parses are inventoried but may not be published. Full/canonical candidates
+    must pass the input checks. Manifests may resolve source bytes by SHA; they
+    never supply missing clocks. ``notes_dir`` is the note-evidence directory the
+    exporter used; the recomputation consumes the same files.
     """
     decision = _timestamp(decision_at)
     if decision is None:
         raise ValueError("decision_at must be an exact timezone-aware timestamp with seconds")
-    audit = _Audit(Path(repo_root), raw_dirs, decision)
+    audit = _Audit(Path(repo_root), raw_dirs, decision, notes_dir=notes_dir)
     audit.report.strict = strict
     statements = audit.parsed(Path(parsed_dir).resolve())
     versions = audit.rules(Path(rulesets_dir).resolve())
@@ -635,6 +661,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--rulesets-dir", type=Path, default=_ROOT / "saglama/rulesets")
     parser.add_argument("--repo-root", type=Path, default=_ROOT)
     parser.add_argument("--raw-dir", type=Path, action="append", dest="raw_dirs")
+    parser.add_argument("--notes-dir", type=Path, default=_PIPELINE / "data/parsed/notes",
+                        help="dipnot kanıt dizini (data/parsed/notes); yoksa notsuz yeniden hesap")
     parser.add_argument("--decision-at", required=True, help="Exact ISO timestamp with timezone, e.g. 2026-09-05T00:00:00Z")
     parser.add_argument("--strict", action="store_true",
                         help="research mode: every finding blocks (policy findings included)")
@@ -644,6 +672,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             parsed_dir=args.parsed_dir, site_dir=args.site_dir, rulesets_dir=args.rulesets_dir,
             raw_dirs=args.raw_dirs if args.raw_dirs is not None else [_PIPELINE / "data/raw"],
             repo_root=args.repo_root, decision_at=args.decision_at, strict=args.strict,
+            notes_dir=args.notes_dir if args.notes_dir.is_dir() else None,
         )
     except ValueError as exc:
         parser.error(str(exc))

@@ -34,3 +34,9 @@ class InconsistentAdjustmentError(EngineError):
 class MarketCapError(EngineError):
     """A market-cap-denominated ruleset was invoked without a usable, source-noted
     market cap input (or with a unit that does not match the statement's)."""
+
+
+class DipnotError(EngineError):
+    """A note-extraction file (``data/parsed/notes/<TICKER>.json``) is malformed or
+    belongs to another company/period/document — the evidence is refused, never
+    silently merged into a measurement."""

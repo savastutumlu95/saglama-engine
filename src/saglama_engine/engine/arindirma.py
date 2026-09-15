@@ -21,6 +21,7 @@ from __future__ import annotations
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
+from .dipnot import format_pct_tr
 from .screens import OlcumResult
 
 _KURUS = Decimal("0.01")
@@ -36,11 +37,24 @@ _BASE_NOTE = (
 _IHTIYAT_NOTE = "İhtiyatlı hesaptır. Tutar gerçeğin biraz üzerinde çıkabilir."
 
 
+def _aralik_note(gelir: Any) -> str:
+    """Purification keeps using the UPPER bound and says so when an interval exists."""
+    lower = gelir.lower_pct_effective
+    if lower == gelir.value_pct:
+        return ""
+    return (
+        f"Oran, ölçümün üst sınırıdır (alt sınır yüzde {format_pct_tr(lower)}); "
+        "arındırma tutarı ihtiyaten üst sınırla hesaplanır. Şirket beyanı geldiğinde "
+        "tutar düşebilir."
+    )
+
+
 def arindirma_block(olcum: OlcumResult | None) -> dict[str, Any]:
     """The contract's ``arindirma`` block for a company page.
 
-    ``oran_pct`` is the gelir screen's displayed percent; without an ölçüm there
-    is no honest oran → null (missing = null, never fabricated).
+    ``oran_pct`` is the gelir screen's displayed percent (the UPPER bound of the
+    interval); without an ölçüm there is no honest oran → null (missing = null,
+    never fabricated).
     """
     if olcum is None:
         return {
@@ -52,6 +66,9 @@ def arindirma_block(olcum: OlcumResult | None) -> dict[str, Any]:
     note = _BASE_NOTE
     if gelir.bounded:
         note += " " + _IHTIYAT_NOTE
+    aralik = _aralik_note(gelir)
+    if aralik:
+        note += " " + aralik
     return {
         "oran_pct": float(gelir.value_pct),
         "method": METHOD,

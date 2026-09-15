@@ -1,0 +1,774 @@
+# Sağlama gelir, varlık ve borç kalemleri sözlüğü
+#
+# Bu dosya, finansal tablo dipnotlarındaki satır etiketlerini üç sınıfa ayırır:
+#   faiz      : faiz veya türev unsuru içerdiği TKBB Rehberi ile ispatlı kalem (mahzurlu).
+#   uygun     : faiz veya türev unsuru içermediği TKBB Rehberi ile ispatlı kalem.
+#   belirsiz  : satır etiketinden karar verilemeyen kalem; karar şirket beyanına bağlı kalır.
+#
+# Motor, dipnot satırlarını bu sözlükle sınıflar ve her ekran için bir alt sınır
+# (yalnız ispatlı mahzurlu satırlar) ile bir üst sınır (ispatlı uygun satırlar düşülmüş
+# ihtiyatlı tutar) hesaplar. Etiketten karar verilemeyen satır ne alt sınıra girer
+# ne üst sınırdan düşülür; Rehber 4.1 son cümlesi gereği faiz içerme şüphesiyle
+# payda bırakılır.
+#
+# Alan adları (motorun okuduğu anahtarlar):
+#   id        : kuralın kısa adı
+#   category  : faiz | uygun | belirsiz
+#   screens   : kuralın geçerli olduğu ekranlar (gelir, varlik, borc)
+#   match     : satır etiketinde aranan parçalar (küçük harf, Türkçe karakter korunur)
+#   unless    : etiket veya dipnot açıklamasında bulunursa kuralı "uygun" sınıfına
+#               çeviren parçalar (ör. faiz yazan satırın katılım hesabı kâr payı olduğunu
+#               söyleyen açıklama)
+#   priority  : birden fazla kural eşleşirse yüksek olan kazanır; eşit öncelikte farklı
+#               sınıflar eşleşirse satır karışık sayılır ve belirsiz kalır
+#   basis     : dayanak; kaynak, madde, PDF sayfası ve Rehber'den aynen alıntı
+#   note      : uygulayıcı için açıklama
+#
+# Eşleşme, etiketin küçük harfe çevrilmiş ve fazla boşlukları temizlenmiş hâli
+# üzerinde parça araması ile yapılır. Türkçe büyük İ küçük i, büyük I küçük ı olur.
+
+sozluk_id: gelir_kalemleri
+version: "2026-09.taslak"      # sürüm ve değişiklik notunu bütünleştirici yazar
+status: draft
+
+aciklama: >
+  Dipnot satırlarının sınıflandırma sözlüğü. Her kural TKBB Rehberi'nin ilgili
+  maddesine ve aynen alıntısına dayanır. Sözlük, şirket beyanının yerine geçmez;
+  yalnız kamuya açık dipnotlardan ispatlanabilen kısmı belirler. Etiketi bu sözlükte
+  karşılığı olmayan her satır belirsiz sayılır.
+
+sources:
+  rehber:
+    title: "Katılım Finans İlkelerine Uygun Faaliyet Gösteren Şirketlerin Belirlenmesinde Esas Alınacak Rehber (TKBB Danışma Kurulu)"
+    url: "https://tkbb.org.tr/upload/KATILIM%20FI%CC%87NANS%20I%CC%87LKELERI%CC%87NE%20UYGUN%20FAALI%CC%87YET%20GO%CC%88STEREN%20S%CC%A7I%CC%87RKETLERI%CC%87N%20BELI%CC%87RLENMESI%CC%87NDE%20ESAS%20ALINACAK%20REHBER.pdf"
+    file: "saglama/pipeline/data/raw/rules/tkbb_rehber.pdf"
+    sha256: "fcf391d329f5bcee5730ff03e3ab5008ff47eec61b7474942f62c3ee96e6bc6e"
+    fetched_at: "2026-07-17T13:55:34+00:00"
+
+categories:
+  faiz: "Faiz veya türev unsuru içerdiği Rehber 4.1, 5.1 veya 6.1 ile ispatlı kalem; alt sınıra girer."
+  uygun: "Faiz veya türev unsuru içermediği Rehber 4.2, 5.2 veya 6.2 ile ispatlı kalem; üst sınırdan düşülür."
+  belirsiz: "Etiketten karar verilemeyen kalem; ne alt sınıra girer ne üst sınırdan düşülür."
+
+default_category: belirsiz
+
+# Şirketin kendi uygunluk iddiası: etiket veya dipnot açıklaması bu ifadeleri taşıyorsa
+# faiz sınıfına giren satır belirsiz sayılır. İddia kanıt değildir; karar beyana bağlı kalır.
+declaration_phrases:
+  - "uyumludur"
+  - "uygundur"
+  - "ilkelerine uygun"
+  - "katılım finans ilkeleri"
+  - "tebliğ"
+  - "faiz içermemektedir"
+  - "faiz unsuru içermez"
+  - "faiz içermez"
+
+rules:
+  # ------------------------------------------------------------------------
+  # FAİZ: ispatlı mahzurlu kalemler (Rehber 4.1, 5.1, 6.1)
+  # ------------------------------------------------------------------------
+  - id: faiz_gelirleri
+    category: faiz
+    screens: [gelir, varlik, borc]
+    match: ["faiz"]
+    unless: ["faizsiz", "kâr pay", "kar pay", "katılım hesa", "katılma hesa", "katılım banka", "katılım esaslı", "kira sertifika", "sukuk"]
+    priority: 0
+    basis:
+      - source: rehber
+        clause: "4.1"
+        pdf_page: 9
+        screens: [gelir]
+        quote: "Bu kapsamda, faiz barındıran mevduattan ve bono, tahvil, eurobond gibi faizli gelir barındıran tüm menkul kıymetlerden, para ve para hükmündeki varlıklar arasında yapılan vadeli işlemlerden elde edilen gelirler Standart hükümleri çerçevesinde katılım finansı ilkelerine uygun olmayan gelirler olarak değerlendirilir."
+      - source: rehber
+        clause: "5.1"
+        pdf_page: 10
+        screens: [varlik]
+        quote: "faiz geliri elde edilen Kur Korumalı Mevduat dahil vadeli mevduat, bono, tahvil, eurobond ve faiz barındıran diğer her türlü finansal araçlardaki tutarlar"
+      - source: rehber
+        clause: "6.1"
+        pdf_page: 11
+        screens: [borc]
+        quote: "içinde faiz barındıran tüm ilişkili veya ilişkili olmayan taraflara borçlar Standart hükümleri çerçevesinde katılım finansı ilkelerine uygun olmayan borçlar olarak değerlendirilir."
+    note: >
+      Banka faiz gelirleri, mevduat faiz gelirleri ve faiz tahakkukları bu kuralla mahzurlu
+      sayılır. Satır veya dipnot açıklaması gelirin katılım hesabı kâr payı olduğunu
+      söylüyorsa kalem uygun sınıfına geçer. Gecikme faizi ve reeskont satırları kendi
+      kurallarıyla, öncelikli olarak değerlendirilir.
+
+  - id: vadeli_mevduat
+    category: faiz
+    screens: [gelir, varlik]
+    match: ["vadeli mevduat", "vadeli hesap", "vadeli banka", "mevduat faiz", "bloke mevduat"]
+    unless: ["katılım hesa", "katılma hesa", "katılım banka", "kâr pay", "kar pay", "katılım esaslı"]
+    priority: 1
+    basis:
+      - source: rehber
+        clause: "4.1"
+        pdf_page: 9
+        screens: [gelir]
+        quote: "faiz barındıran mevduattan ve bono, tahvil, eurobond gibi faizli gelir barındıran tüm menkul kıymetlerden"
+      - source: rehber
+        clause: "5.1"
+        pdf_page: 10
+        screens: [varlik]
+        quote: "faiz geliri elde edilen Kur Korumalı Mevduat dahil vadeli mevduat, bono, tahvil, eurobond ve faiz barındıran diğer her türlü finansal araçlardaki tutarlar"
+    note: >
+      Vadeli mevduat, katılım bankasındaki katılma hesabı olduğu yazılmadıkça faizli sayılır.
+
+  - id: tahvil_bono
+    category: faiz
+    screens: [gelir, varlik, borc]
+    match: ["tahvil", "bono", "eurobond", "devlet iç borçlanma", "borçlanma senedi", "borçlanma senetleri", "borçlanma aracı", "borçlanma araçları"]
+    unless: ["kira sertifika", "sukuk", "faizsiz", "katılım esaslı"]
+    priority: 0
+    basis:
+      - source: rehber
+        clause: "4.1"
+        pdf_page: 9
+        screens: [gelir]
+        quote: "bono, tahvil, eurobond gibi faizli gelir barındıran tüm menkul kıymetlerden"
+      - source: rehber
+        clause: "5.1"
+        pdf_page: 10
+        screens: [varlik]
+        quote: "vadeli mevduat, bono, tahvil, eurobond ve faiz barındıran diğer her türlü finansal araçlardaki tutarlar"
+      - source: rehber
+        clause: "6.1"
+        pdf_page: 11
+        screens: [borc]
+        quote: "kira sertifikası, sukuk gibi faizsiz sayılan borçlanma araçları hariç ihraç edilen tüm borçlanma araçları"
+    note: >
+      Tahvil, bono, eurobond ve finansman bonosu gelirleri, bu kıymetlerdeki tutarlar ve
+      ihraç edilen borçlanma araçları faizli sayılır. Kira sertifikası ve sukuk ayrıdır.
+
+  - id: repo
+    category: faiz
+    screens: [gelir, varlik]
+    match: ["repo"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.1"
+      pdf_page: 9
+      quote: "faiz barındıran mevduattan ve bono, tahvil, eurobond gibi faizli gelir barındıran tüm menkul kıymetlerden"
+    note: "Repo ve ters repo, faiz getirili menkul kıymet işlemidir."
+
+  - id: kur_korumali_mevduat
+    category: faiz
+    screens: [gelir, varlik]
+    match: ["kur korumalı mevduat", "kur korumalı", "kkm"]
+    unless: ["katılma", "katılım"]
+    priority: 1
+    basis:
+      - source: rehber
+        clause: "4.1"
+        pdf_page: 9
+        screens: [gelir]
+        quote: "Kur Korumalı Mevduat Hesaplarından elde edilen gelirlerin de katılım finansı ilkelerine uygun olmadığı kabul edilir."
+      - source: rehber
+        clause: "5.1"
+        pdf_page: 10
+        screens: [varlik]
+        quote: "faiz geliri elde edilen Kur Korumalı Mevduat dahil vadeli mevduat"
+    note: >
+      Kur korumalı mevduat geliri bütünüyle mahzurludur; kur farkı adı taşısa da ayrılmaz.
+      Kur korumalı katılma hesabı ise uygun sayılır (Rehber 4.2).
+
+  - id: adat
+    category: faiz
+    screens: [gelir]
+    match: ["adat"]
+    priority: 1
+    basis:
+      source: rehber
+      clause: "4.1"
+      pdf_page: 9
+      quote: "Adat gelirleri de genellikle şirket ortaklarına ya da ilişkili taraflara verilen borçlara karşılık kazanılan faiz gelirleri olduğundan katılım finansı ilkelerine uygun değildir."
+    note: >
+      Adat geliri, ilişkili taraflara verilen borçların faizidir. Şirketin grup içi olduğu
+      gerekçesiyle uygunluk iddiası kanıt sayılmaz; böyle bir iddia satırı belirsiz bırakır.
+
+  - id: turev
+    category: faiz
+    screens: [gelir, varlik, borc]
+    match: ["türev", "forward", "swap", "opsiyon", "vadeli işlem", "future", "vadeli döviz", "vadeli alım satım"]
+    priority: 1
+    basis:
+      - source: rehber
+        clause: "4.1"
+        pdf_page: 9
+        screens: [gelir, borc]
+        quote: "Standart madde 2.7’de belirtildiği üzere future, forward, opsiyon, swap ve diğer her türlü türev araçlardan kaynaklı gelirler de katılım finansı ilkelerine uygun olmayan gelirlerdir."
+      - source: rehber
+        clause: "5.1"
+        pdf_page: 10
+        screens: [varlik]
+        quote: "türev araç pozisyonları ve tüm kripto varlıklar, katılım esaslı olmayan ortaklık payları ve fonlar, katılım finansı ilkelerine uygun olmayan varlıklar olarak değerlendirilir."
+    note: "Korunma amaçlı olsa da türev geliri ve türev pozisyonu mahzurlu sayılır."
+
+  - id: kripto
+    category: faiz
+    screens: [gelir, varlik]
+    match: ["kripto", "bitcoin", "dijital varlık"]
+    priority: 1
+    basis:
+      - source: rehber
+        clause: "4.1"
+        pdf_page: 9
+        screens: [gelir]
+        quote: "Her türlü kripto varlıklardan elde edilen gelirler ihtiyatlı yaklaşım gereği katılım finansı ilkelerine uygun değildir."
+      - source: rehber
+        clause: "5.1"
+        pdf_page: 10
+        screens: [varlik]
+        quote: "türev araç pozisyonları ve tüm kripto varlıklar"
+    note: "Kripto varlık geliri ve kripto varlık tutarı ihtiyat gereği mahzurludur."
+
+  - id: faizli_reeskont
+    category: faiz
+    screens: [gelir]
+    match: ["faizli işlemlerden reeskont", "faizli finansal işlemlerden", "faizli reeskont", "faizli menkul kıymet"]
+    priority: 2
+    basis:
+      source: rehber
+      clause: "4.1"
+      pdf_page: 9
+      quote: "Faizli finansal işlemlerden ve faizli menkul kıymetlerden elde edilen reeskont gelirleri katılım finansı ilkeleri açısından uygun olmayan gelir kategorisindedir."
+    note: "Reeskontun faizli işlemden doğduğu yazılıysa mahzurludur."
+
+  - id: banka_kredisi
+    category: faiz
+    screens: [borc]
+    match: ["banka kredi", "kredi", "krediler", "finansman kredi"]
+    unless: ["katılım banka", "katılım finans kurum", "faizsiz", "kâr pay", "kar pay", "murabaha"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "6.1"
+      pdf_page: 11
+      quote: "Bu kapsamda şirketlerin katılım bankaları hariç kullandıkları krediler, kira sertifikası, sukuk gibi faizsiz sayılan borçlanma araçları hariç ihraç edilen tüm borçlanma araçları, içinde faiz barındıran tüm ilişkili veya ilişkili olmayan taraflara borçlar Standart hükümleri çerçevesinde katılım finansı ilkelerine uygun olmayan borçlar olarak değerlendirilir."
+    note: >
+      Kredi, katılım bankasından alındığı yazılmadıkça faizli sayılır. Kredi kartı borçları
+      ayrı kuralla belirsiz bırakılır.
+
+  - id: faktoring
+    category: faiz
+    screens: [varlik, borc]
+    match: ["faktoring"]
+    priority: 1
+    basis:
+      source: rehber
+      clause: "6.1"
+      pdf_page: 11
+      quote: "içinde faiz barındıran tüm ilişkili veya ilişkili olmayan taraflara borçlar Standart hükümleri çerçevesinde katılım finansı ilkelerine uygun olmayan borçlar olarak değerlendirilir."
+    note: "Faktoring işlemi faiz esaslı finansmandır (Rehber 1.A, katılım esaslı olmayan finans sektörü faaliyetleri)."
+
+  # ------------------------------------------------------------------------
+  # UYGUN: ispatlı uygun kalemler (Rehber 4.2, 5.2, 6.2)
+  # ------------------------------------------------------------------------
+  - id: kur_farki
+    category: uygun
+    screens: [gelir]
+    match: ["kur farkı", "kur farki", "kambiyo kâr", "kambiyo kar", "kambiyo gelir", "döviz kuru fark"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "döviz cinsi mevduat hesaplarındakiler de dahil kur farkı gelirleri"
+    note: "Döviz mevduat hesabındaki kur farkı da uygun sayılır; kur korumalı mevduat geliri bu kurala girmez."
+
+  - id: fiyat_farki
+    category: uygun
+    screens: [gelir]
+    match: ["fiyat farkı", "fiyat farki"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "fiyat farkı gelirleri"
+
+  - id: vade_farki
+    category: uygun
+    screens: [gelir]
+    match: ["vade farkı", "vade farki"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "vade farkı gelirleri"
+    note: "Vadeli mal veya hizmet satışından doğan vade farkı uygun sayılır."
+
+  - id: gayrimenkul_deger_artis
+    category: uygun
+    screens: [gelir]
+    match: ["gayrimenkul değer artış", "gayrimenkullerin değer artış", "yatırım amaçlı gayrimenkul", "gayrimenkul gerçeğe uygun değer", "gayrimenkullerin gerçeğe uygun değer", "gayrimenkul değerleme"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "GYO’lara ait gayrimenkul değer artış gelirleri"
+    note: "Yatırım amaçlı gayrimenkulün gerçeğe uygun değer artışı faiz unsuru içermez."
+
+  - id: enflasyon_farki_tahsilat
+    category: uygun
+    screens: [gelir]
+    match: ["enflasyon farkından", "enflasyon farkı"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "enflasyon farkından kaynaklanan değer kaybının ilavesiyle yapılan tahsilat gelirleri"
+
+  - id: karsilik_iptali
+    category: uygun
+    screens: [gelir]
+    match: ["konusu kalmayan karşılık", "karşılık iptal", "karşılıkların iptal", "iptal edilen karşılık", "karşılık gelir"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "konusu kalmayan karşılıklar"
+    note: "Finansal yatırımlara ilişkin değer düşüklüğü iptali bu kurala girmez; finansal yatırım kuralı önceliklidir."
+
+  - id: hizmet_geliri
+    category: uygun
+    screens: [gelir]
+    match: ["hizmet gelir"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "hizmet gelirleri"
+
+  - id: kira_geliri
+    category: uygun
+    screens: [gelir]
+    match: ["kira gelir"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "kira ve bakım onarım gelirleri"
+    note: "Kiracının faaliyetine bağlı mahzurlu kira payı (Rehber 3.2.4) yalnız şirket beyanından bilinir; bu kural yalnız faiz unsuru yönünden karar verir."
+
+  - id: bakim_onarim
+    category: uygun
+    screens: [gelir]
+    match: ["bakım onarım", "bakım ve onarım"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "kira ve bakım onarım gelirleri"
+
+  - id: ardiye
+    category: uygun
+    screens: [gelir]
+    match: ["ardiye"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "ardiye gelirleri"
+
+  - id: tazminat
+    category: uygun
+    screens: [gelir]
+    match: ["tazminat"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "tazminat ve gecikme ceza gelirleri, sigorta hasar tazminat gelirleri, dava gelirleri"
+
+  - id: gecikme_cezasi
+    category: uygun
+    screens: [gelir]
+    match: ["gecikme ceza", "ceza gelir", "cezai şart"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "tazminat ve gecikme ceza gelirleri"
+    note: "Gecikme cezası uygundur; gecikme faizi ayrı kuralla belirsiz kalır."
+
+  - id: sigorta_hasar
+    category: uygun
+    screens: [gelir]
+    match: ["sigorta hasar", "hasar tazminat", "sigorta tazminat"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "sigorta hasar tazminat gelirleri"
+
+  - id: dava_geliri
+    category: uygun
+    screens: [gelir]
+    match: ["dava gelir", "davadan"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "dava gelirleri"
+
+  - id: sgk_prim
+    category: uygun
+    screens: [gelir]
+    match: ["sgk prim", "sgk teşvik", "sigorta primi teşvik", "prim desteği", "prim teşvik"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "SGK prim gelirleri"
+
+  - id: promosyon
+    category: uygun
+    screens: [gelir]
+    match: ["promosyon"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "katılım bankalarından alınan promosyon gelirleri"
+    note: "Rehber, katılım bankası promosyonunu sayar. Promosyonu veren bankanın türü etiketten görünmüyorsa şirket beyanı ile doğrulanmalıdır."
+
+  - id: musteri_pesinat
+    category: uygun
+    screens: [gelir]
+    match: ["müşteri peşinat", "peşinat irad", "irad kaydedilen", "irat kaydedilen"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "müşteri peşinatları irad kaydı"
+
+  - id: katilim_kar_payi
+    category: uygun
+    screens: [gelir, varlik, borc]
+    match: ["katılım hesa", "katılma hesa", "katılım banka", "katılım esaslı", "katılım fon", "katılım yatırım fon", "katılım endeks"]
+    priority: 1
+    basis:
+      - source: rehber
+        clause: "4.2"
+        pdf_page: 10
+        screens: [gelir]
+        quote: "Kur Korumalı Katılma Hesapları dahil katılım esaslı kıymetlerden ve fonlardan elde edilen gelirler"
+      - source: rehber
+        clause: "5.2"
+        pdf_page: 11
+        screens: [varlik]
+        quote: "katılım esaslı yatırım araçlarındaki (kira sertifikası, sukuk, Kur Korumalı olanlar dahil katılım bankalarında tutulan hesaplar) tutarlar"
+      - source: rehber
+        clause: "6.2"
+        pdf_page: 11
+        screens: [borc]
+        quote: "katılım bankalarından alınmış krediler"
+    note: "Katılım hesabı kâr payı, katılım bankası hesabı, katılım fonu ve katılım bankası kredisi uygun sayılır."
+
+  - id: kira_sertifikasi
+    category: uygun
+    screens: [gelir, varlik, borc]
+    match: ["kira sertifika", "sukuk"]
+    priority: 1
+    basis:
+      - source: rehber
+        clause: "4.2"
+        pdf_page: 10
+        screens: [gelir]
+        quote: "katılım esaslı kıymetlerden ve fonlardan elde edilen gelirler"
+      - source: rehber
+        clause: "5.2"
+        pdf_page: 11
+        screens: [varlik]
+        quote: "katılım esaslı yatırım araçlarındaki (kira sertifikası, sukuk, Kur Korumalı olanlar dahil katılım bankalarında tutulan hesaplar) tutarlar"
+      - source: rehber
+        clause: "6.2"
+        pdf_page: 11
+        screens: [borc]
+        quote: "kira sertifikası, sukuk vb. faizsiz finansal araçlarda yapılmış ihraçlar"
+
+  - id: devlet_tesvik
+    category: uygun
+    screens: [gelir]
+    match: ["teşvik", "hibe", "devlet destek", "destek gelir", "destek prim", "ar-ge desteği", "tübitak"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "Söz konusu mali tablo kalemleriyle sınırlı olmamak üzere katılım finansı ilkelerine uygun sayılan diğer gelirler katılım finansı ilkelerine uygun gelirler toplamına dahil edilir."
+    note: "Devlet teşviki, hibe ve destek gelirleri faiz unsuru içermez. Faiz desteği adı taşıyan satır faiz kuralıyla da eşleşir ve belirsiz kalır."
+
+  - id: sabit_kiymet_satis
+    category: uygun
+    screens: [gelir]
+    match: ["sabit kıymet satış", "maddi duran varlık satış", "duran varlık satış", "maddi duran varlıkların satış", "maddi olmayan duran varlık satış", "gayrimenkul satış"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "Söz konusu mali tablo kalemleriyle sınırlı olmamak üzere katılım finansı ilkelerine uygun sayılan diğer gelirler katılım finansı ilkelerine uygun gelirler toplamına dahil edilir."
+    note: "Sabit kıymet ve gayrimenkul satış kârı faiz veya türev unsuru içermez."
+
+  - id: hurda_satis
+    category: uygun
+    screens: [gelir]
+    match: ["hurda"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "şirketin faaliyetleriyle ilişkili muhasebeleştirilen gelirler katılım finansı ilkelerine uygun olarak değerlendirilir."
+
+  - id: kasa
+    category: uygun
+    screens: [varlik]
+    match: ["kasa", "nakit mevcudu"]
+    priority: 1
+    basis:
+      source: rehber
+      clause: "5.2"
+      pdf_page: 11
+      quote: "çekler, kasa, vadesiz mevduat hesapları"
+
+  - id: vadesiz_mevduat
+    category: uygun
+    screens: [varlik]
+    match: ["vadesiz"]
+    priority: 1
+    basis:
+      source: rehber
+      clause: "5.2"
+      pdf_page: 11
+      quote: "çekler, kasa, vadesiz mevduat hesapları"
+
+  - id: cek
+    category: uygun
+    screens: [varlik]
+    match: ["çekler", "alınan çek", "vadeli çek"]
+    priority: 1
+    basis:
+      source: rehber
+      clause: "5.2"
+      pdf_page: 11
+      quote: "çekler, kasa, vadesiz mevduat hesapları"
+
+  - id: kredi_karti_alacak
+    category: uygun
+    screens: [varlik]
+    match: ["kredi kartı", "kredi kartları"]
+    priority: 1
+    basis:
+      source: rehber
+      clause: "5.2"
+      pdf_page: 11
+      quote: "tutarlar ve kredi kartları ve borsada işlem görsün veya görmesin katılım finansı ilkelerine uygun faaliyet gösteren ortaklık payları ve katılım esaslı fonlardır."
+
+  - id: yasal_zorunlu_tutar
+    category: uygun
+    screens: [varlik]
+    match: ["yasal mevzuat gereği", "mevzuat gereği tutulan", "zorunlu karşılık", "yasal zorunluluk"]
+    priority: 1
+    basis:
+      source: rehber
+      clause: "5.2"
+      pdf_page: 11
+      quote: "Standart madde 3.1.1.’de belirtilen “Faizli mevduat hesaplarında yasal mevzuat gereği varlık tutma zorunluluğu bu oranın dışında ve zaruret hükümleri çerçevesinde değerlendirilir.” ifadesi kapsamındaki tutarlar varsa söz konusu tutarlar katılım finansı ilkelerine uygun olarak değerlendirilir."
+
+  - id: kiralama_borcu
+    category: uygun
+    screens: [borc]
+    match: ["kiralama", "kira yükümlülük", "kiralama yükümlülük", "kira borç", "tfrs 16"]
+    priority: 1
+    basis:
+      source: rehber
+      clause: "6.2"
+      pdf_page: 11
+      quote: "kiralama işlemlerinden borçlar, finansal kiralama işlemlerinden borçlar"
+
+  # ------------------------------------------------------------------------
+  # BELİRSİZ: etiketten karar verilemeyen kalemler
+  # ------------------------------------------------------------------------
+  - id: temettu
+    category: belirsiz
+    screens: [gelir, varlik]
+    match: ["temettü", "iştirak", "bağlı ortaklık", "iş ortaklığı", "ortaklık pay", "hisse senedi", "pay senedi"]
+    priority: 1
+    basis:
+      - source: rehber
+        clause: "4.2"
+        pdf_page: 10
+        screens: [gelir]
+        quote: "katılım finansı ilkelerine uygun faaliyet gösteren şirketlerden elde edilen temettü gelirleri"
+      - source: rehber
+        clause: "5.2"
+        pdf_page: 11
+        screens: [varlik]
+        quote: "borsada işlem görsün veya görmesin katılım finansı ilkelerine uygun faaliyet gösteren ortaklık payları ve katılım esaslı fonlardır."
+    note: >
+      Temettü, iştirak satış kârı ve ortaklık payı yalnız ihraççı şirket uygunsa uygundur;
+      ihraççının uygunluğu etiketten görünmez, şirket beyanı gerekir.
+
+  - id: kar_payi
+    category: belirsiz
+    screens: [gelir]
+    match: ["kâr pay", "kar pay"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.1"
+      pdf_page: 9
+      quote: "Finansal tablolarda veya KAFİF beyanında gelirlerin mahiyetine dair bir açıklamanın bulunmaması durumunda ise bu gelirler, faiz içerme şüphesinden dolayı meşru gelirler kapsamında değerlendirilmez."
+    note: >
+      Kâr payı, katılım hesabı getirisi de olabilir, iştirak temettüsü de. Satırda katılım
+      hesabı veya katılım bankası yazıyorsa katılım kuralı öncelikli olarak uygun sayar.
+
+  - id: reeskont
+    category: belirsiz
+    screens: [gelir]
+    match: ["reeskont"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "4.1"
+      pdf_page: 9
+      quote: "Muhasebe kayıtlarında ayrıntılı bir ayrıştırmanın yapılamadığı durumlarda temel kural bu olmakla birlikte söz konusu ayrıştırmanın KAFİF beyanında yapılmış olması halinde bu beyan esas alınır."
+    note: "Reeskontun faizli mi faizsiz işlemden doğduğu yazılı değilse karar beyana bağlıdır."
+
+  - id: faizsiz_reeskont
+    category: uygun
+    screens: [gelir]
+    match: ["faizsiz reeskont", "faizsiz işlemlerden reeskont", "faizsiz finansal işlemlerden", "faizsiz menkul kıymet", "vadeli satışlardan reeskont", "vadeli mal satış"]
+    priority: 2
+    basis:
+      source: rehber
+      clause: "4.1"
+      pdf_page: 9
+      quote: "Faizsiz finansal işlemlerden ve faizsiz menkul kıymetlerden elde edilen reeskont gelirleri ise meşru gelir niteliğindedir."
+
+  - id: gecikme_faizi
+    category: belirsiz
+    screens: [gelir]
+    match: ["gecikme faiz", "temerrüt faiz", "gecikme zam"]
+    priority: 1
+    basis:
+      source: rehber
+      clause: "4.2"
+      pdf_page: 10
+      quote: "mal satışı veya hizmet sunumu bedellerinin zamanında ödenmemesi sebebiyle gecikme faizi/cezası adı altında alınan tutarın enflasyona kadar olan kısmı"
+    note: "Gecikme faizinin yalnız enflasyona kadar olan kısmı uygundur; ayrım etiketten görünmez."
+
+  - id: likit_fon
+    category: belirsiz
+    screens: [gelir, varlik]
+    match: ["likit fon", "para piyasası", "yatırım fonu", "yatırım fonları", "fon katılma pay", "fon pay", "borçlanma araçları fonu", "serbest fon", "b tipi", "değişken fon"]
+    unless: ["katılım", "katılma fonu"]
+    priority: 1
+    basis:
+      - source: rehber
+        clause: "4.2"
+        pdf_page: 10
+        screens: [gelir]
+        quote: "Kur Korumalı Katılma Hesapları dahil katılım esaslı kıymetlerden ve fonlardan elde edilen gelirler"
+      - source: rehber
+        clause: "5.1"
+        pdf_page: 10
+        screens: [varlik]
+        quote: "katılım esaslı olmayan ortaklık payları ve fonlar"
+    note: >
+      Fonun katılım esaslı olup olmadığı etiketten görünmez. Katılım fonu yazıyorsa uygun,
+      yazmıyorsa belirsiz kalır.
+
+  - id: finansal_yatirim_deger
+    category: belirsiz
+    screens: [gelir]
+    match: ["finansal yatırım", "finansal varlık", "menkul kıymet"]
+    priority: 1
+    basis:
+      source: rehber
+      clause: "4.1"
+      pdf_page: 9
+      quote: "Ancak doğrudan faiz unsuru barındırmayan pay senetleri gibi çeşitli menkul kıymetlerin satışından elde edilen karlar ihraççı şirketin Rehber madde 3’te “Katılım Finansı İlkelerine Uygun Olmayan Gelirler” kısmında sayılan faaliyetlerde bulunmadığı biliniyorsa katılım finansı ilkelerine uygun gelirler olarak kabul edilebilir."
+    note: >
+      Finansal yatırımların değer artışı, satış kârı veya değer düşüklüğü iptali, yatırımın
+      niteliği bilinmeden karara bağlanamaz.
+
+  - id: banka_mevduati
+    category: belirsiz
+    screens: [varlik]
+    match: ["banka", "mevduat"]
+    priority: -1
+    basis:
+      source: rehber
+      clause: "5.1"
+      pdf_page: 10
+      quote: "faiz geliri elde edilen Kur Korumalı Mevduat dahil vadeli mevduat, bono, tahvil, eurobond ve faiz barındıran diğer her türlü finansal araçlardaki tutarlar"
+    note: "Banka bakiyesi vadeli ise mahzurlu, vadesiz ise uygundur (Rehber 5.2); etiket ayrımı göstermiyorsa belirsiz kalır."
+
+  - id: kredi_karti_borc
+    category: belirsiz
+    screens: [borc]
+    match: ["kredi kartı", "kredi kartları"]
+    priority: 1
+    basis:
+      source: rehber
+      clause: "6.1"
+      pdf_page: 11
+      quote: "Ancak yazılı sözleşme hükümleri gereği içinde faiz unsuru barındıran borçlanmalar katılım finansı ilkelerine uygun olmayan borçlar olarak değerlendirilir."
+
+  - id: ortaklara_borclar
+    category: belirsiz
+    screens: [borc]
+    match: ["ortaklara borç", "ilişkili taraf", "grup şirket"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "6.1"
+      pdf_page: 11
+      quote: "Ticari borçların genelde şirket faaliyetleri gereği ilişkili taraflarla yapılan borçlanmalar olduğu ve içinde faiz unsuru barındırmadığı değerlendirilmektedir. Ancak yazılı sözleşme hükümleri gereği içinde faiz unsuru barındıran borçlanmalar katılım finansı ilkelerine uygun olmayan borçlar olarak değerlendirilir."
+    note: "İlişkili taraf borcunun faiz içerip içermediği sözleşmeye bağlıdır; etiketten görünmez."
+
+  - id: depozito_teminat
+    category: belirsiz
+    screens: [borc]
+    match: ["depozito", "teminat", "güvence bedel"]
+    priority: 0
+    basis:
+      source: rehber
+      clause: "6.1"
+      pdf_page: 11
+      quote: "Ancak yazılı sözleşme hükümleri gereği içinde faiz unsuru barındıran borçlanmalar katılım finansı ilkelerine uygun olmayan borçlar olarak değerlendirilir."
+    note: "Güvence bedellerinin nemalandırma esası etiketten görünmez."
+
+  - id: diger
+    category: belirsiz
+    screens: [gelir, varlik, borc]
+    match: ["diğer", "çeşitli", "sair"]
+    priority: -1
+    basis:
+      source: rehber
+      clause: "4.1"
+      pdf_page: 9
+      quote: "Finansal tablolarda veya KAFİF beyanında gelirlerin mahiyetine dair bir açıklamanın bulunmaması durumunda ise bu gelirler, faiz içerme şüphesinden dolayı meşru gelirler kapsamında değerlendirilmez."
+    note: "Diğer satırı, başka bir kuralla eşleşmiyorsa belirsiz kalır."
