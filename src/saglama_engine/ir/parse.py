@@ -14,7 +14,7 @@ import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal
 
-PARSER_VERSION = "0.4.14"
+PARSER_VERSION = "0.4.15"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -36,13 +36,19 @@ def norm(s: str) -> str:
 _DIPNOT_TOKEN = re.compile(r"^\d{1,2}([.,]\d{1,2}){0,3}$")
 _BRACKET_DIPNOT = re.compile(r"^\[(\d{1,2}([.,]\d{1,2}){0,3})\]$")
 
+# Nil markers issuers print for an empty cell. The double dash is as common as
+# the single one; a bare note number followed by ANY of these is a dipnot ref,
+# never an amount (0.4.15: the double dash was missing from the dipnot test, so
+# "18  --  11.778.822" read the note number 18 as the current-period amount).
+_NIL_TOKENS = frozenset({"-", "–", "—", "−", "--"})
+
 
 def parse_amount(tok: str) -> float | int | None:
     """Parse one Turkish-formatted amount token; None when not an amount."""
     t = tok.strip()
     neg = t.startswith("(") and t.endswith(")")
     t = t.strip("()").strip()
-    if t in {"-", "–", "—", "−", "--"}:
+    if t in _NIL_TOKENS:
         return 0
     if re.fullmatch(r"\d{1,3}(\.\d{3})+(,\d+)?", t) or re.fullmatch(r"\d+(,\d+)?", t):
         normalized = t.replace(".", "").replace(",", ".")
@@ -75,12 +81,12 @@ def interpret_values(vals: list[str]) -> tuple[str | None, list[float | int], st
     if refs:
         if rest and _DIPNOT_TOKEN.match(rest[0]) and "." not in rest[0] and \
                 len(rest) >= 2 and ("." in rest[1] or "(" in rest[1]
-                                    or rest[1] in {"-", "–", "—", "−"}):
+                                    or rest[1] in _NIL_TOKENS):
             refs.append(rest.pop(0))
         dipnot = ",".join(refs)
     if dipnot is None and len(rest) >= 2 and _DIPNOT_TOKEN.match(rest[0]) and "(" not in rest[0]:
         first_num = parse_amount(rest[0])
-        second_formatted = ("." in rest[1]) or ("(" in rest[1]) or rest[1] in {"-", "–", "—", "−"}
+        second_formatted = ("." in rest[1]) or ("(" in rest[1]) or rest[1] in _NIL_TOKENS
         if first_num is not None and abs(first_num) < 100 and second_formatted:
             dipnot = rest.pop(0)
     amounts: list[float | int] = []

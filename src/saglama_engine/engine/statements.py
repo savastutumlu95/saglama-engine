@@ -621,6 +621,44 @@ def _validate_liability_evidence(stmt: ParsedStatement) -> None:
                         raise StatementError(f"{ctx}: extra overlaps existing mapped parent")
 
 
+_NIL_CELL = frozenset({"-", "–", "—", "−", "--"})
+
+
+def _repair_note_number_amounts(
+    items: dict[str, Any],
+) -> tuple[dict[str, Any], list[str]]:
+    """Legacy parser outputs (< 0.4.15) could read a bare note number as the
+    current-period amount when the cell itself held a double dash, e.g.
+    ``["18", "--", "11.778.822"]`` published as value 18. The row is evidence
+    that the caption exists and that its current amount is nil, so the factual
+    value is 0. Repaired rows keep their raw cells; the caller notes the repair.
+    Values that do not equal the leading bare integer are left untouched."""
+    repaired: dict[str, Any] = dict(items)
+    fixed: list[str] = []
+    for code, item in items.items():
+        if not isinstance(item, dict):
+            continue
+        raw = item.get("raw_values")
+        value = item.get("value")
+        if not (isinstance(raw, list) and len(raw) >= 2 and value not in (None, 0)):
+            continue
+        head, nxt = str(raw[0]), str(raw[1])
+        if not (re.fullmatch(r"\d{1,2}", head) and nxt in _NIL_CELL):
+            continue
+        if item.get("dipnot_ref") not in (None, "", head):
+            continue
+        if isinstance(value, bool) or value != int(head):
+            continue
+        fixed_item = dict(item)
+        fixed_item["value"] = 0
+        if fixed_item.get("dipnot_ref") in (None, ""):
+            fixed_item["dipnot_ref"] = head
+        fixed_item["note_number_repaired"] = True
+        repaired[code] = fixed_item
+        fixed.append(code)
+    return repaired, fixed
+
+
 def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict[str, Any]:
     """IR-parser output -> the engine statement shape.
 
@@ -667,6 +705,7 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
     if not isinstance(items, dict):
         raise StatementError(f"{ctx}: 'line_items' must be a mapping")
     captions: dict[str, Any] = {}
+    items, note_as_amount = _repair_note_number_amounts(items)
     for eng_key, g_codes in _IR_PARSER_MAP.items():
         vals = []
         for code in g_codes:
@@ -728,6 +767,11 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
     unit_conflict = any("conflicting unit" in w.casefold() for w in warnings)
     if warnings:
         note_bits.append("parser uyarıları: " + "; ".join(warnings))
+    if note_as_amount:
+        note_bits.append(
+            "dipnot numarası tutar olarak okunmuş kalem(ler) sıfırlandı, cari dönem "
+            "sütunu belgede boştur: " + ", ".join(note_as_amount)
+        )
     if borc_absent and all(captions[k] == 0 for k in BORC_SUSPECTS):
         # reachable only WITH liability evidence (the guard above) — a factual
         # zero, stated as such; the page still deserves the hand-verify gate

@@ -1,7 +1,7 @@
 # Sağlama ruleset — AAOIFI Shariah Standard No. 21 "Financial Paper (Shares and Bonds)"
 # KAYNAK POLİTİKASI: Üç finansal ekran 2026-09-05'te AAOIFI'nin resmî
 # açık indirme bağlantısındaki tam külliyattan doğrulandı (PDF 564 / basılı 563).
-# Eşikler/karşılaştırıcılar değişmedi; VERIFIED yükseltmesi kaynak düzeltmesidir.
+# Eşikler ve karşılaştırıcılar değişmedi; birincil metin doğrulaması bir kaynak düzeltmesidir.
 # Eski ikincil kaynak zinciri tarihçe olarak korunur. Uygulama tercihleri,
 # arındırma ve yürürlük tarihi bu kaynak yükseltmesiyle doğrulanmış sayılmaz.
 
@@ -25,11 +25,9 @@ sources:
       file: "saglama/research/2026-09/sources/AAOIFI_SS21_pages_563_569.txt"
       sha256: "c8b1428a4b9a2993f38e5972f4d9be6dffb21829b138de27905cb1f74d6e56ff"
     note: "PDF 563–569 okundu; PDF 564 görsel doğrulandı. Arapça metin fark halinde üstündür; güncel revizyon olduğu iddia edilmez. Tam metin yalnız iç kanıt olarak tutulur."
-  dossier:
-    title: "ISLAMIC_PIVOT_DOSSIER §1.5, pay senedi tarama ölçütleri, birebir (repo içi, doğrulanmış)"
-    file: "docs/ISLAMIC_PIVOT_DOSSIER.md"
-    lines: "118-141"
-    note: "Alıntı zinciri: AAOIFI SS-21 s.562-567 excerpt'leri → halal.ninja/what-is-aaoifi; FCNA restatement (fiqhcouncil.org, 2024-01-18); AAOIFI SG deck (oicexchanges.org PDF); resmi sayfa aaoifi.com/ss-21-financial-paper-shares-and-bonds/?lang=en"
+  aktarim:
+    title: "İkincil aktarım zinciri: FCNA özeti (fiqhcouncil.org, 18.01.2024), AAOIFI Genel Sekreterliği sunumu (OIC borsalar forumu) ve halal.ninja özeti; ilk sürümün dayanağı, 05.09.2026'da birincil metinle doğrulandı"
+    url: "https://fiqhcouncil.org/"
   aaoifi_official_page:
     title: "AAOIFI SS-21 resmî tanıtım sayfası; tam metin için official_compendium"
     url: "https://aaoifi.com/ss-21-financial-paper-shares-and-bonds/?lang=en"
@@ -50,10 +48,10 @@ screens:
       pdf_page: 564
       printed_page: 563
     numerator:
-      definition: "Faiz üzerine alınmış toplam borç (kredi + faizli tahvil), kısa+uzun vade. TR uygulama eşlemesi (v0): KAFİF I-tablosu kalemleri − kiralama borçları − katılım/sukuk kalemleri (TKBB eşlemesiyle aynı kalem seti; fark paydadadır)."
+      definition: "Faiz üzerine alınmış toplam borç (kredi ve faizli tahvil), kısa ve uzun vade. Türkiye uygulaması (sürüm 0): KAFİF I tablosu kalemlerinden kiralama borçları ile katılım ve sukuk kalemleri düşülür; TKBB eşlemesiyle aynı kalem seti, fark paydadadır."
     denominator:
       definition: "Piyasa değeri (market capitalization)."
-      averaging: "METİN PENCERE BELİRTMEZ, CONTESTED: uygulayıcı kaynaklar 12/24/36 ay raporlar (ikincil kaynaklar, invest-like 36m iddiası vs FaithScreener 12m). v0 seçimi: implementation_notes/mcap-window."
+      averaging: "Metin ortalama penceresi belirtmez; uygulayıcılar 12, 24 veya 36 aylık ortalama kullanır ve görüşler bölünmüştür. Sürüm 0 seçimi: tek tarihli piyasa değeri (bkz. sürüm 0 seçimleri, piyasa değeri penceresi)."
 
   - id: interest_deposits
     name: "Faiz getirili mevduat + menkul kıymetler / piyasa değeri"
@@ -66,10 +64,10 @@ screens:
       pdf_page: 564
       printed_page: 563
     numerator:
-      definition: "Faiz getiren mevduat ve faizli menkul kıymetler (vadeli mevduat, bono/tahvil/eurobond, faiz tahakkukları). v0 TR eşlemesi: KAFİF F−G mantığındaki faiz-getirili altküme."
+      definition: "Faiz getiren mevduat ve faizli menkul kıymetler (vadeli mevduat, bono, tahvil, eurobond, faiz tahakkukları). Türkiye uygulaması (sürüm 0): KAFİF F ve G tablolarındaki faiz getirili alt küme."
     denominator:
       definition: "Piyasa değeri."
-      averaging: "aynı CONTESTED pencere sorunu"
+      averaging: "Aynı pencere sorunu; tek tarihli piyasa değeri."
 
   - id: impure_income
     name: "Mahzurlu gelir / toplam gelir"
@@ -82,56 +80,60 @@ screens:
       pdf_page: 564
       printed_page: 563
     numerator:
-      definition: "Yasak bileşenden elde edilen gelir (faiz + haram faaliyet gelirleri). v0 TR eşlemesi: TKBB mahzurlu-gelir payı ile aynı kalem seti (fark: TKBB'nin tütün-perakende ve kira-%25 gibi Rehber ayrıntıları AAOIFI metninde yoktur; v0 aynı ihtiyatlı seti kullanır ve notta ayrışmayı belirtir)."
+      definition: "Yasak bileşenden elde edilen gelir (faiz ve yasak faaliyet gelirleri). Türkiye uygulaması (sürüm 0): TKBB mahzurlu gelir payı ile aynı kalem seti. TKBB Rehberi'nin tütün perakendesi ve kiranın yüzde 25'i gibi ayrıntıları AAOIFI metninde yoktur; sürüm 0 aynı ihtiyatlı seti kullanır ve farkı notta belirtir."
     denominator:
-      definition: "Toplam gelir. v0 TR eşlemesi: KAFİF E-tablosu toplamı (özkaynak zararı=0 kuralı TKBB'den taşınır, not düşülür)."
+      definition: "Toplam gelir. Türkiye uygulaması (sürüm 0): KAFİF E tablosu toplamı; özkaynak yöntemi zararının sıfır alınması kuralı TKBB'den taşınır ve not düşülür."
       averaging: none
 
 activity_exclusions:
   note: >
-    SS-21 faaliyet yasakları (riba kurumları, haram mal/hizmet üreticileri) fıkhın
-    genel yasak esaslarına dayanır; ayrıntılı sektör listesi endeks sağlayıcılarına
-    bırakılmıştır (ikincil kaynaklar karşılaştırma tablosu: DJIM/S&P/FTSE/MSCI listeleri
-    farklıdır). v0: TR ürününde AAOIFI kartı YALNIZ üç finansal ekranı ve arındırmayı
-    hesaplar; faaliyet eleği TKBB/KAFİF katmanından gelir ve kart üzerinde
-    "faaliyet eleği: TKBB Rehberi" ibaresi taşır.
+    SS-21 faaliyet yasakları (riba kurumları, haram mal ve hizmet üreticileri)
+    fıkhın genel yasak esaslarına dayanır; ayrıntılı sektör listesi endeks
+    sağlayıcılarına bırakılmıştır ve Dow Jones, S&P, FTSE ve MSCI listeleri
+    birbirinden farklıdır. Sürüm 0: AAOIFI hesabı yalnız üç finansal ekranı ve
+    arındırmayı kapsar; faaliyet eleği TKBB Rehberi katmanından gelir ve sayfada
+    «faaliyet eleği: TKBB Rehberi» ibaresi taşır.
 
 purification:
-  rule_reported: >
-    Zorunlu, temettü/getirinin gayrimeşru-gelir oranına düşen kısmı hayra verilir;
-    yatırımcının K/Z'sine dahil edilemez ('Purification means that non-Halal income
-    will have to be donated to charity and cannot be included in the investor's
-    P&L', AAOIFI SG deck, ikincil kaynaklar). FCNA/FaithScreener mekanik örneği: %3
-    kirli gelir → 100$ temettüde 3$ bağış, vergi avantajı alınmaz.
-  contrast_tkbb: "TKBB 3.6.2'deki enflasyon-aşan-kısım indirimi AAOIFI'de YOKTUR; ürünün yan-yana arındırma hesabı bu farkı gösterecek (Türkiye enflasyonunda büyük fark üretir)."
+  rule: >
+    Zorunludur: temettü ve getirinin gayrimeşru gelir oranına düşen kısmı hayra
+    verilir ve yatırımcının kâr zararına dahil edilemez (AAOIFI Genel Sekreterliği
+    sunumu, aktaran FCNA). Uygulama örneği: yüzde 3 mahzurlu gelir, 100 birim
+    temettüde 3 birim bağış; vergi avantajı alınmaz.
+  contrast_tkbb: "TKBB 3.6.2'deki enflasyonu aşan kısım indirimi AAOIFI'de yoktur; yan yana arındırma hesabı bu farkı gösterir ve Türkiye enflasyonunda büyük fark üretir."
 
 rationale_notes:
-  - "%30 eşiği 'üçte bir çoktur' hadisindeki 1/3 işaretinin altında kalmak için seçilmiştir (FCNA, ikincil kaynaklar VERIFIED)."
+  - "Yüzde 30 eşiği «üçte bir çoktur» hadisindeki üçte bir işaretinin altında kalmak için seçilmiştir (FCNA özeti)."
   - "Piyasa-değeri paydası bilinçli tercihtir: maddi olmayan değeri yakalar, kaldıraç olaylarına duyarlıdır (FCNA)."
   - "%5 de-minimis içtihadidir (muhasebe önemlilik pratiğine bağlanır)."
 
 implementation_notes:
   - id: mcap-window
-    choice: "v0: piyasa değeri = mali tablo dönemi sonuna en yakın işlem günü kapanışı × toplam pay sayısı (tek nokta; ortalama yok)."
+    title: "Piyasa değeri penceresi"
+    choice: "Sürüm 0: piyasa değeri, mali tablo dönemi sonuna en yakın işlem günü kapanışı ile toplam pay sayısının çarpımıdır; ortalama alınmaz."
     rationale: >
-      Standardın alıntılanan metni pencere belirtmez; 12/24/36 ay uygulayıcı
-      yorumları CONTESTED (ikincil kaynaklar). Tek-nokta seçimi (a) metnin lafzına en
-      yakın, (b) tekrarlanabilir, (c) TKBB tek-nokta tablolarıyla simetriktir.
-      Kart üzerinde 'hesap tarihi + fiyat kaynağı' zaten zorunlu (T4); pencere
-      değişikliği yeni ruleset versiyonu üretir.
+      Standardın metni pencere belirtmez; uygulayıcılar 12, 24 veya 36 aylık
+      ortalama kullanır ve görüşler bölünmüştür. Tek tarihli seçim metnin lafzına
+      en yakın, tekrarlanabilir ve TKBB'nin tek tarihli tablolarıyla simetrik
+      olandır. Sayfada hesap tarihi ve fiyat kaynağı zaten yazılıdır; pencere
+      değişikliği yeni bir kural sürümü gerektirir.
   - id: equity-vs-mcap
-    choice: "v0: 3/4/3'teki 'market capitalization of total equity' ifadesi 3/4/2 ile AYNI payda (piyasa değeri) olarak uygulanır."
-    rationale: "Alıntı metnindeki ifade belirsiz; tüm bilinen uygulayıcılar iki ekranda aynı paydayı kullanır; fark üretirse versiyonlanır."
+    title: "Özkaynak piyasa değeri ifadesi"
+    choice: "Sürüm 0: 3/4/3'teki «market capitalization of total equity» ifadesi 3/4/2 ile aynı payda (piyasa değeri) olarak uygulanır."
+    rationale: "İfade belirsizdir; bilinen bütün uygulayıcılar iki ekranda aynı paydayı kullanır. Fark üretirse sürümlenir."
   - id: liquidity-screen
-    choice: "v0: likidite/tradability ekranı (nakit+alacak %'si) HESAPLANMAZ; kartta 'SS-21 tradability kuralları uygulanmadı' notu."
-    rationale: "Dossier §1.5 bu ekranı 'reported variably (commonly liquid assets < 70%)' diye işaretler, birincil clause metni elimizde yok; alıntısız kural motora giremez (README doktrin #1). AAOIFI tam metni edinilirse eklenir (AMBIGUITIES #7)."
+    title: "Likidite ekranı"
+    choice: "Sürüm 0: likidite (nakit ve alacak payı) ekranı hesaplanmaz; sayfada «SS-21 alım satım koşulları uygulanmadı» notu bulunur."
+    rationale: "Bu ekran ikincil kaynaklarda farklı biçimlerde aktarılır (yaygın olarak likit varlıklar yüzde 70'in altında); birincil madde metni elimizde yoktur ve alıntısız kural hesaba girmez. Tam metin edinildiğinde eklenir (açık sorular, madde 7)."
   - id: primary-text-upgrade
-    choice: "2026-09-05: Üç ekranın eşiği, karşılaştırıcısı ve alıntısı resmî tam metinden VERIFIED. Eşik/hesap/version değişmedi."
-    rationale: "official_compendium PDF 564, basılı 563, 3/4/2–4. Bu doğrulama TR kalem eşlemesini, tek-nokta pencere seçimini veya arındırma yardımcı formülünü doğrulamaz."
+    title: "Birincil metin doğrulaması"
+    choice: "05.09.2026: üç ekranın eşiği, karşılaştırıcısı ve alıntısı resmî tam metinden doğrulandı. Eşik, hesap ve sürüm değişmedi."
+    rationale: "Resmî külliyat PDF sayfa 564 (basılı 563), maddeler 3/4/2 ile 3/4/4. Bu doğrulama Türkiye kalem eşlemesini, tek tarihli pencere seçimini veya arındırma yardımcı formülünü doğrulamaz."
   - id: primary-text-unresolved-2026-09
-    choice: "[SAHİP] Kaynak-kod uyumu çözülmeden AAOIFI tam uygunluk/arındırma iddiası yayımlanamaz."
-    rationale: "VERIFIED: PDF 569 §7 yayım tarihi 20.05.2004; effective.from 01.05.2004 desteklenmiyor. PDF 565 §3/4/6/4 pay-başına arındırma verir. PDF 568 §3/19 faaliyet amacına bağlı tradability koşulu içerir. Mevcut v0 tercihler tarihçe olarak korunmuştur; bu not onları onaylamaz."
+    title: "Açık kalan kaynak farkları"
+    choice: "Kaynak metin ile hesap arasındaki farklar çözülmeden AAOIFI için tam uygunluk veya arındırma iddiası yayımlanmaz."
+    rationale: "Resmî metinde (PDF 569, madde 7) yayım tarihi 20.05.2004'tür; dosyadaki 01.05.2004 yürürlük tarihi metinle desteklenmez. PDF 565 (3/4/6/4) pay başına arındırmayı, PDF 568 (3/19) faaliyet amacına bağlı alım satım koşulunu tanımlar. Mevcut sürüm 0 tercihleri tarihçe olarak korunur; bu not onları onaylamaz."
 
 changelog:
-  - "2026-07-17 v1: ikincil kaynaklardan oluşturuldu; AAOIFI paywall'ı yeniden fetch edilmedi (talimat gereği)."
-  - "2026-09-05: Resmî AAOIFI tam metni indirildi; yalnız üç finansal ekranın kaynak kanıtı VERIFIED'a yükseltildi. Hesap parametreleri/version aynı; ilk alıntıların REPORTED oluşu yukarıdaki 2026-07-17 kaydında korunur. Yürürlük/arındırma/tradability açık bulguları kaydedildi."
+  - "17.07.2026: İlk sürüm, ikincil aktarım zincirinden (FCNA özeti, AAOIFI Genel Sekreterliği sunumu) oluşturuldu; AAOIFI tam metni o tarihte ücretli olduğu için alınmadı."
+  - "05.09.2026: AAOIFI resmî tam metni edinildi; üç finansal ekranın eşik, karşılaştırıcı ve alıntıları birincil metinden doğrulandı. Hesap parametreleri ve sürüm değişmedi. Yürürlük tarihi, arındırma ve alım satım koşullarına ilişkin açık bulgular kaydedildi."

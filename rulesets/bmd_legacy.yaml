@@ -11,8 +11,8 @@ version: "2014-07.v1"        # kitapçığın kendi içindeki son büyük revizy
 status: legacy               # hesaplanmıyor; tarihsel karşılaştırma/backtest için
 effective:
   from: "2008-12-31"
-  to: null                   # kapanış tarihi birincil kaynakla henüz pinlenmedi — AMBIGUITIES #6
-  note: "Dossier §3.1 legacy seriyi ~2011'den itibaren REPORTED olarak izler; devir/kapanış duyurusu aranacak."
+  to: null                   # kapanış tarihi birincil kaynakla henüz belirlenmedi (açık sorular, madde 10)
+  note: "Endeksin kapanış tarihi birincil kaynakla henüz belirlenmedi; devir ve kapanış duyurusu aranmaktadır (açık sorular, madde 10)."
 
 sources:
   kitapcik:
@@ -86,7 +86,7 @@ activity_exclusions:
     clause: "6.1-a"
     pdf_page: 9
   notes:
-    - "TKBB-current'ten FARKLAR: (1) 'silah' burada DIŞLANIR, BIST Katılım rejiminde dışlanmaz; (2) 'basın, yayın, reklam' ve 'turizm, eğlence' burada kayıtsız-şartsız dışlanır, Rehber 1.B bunları beyana bağlar; (3) 'vadeli altın, gümüş ve döviz ticareti' burada açık dışlamadır."
+    - "Yürürlükteki TKBB rejiminden farklar: (1) silah burada dışlanır, BIST Katılım rejiminde dışlanmaz; (2) basın, yayın, reklam ile turizm, eğlence burada koşulsuz dışlanır, Rehber 1.B bunları beyana bağlar; (3) vadeli altın, gümüş ve döviz ticareti burada açık dışlamadır."
     - "Ana sözleşme esas alınır; sözleşmede yasak faaliyet olsa bile 'fiilen iştigal etmediği sabit ise' Ana Listeye alınabilir (6.1-a son paragraf)."
 
 charter_exemption_rule:
@@ -95,7 +95,7 @@ charter_exemption_rule:
     source: kitapcik
     clause: "6.1-b-i (son cümle)"
     pdf_page: 9
-  note: "TKBB-current'te KARŞILIĞI YOK, legacy rejime özgü bir muafiyet; PIT karşılaştırmalarında işaretlenmeli."
+  note: "Yürürlükteki TKBB rejiminde karşılığı yoktur; bu rejime özgü bir muafiyettir ve tarihsel karşılaştırmalarda işaretlenir."
 
 estimation_rule:
   quote:
@@ -103,11 +103,11 @@ estimation_rule:
     source: kitapcik
     clause: "6.1-b-iv"
     pdf_page: "9-10"
-  note: "İhtiyat ilkesinin legacy formülasyonu, bizim 'ayrıştırılamayan kalem mahzurludur' v0 kuralının tarihsel emsali."
+  note: "İhtiyat ilkesinin bu rejimdeki formülasyonu; «ayrıştırılamayan kalem mahzurludur» kuralımızın tarihsel emsalidir."
 
-kafif_interplay: "YOK, KAFİF mekanizması BIST rejimine aittir. BMD rejimi kamuya açık mali tablolar + şirketten doğrudan bilgi ile çalışırdı (6.1-b-iv). Öz-beyan formu yoktur."
+kafif_interplay: "Yoktur; KAFİF mekanizması BIST rejimine aittir. BMD rejimi kamuya açık mali tablolar ve şirketten doğrudan alınan bilgiyle çalışırdı (6.1-b-iv). Öz beyan formu yoktur."
 
-purification: "Kitapçıkta arındırma hükmü YOKTUR; yalnız 6.1-b-iii'te endeks şirketlerinin C-oranı ortalamasının Değerleme Günleri itibarıyla İLAN edileceği yazar (yatırımcı arındırması için veri yayını). Arındırma yükümlülüğü dönemin BMD/katilimendeksi.org yayınlarında ayrı duyurulurdu, birincil metni bulunursa eklenecek."
+purification: "Kitapçıkta arındırma hükmü yoktur; yalnız 6.1-b-iii'te endeks şirketlerinin C oranı ortalamasının Değerleme Günleri itibarıyla ilan edileceği yazar (yatırımcı arındırması için veri yayını). Arındırma yükümlülüğü dönemin BMD ve katilimendeksi.org yayınlarında ayrı duyurulurdu; birincil metni bulunursa eklenecektir."
 
 index_operations:
   donem:
@@ -124,24 +124,27 @@ index_operations:
       source: kitapcik
       clause: "4.7"
       pdf_page: "4-5"
-    financials: "Değerleme Günü itibarıyla açıklanmış EN SON mali tablolar (4.7), denetim şartı yazmaz (TKBB-current'teki 6/12-aylık denetimli kısıtından fark)."
+    financials: "Değerleme Günü itibarıyla açıklanmış en son mali tablolar (4.7); denetim şartı yazmaz (yürürlükteki TKBB rejimindeki 6 veya 12 aylık denetimli tablo kısıtından fark)."
   selection:
     universe: "Ulusal Pazar şirketleri + Kurumsal Ürünler Pazarı'ndaki GYO ve Girişim Sermayesi YO'larından A/B listesindekiler (4.6)"
     ranking: "FDP piyasa değeri büyükten küçüğe; ilk 30 + 3 yedek (31.–33.)"
-    founder_banks_rule: "Sıralamaya giremeyen Kurucu Katılım Bankaları (kural kitapçığında adlarıyla sayılan dört banka), en fazla 4 olmak üzere, en küçük şirketlerin yerine endekse alınır (6.1-c). TKBB-current'te karşılığı yok."
+    founder_banks_rule: "Sıralamaya giremeyen Kurucu Katılım Bankaları (kural kitapçığında adlarıyla sayılan dört banka), en fazla 4 olmak üzere, en küçük şirketlerin yerine endekse alınır (6.1-c). Yürürlükteki TKBB rejiminde karşılığı yoktur."
     ipo_seasoning: "İlk kez işlem görenler için Değerleme Günü itibarıyla en az 10 gün işlem şartı (7.1)."
   governance: "Endekse alma/çıkarma: Endeks Danışma Kurulu onayı ile Endeks Danışmanı Bizim Menkul Değerler A.Ş.; hesaplama Borsa İstanbul (2.1–2.2)."
 
 implementation_notes:
   - id: total-income-ozkaynak
-    choice: "v0: özkaynak yöntemi kâr payları BMD toplam gelirine DAHİL EDİLMEZ (metin saymaz); zarar durumu 0."
-    rationale: "6.1-b-i-C'nin dört kalemli listesi kapalı sayım olarak okunur; TKBB-current'ten bilinçli fark olarak belgelenir."
+    title: "Özkaynak yöntemi payları"
+    choice: "Sürüm 0: özkaynak yöntemi kâr payları BMD toplam gelirine dahil edilmez; metin bu kalemi saymaz. Zarar durumunda sıfır alınır."
+    rationale: "6.1-b-i-C maddesinin dört kalemli listesi kapalı sayım olarak okunur; yürürlükteki TKBB rejiminden bilinçli fark olarak belgelenir."
   - id: leasing-purpose-test
-    choice: "v0: 'uygun varlık kiralaması amacı' testi kamu verisinden yapılamadığından TÜM kiralama/leasing borçları faizli krediler dışında tutulur; not düşülür."
-    rationale: "Amaç testi dipnotlardan görünmez; dışlama metnin lehine geniş okunur, sapma fixture'da işaretlenir."
+    title: "Kiralama amacı testi"
+    choice: "Sürüm 0: «uygun varlık kiralaması amacı» testi kamuya açık veriden yapılamadığı için bütün kiralama borçları faizli krediler dışında tutulur; not düşülür."
+    rationale: "Amaç testi dipnotlardan görünmez; dışlama metnin lehine geniş okunur ve fark hesap notunda işaretlenir."
   - id: market-value-timing
-    choice: "v0: Piyasa değeri = Değerleme Günü kapanışı × toplam pay sayısı; fixture'larda en yakın işlem günü kapanışı + kaynak."
-    rationale: "4.1 tek nokta tanımlar; ortalama yoktur."
+    title: "Piyasa değeri tarihi"
+    choice: "Sürüm 0: piyasa değeri, Değerleme Günü kapanışı ile toplam pay sayısının çarpımıdır; o gün kapanış yoksa en yakın işlem günü kapanışı kaynağıyla birlikte kullanılır."
+    rationale: "Madde 4.1 tek tarih tanımlar; ortalama yoktur."
 
 changelog:
-  - "2026-07-17 v1: Kitapçık tam metni okunarak oluşturuldu (12 sayfa)."
+  - "17.07.2026: Kitapçığın tam metni (12 sayfa) okunarak oluşturuldu."
