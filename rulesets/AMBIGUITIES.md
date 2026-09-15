@@ -3,7 +3,7 @@
 Bu liste yöntem sayfasında olduğu gibi yayımlanır. Her madde üç şeyi söyler: neyin
 belirsiz olduğu, bu belirsizlik çözülene kadar hesabın ne yaptığı ve maddeyi neyin
 kapatacağı. Sessiz varsayım yoktur; her sürüm 0 kararı burada yazılıdır. Son güncelleme:
-05.09.2026.
+15.09.2026.
 
 ## 1. 29.08.2024 öncesi BIST Katılım kural metni (YÜKSEK)
 Borsa İstanbul 29.08.2024'te faizli borç oranının paydasını değiştirdi. Eski rejimde borç,
@@ -116,3 +116,21 @@ TKBB Standardı 3.6 arındırmayı şirketin mahzurlu geliri ve yatırımcının
 elde tutma süresi esasıyla tanımlar. Sitedeki hesaplayıcı temettü bazlı yöntemi kullanır
 ve bunu açıkça söyler. Karar: pay-gün yöntemi hesaplayıcıya eklenene kadar temettü
 yöntemi yardımcı hesap olarak sunulur; tam yükümlülük iddiası taşımaz.
+
+## 18. Dipnot ayrıştırması ve aralıklı ölçüm (YÜKSEK)
+Şüpheli gelir kalemleri (Esas Faaliyetlerden Diğer Gelirler, Yatırım Faaliyetlerinden Gelirler,
+Finansman Gelirleri, Finans Sektörü Faaliyetleri Hasılatı) beyan olmadan bütünüyle mahzurlu
+sayıldığında ölçülen şirketlerin büyük çoğunluğu gelir eşiğini aşar; bu sayı ölçümün değil,
+eksik bilginin sonucudur. Dipnotlar bu kalemlerin bileşimini çoğu şirkette verir. Karar:
+15.09.2026'dan itibaren ölçüm bir aralıktır. Alt sınır, tablodan ve toplamı kalemle birebir
+tutan dipnotlardan Rehber 4.1 uyarınca faiz içerdiği kesin olan satırların toplamıdır; üst
+sınır, Rehber 4.2 uyarınca uygun olduğu ispatlanan satırlar düşülmüş ihtiyatlı tutardır. Aynı
+kural varlık ve borç kalemlerine Rehber 5.1, 5.2, 6.1 ve 6.2 ile uygulanır. Eşik aralığın
+içinde kalıyorsa karar şirketin KAFİF beyanına bağlıdır ve kayıt sapma değil, beyana bağlı
+kayıt olarak listelenir. Sınıflandırma sözlüğü kural dosyasında Rehber alıntılarıyla
+yayımlanır; sözlükte olmayan satır belirsiz sayılır ve üst sınırda kalır. Yalnız «banka
+kredileri» yazan satır da belirsizdir, çünkü Rehber kredinin mahzurunu bankanın türüne
+bağlar. Temettü, reeskont, gecikme faizi ve likit fon gelirleri gibi mahiyeti belgeden
+anlaşılamayan satırlar belirsiz bırakılmıştır; Komite görüşü bu satırları sınıflandırdığında
+sözlük sürümlenir. Şirketin dipnotundaki uygunluk iddiası sınıfı değiştirmez, satır notuna
+yazılır.

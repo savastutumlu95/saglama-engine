@@ -36,9 +36,10 @@ Label matching is substring search over a Turkish-aware normalised form
 case folding, diacritics are kept, whitespace is collapsed. ``unless`` tokens are
 searched in the label AND the row's footnote (a footnote saying the interest is
 a participation-account profit share flips a ``faiz`` row to ``uygun``);
-declaration phrases (a bare compliance claim by the company) demote a ``faiz``
-row to ``belirsiz`` — a claim is not evidence, the decision stays with the
-declaration.
+declaration phrases (a bare compliance claim by the company) never change the
+class: the claim is written into the row note as a documented question for the
+Committee, because a claim is not evidence and the Rehber's reading of the
+label stands.
 """
 
 from __future__ import annotations
@@ -75,6 +76,7 @@ CATEGORY_LABEL_TR = {
     "belirsiz": "etiketten karar verilemedi",
 }
 MIXED_RULE_ID = "karisik"
+TOTAL_ROW_LABELS = frozenset({"toplam", "genel toplam", "toplam (net)", "net toplam", "ara toplam"})
 
 # which engine captions feed which screen (KAFİF 4C / 5F / 6I sides)
 SCREEN_CAPTIONS: dict[str, tuple[str, ...]] = {
@@ -209,16 +211,15 @@ class Lexicon:
             )
         rule, category, overridden = winners[0]
         basis = rule.basis_for(screen)
-        if category == "faiz" and any(p in both for p in self.declaration_phrases):
-            return Classification(
-                "belirsiz", rule.id, basis.clause, basis.quote,
-                f"{rule.id}: faiz sınıfı; satır açıklaması uygunluk iddia ediyor, "
-                "iddia kanıt sayılmadı; karar beyana bağlı.",
-                matched,
-            )
         note = f"{rule.id}: {CATEGORY_LABEL_TR[category]} (Rehber {basis.clause})"
         if overridden:
             note += "; açıklama kalemin katılım esaslı olduğunu söylüyor"
+        elif category == "faiz" and any(p in both for p in self.declaration_phrases):
+            # A bare compliance claim by the company is recorded, never counted:
+            # the Rehber's own reading of the label stands and the claim becomes
+            # a documented question for the Committee.
+            note += ("; şirket dipnotunda uygunluk iddiası var, iddia kanıt sayılmadı "
+                     "ve sınıf değişmedi")
         return Classification(category, rule.id, basis.clause, basis.quote, note, matched)
 
 
@@ -410,14 +411,24 @@ def parse_notes(data: dict[str, Any], origin: str = "<dict>") -> NotesDocument:
         rows_raw = n.get("rows")
         if not isinstance(rows_raw, list):
             raise DipnotError(f"{nctx}: rows must be a list")
+        reconciles = n.get("reconciles", False)
+        if not isinstance(reconciles, bool):
+            raise DipnotError(f"{nctx}: reconciles must be a boolean")
         rows: list[NoteRow] = []
         for i, r in enumerate(rows_raw, 1):
             if not isinstance(r, dict) or not isinstance(r.get("label"), str) or not r["label"].strip():
                 raise DipnotError(f"{nctx} row {i}: label required")
             foot = r.get("footnote")
+            # A note the extractor already refused (reconciles false) may carry a
+            # row it could not read; that row is evidence of nothing and must not
+            # invalidate the other notes of the same company. A reconciled note
+            # still requires every amount.
+            value = _amount(r.get("value"), f"{nctx} row {i}", optional=not reconciles)
+            if value is None:
+                continue
             rows.append(NoteRow(
                 label=" ".join(r["label"].split()),
-                value=_amount(r.get("value"), f"{nctx} row {i}"),
+                value=value,
                 footnote=" ".join(str(foot).split()) if foot else "",
             ))
         pages_raw = n.get("pages") or []
@@ -426,9 +437,6 @@ def parse_notes(data: dict[str, Any], origin: str = "<dict>") -> NotesDocument:
         warnings = n.get("warnings") or []
         if not isinstance(warnings, list):
             raise DipnotError(f"{nctx}: warnings must be a list")
-        reconciles = n.get("reconciles", False)
-        if not isinstance(reconciles, bool):
-            raise DipnotError(f"{nctx}: reconciles must be a boolean")
         notes[str(key)] = Note(
             key=str(key),
             caption=NOTE_KEY_TO_CAPTION.get(str(key)),
@@ -613,6 +621,11 @@ def _caption_evidence(
             continue
         if n.statement_value is None:
             warnings.append(f"{tag}: tablo tutarı yazılmamış; kullanılmadı.")
+            continue
+        if n.rows and all(normalise_label(r.label) in TOTAL_ROW_LABELS for r in n.rows):
+            # A note whose only rows are total lines decomposes nothing; using it
+            # would print "Toplam" as an undecided item on the page.
+            warnings.append(f"{tag}: dipnot yalnız toplam satırı taşıyor, ayrıştırma yok; kullanılmadı.")
             continue
         rows_sum = _exact_sum((r.value for r in n.rows), tag)
         if rows_sum != n.statement_value:

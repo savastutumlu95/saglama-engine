@@ -4,7 +4,7 @@
 # Her alıntı birincil metinden AYNEN alınmıştır.
 
 ruleset_id: tkbb_current
-version: "2025-08.v1"        # rejim: Standart 2024-07-18 + Kural Seti Ağustos 2025
+version: "2025-08.v2"        # rejim: Standart 2024-07-18 + Kural Seti Ağustos 2025; v2 = aralıklı ölçüm (15.09.2026)
 status: active
 effective:
   from: "2024-08-29"         # Kural Seti'nin yeni Standart/Rehber'e uyum tarihi (duyuru-23384)
@@ -379,10 +379,14 @@ versions:
   - id: "29.08.2024"
     status: superseded_calendar
     note: "Yeni Standart ve Rehber'e uyum; «Bilgi Formu» adı «KAFİF Formu» oldu; payda toplam varlıklar. Dönem sınırları o tarihte hâlâ Temmuz ve Aralık başlangıçlıydı (kanıt: 01.07.2024 ile 30.11.2024 ve 01.12.2024 ile 30.04.2025 dönem değişiklik duyuruları)."
-  - id: "Ağustos 2025 (bu dosya)"
+  - id: "Ağustos 2025, sürüm 1"
+    status: superseded
+    note: "Ağustos 2025 Kural Seti: dönemler Mayıs ile Eylül ve Ekim ile Nisan. Takvim geçişini ilan eden duyuru aranmaktadır (açık sorular, madde 3). Ölçüm yöntemi 15.09.2026'da aralıklı ölçüme geçti; kural metni aynıdır."
+  - id: "Ağustos 2025, sürüm 2 (bu dosya)"
     status: active
-    note: "Ağustos 2025 Kural Seti: dönemler Mayıs ile Eylül ve Ekim ile Nisan. Takvim geçişini ilan eden duyuru aranmaktadır (açık sorular, madde 3)."
+    note: "Kural metni ve eşikler sürüm 1 ile aynıdır. Ölçüm yöntemi aralıklı hâle geldi: her oran için tablodan ve dipnotlardan ispatlanan alt sınır ile ihtiyatlı üst sınır hesaplanır; eşik aralığın içindeyse karar şirketin beyanına bağlıdır ve kayıt sapma sayılmaz (açık sorular, madde 18)."
 
 changelog:
   - "17.07.2026: İlk sürüm. Standart (18.07.2024), Rehber, Kural Seti (Ağustos 2025), KAFİF formu ve 23384 sayılı duyurudan birebir alıntılarla oluşturuldu."
   - "17.07.2026: Bant toleransı (eşiğin yüzde 10'u) kural dosyasına sayısal alan olarak eklendi; Standart 3.5 ve Kural Seti 6.8.f alıntılarının birebir karşılığıdır. Hesap motoru bu değeri dosyadan okur; kodda gömülü eşik yoktur. Kural değişikliği değildir."
+  - "15.09.2026, sürüm 2: dipnot ayrıştırması ve aralıklı ölçüm. Her oran için ispatlı alt sınır ve ihtiyatlı üst sınır hesaplanır; eşik aralığın içindeyse karar beyana bağlıdır ve kayıt sapma sayılmaz. Gelir, varlık ve borç kalemleri sınıflandırma sözlüğü (gelir_kalemleri) Rehber 4.1, 4.2, 5.1, 5.2, 6.1 ve 6.2 alıntılarıyla eklendi. Eşikler ve kural metni değişmedi."

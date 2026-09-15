@@ -40,7 +40,7 @@ Status vocabulary (voice canon T1): ``uygun`` (Üç oran eşik içinde) · ``yak
 (Eşiğe yakın — covers BOTH the product's approach band [> %90 of the threshold,
 a v0 PRODUCT convention, not primary text] AND a within-grace-band breach
 [Standart 3.5: eşik + eşiğin %10'u → bir sonraki değerlemeye kadar beklenir]) ·
-``beyana_bagli`` (Eşik aşımı beyana bağlı — the interval straddles the verdict) ·
+``beyana_bagli`` (Karar beyana bağlı: the interval straddles the verdict) ·
 ``degil`` (Eşik aşımı var — band exceeded → derhal, Gerekçe §3).
 
 The one-period-wait semantics (Kural Seti 6.8.f: "Üst üste iki dönemsel

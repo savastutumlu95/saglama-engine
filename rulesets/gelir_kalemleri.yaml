@@ -28,8 +28,11 @@
 # üzerinde parça araması ile yapılır. Türkçe büyük İ küçük i, büyük I küçük ı olur.
 
 sozluk_id: gelir_kalemleri
-version: "2026-09.taslak"      # sürüm ve değişiklik notunu bütünleştirici yazar
-status: draft
+version: "2026-09.v1"
+status: active
+
+changelog:
+  - "15.09.2026, sürüm 1: ilk sürüm. 55 kural; her kural TKBB Rehberi 4.1, 4.2, 5.1, 5.2, 6.1 veya 6.2 maddesinden aynen alıntıya dayanır. Yalnız «banka kredileri» yazan satır belirsizdir; krediyi veren bankanın adı veya faiz tahakkuku yazıyorsa karar verilir. Şirketin dipnotundaki uygunluk iddiası sınıfı değiştirmez, satır notuna yazılır."
 
 aciklama: >
   Dipnot satırlarının sınıflandırma sözlüğü. Her kural TKBB Rehberi'nin ilgili
@@ -53,7 +56,8 @@ categories:
 default_category: belirsiz
 
 # Şirketin kendi uygunluk iddiası: etiket veya dipnot açıklaması bu ifadeleri taşıyorsa
-# faiz sınıfına giren satır belirsiz sayılır. İddia kanıt değildir; karar beyana bağlı kalır.
+# satırın sınıfı DEĞİŞMEZ; iddia satır notuna yazılır ve sayfada gösterilir. Rehber'in
+# metniyle çelişen bir şirket iddiası Komite'ye götürülecek açık sorudur, kanıt değildir.
 declaration_phrases:
   - "uyumludur"
   - "uygundur"
@@ -238,19 +242,82 @@ rules:
     note: "Reeskontun faizli işlemden doğduğu yazılıysa mahzurludur."
 
   - id: banka_kredisi
-    category: faiz
+    category: belirsiz
     screens: [borc]
     match: ["banka kredi", "kredi", "krediler", "finansman kredi"]
     unless: ["katılım banka", "katılım finans kurum", "faizsiz", "kâr pay", "kar pay", "murabaha"]
-    priority: 0
+    priority: -1
     basis:
       source: rehber
       clause: "6.1"
       pdf_page: 11
       quote: "Bu kapsamda şirketlerin katılım bankaları hariç kullandıkları krediler, kira sertifikası, sukuk gibi faizsiz sayılan borçlanma araçları hariç ihraç edilen tüm borçlanma araçları, içinde faiz barındıran tüm ilişkili veya ilişkili olmayan taraflara borçlar Standart hükümleri çerçevesinde katılım finansı ilkelerine uygun olmayan borçlar olarak değerlendirilir."
     note: >
-      Kredi, katılım bankasından alındığı yazılmadıkça faizli sayılır. Kredi kartı borçları
-      ayrı kuralla belirsiz bırakılır.
+      Rehber kredinin mahzurunu krediyi veren bankanın türüne bağlar; yalnız «banka kredileri»
+      yazan satır bunu göstermez. Bu yüzden çıplak kredi satırı ne alt sınıra girer ne üst
+      sınırdan düşülür; karar şirketin beyanına bağlı kalır. Krediyi veren banka adıyla
+      yazılıysa banka adı kuralları karar verir; satırda faiz veya faiz tahakkuku yazıyorsa
+      faiz kuralı ispatlı mahzurlu sayar. Kredi kartı borçları ayrı kuralla belirsiz kalır.
+
+  - id: konvansiyonel_banka
+    category: faiz
+    screens: [borc, varlik]
+    match: ["akbank", "garanti bankası", "garanti bbva", "iş bankası", "işbank", "yapı kredi", "yapı ve kredi", "ziraat bankası", "t.c. ziraat", "halkbank", "halk bankası", "vakıfbank", "vakıflar bankası", "qnb", "finansbank", "denizbank", "türk ekonomi bankası", "ing bank", "hsbc", "şekerbank", "odeabank", "odea bank", "fibabanka", "anadolubank", "burgan bank", "icbc", "alternatif bank", "alternatifbank", "citibank", "eximbank", "tskb", "sınai kalkınma bankası", "iller bankası", "kalkınma ve yatırım bankası", "aktif yatırım bankası", "deutsche bank", "jp morgan", "jpmorgan", "bnp paribas", "société générale", "societe generale", "unicredit", "standard chartered", "ebrd", "avrupa imar ve kalkınma bankası"]
+    priority: 1
+    basis:
+      - source: rehber
+        clause: "6.1"
+        pdf_page: 11
+        screens: [borc]
+        quote: "Bu kapsamda şirketlerin katılım bankaları hariç kullandıkları krediler, kira sertifikası, sukuk gibi faizsiz sayılan borçlanma araçları hariç ihraç edilen tüm borçlanma araçları, içinde faiz barındıran tüm ilişkili veya ilişkili olmayan taraflara borçlar Standart hükümleri çerçevesinde katılım finansı ilkelerine uygun olmayan borçlar olarak değerlendirilir."
+      - source: rehber
+        clause: "5.1"
+        pdf_page: 10
+        screens: [varlik]
+        quote: "faiz geliri elde edilen Kur Korumalı Mevduat dahil vadeli mevduat, bono, tahvil, eurobond ve faiz barındıran diğer her türlü finansal araçlardaki tutarlar"
+    note: >
+      Satır krediyi veren veya mevduatı tutan bankayı adıyla yazıyorsa ve banka katılım
+      bankası değilse kalem ispatlı mahzurludur. Vadesiz mevduat kuralı (uygun) daha yüksek
+      önceliktedir; katılım bankası adı kuralı da önceliklidir.
+
+  - id: katilim_bankasi
+    category: uygun
+    screens: [borc, varlik, gelir]
+    match: ["kuveyt türk", "albaraka", "türkiye finans", "vakıf katılım", "ziraat katılım", "emlak katılım", "dünya katılım", "hayat finans", "tom katılım", "t.o.m. katılım"]
+    priority: 2
+    basis:
+      - source: rehber
+        clause: "6.2"
+        pdf_page: 11
+        screens: [borc]
+        quote: "katılım bankalarından alınmış krediler"
+      - source: rehber
+        clause: "5.2"
+        pdf_page: 11
+        screens: [varlik]
+        quote: "katılım esaslı yatırım araçlarındaki (kira sertifikası, sukuk, Kur Korumalı olanlar dahil katılım bankalarında tutulan hesaplar) tutarlar"
+      - source: rehber
+        clause: "4.2"
+        pdf_page: 10
+        screens: [gelir]
+        quote: "Kur Korumalı Katılma Hesapları dahil katılım esaslı kıymetlerden ve fonlardan elde edilen gelirler"
+    note: >
+      Türkiye'de faaliyet gösteren katılım bankalarının adı geçen satır (kredi, hesap veya
+      kâr payı) uygun sayılır.
+
+  - id: vergi_ve_personel_borclari
+    category: uygun
+    screens: [borc]
+    match: ["ödenecek vergi", "vergi ve fon", "vergi, harç", "ödenecek sosyal", "sosyal güvenlik", "sgk", "personele borç", "personele olan borç", "ödenecek ücret", "alınan avans", "sipariş avans", "alınan sipariş"]
+    priority: 1
+    basis:
+      source: rehber
+      clause: "6.2"
+      pdf_page: 12
+      quote: "Sözkonusu mali tablo kalemleriyle sınırlı olmamak üzere katılım finansı ilkelerine uygun sayılan diğer borçlar katılım finansı ilkelerine uygun borçlar toplamına dahil edilir."
+    note: >
+      Ödenecek vergi ve fonlar, sosyal güvenlik kesintileri, personele borçlar ve alınan
+      avanslar faiz unsuru taşımaz; «Diğer Borçlar» kalemi içinde uygun borç olarak düşülür.
 
   - id: faktoring
     category: faiz
@@ -270,7 +337,7 @@ rules:
   - id: kur_farki
     category: uygun
     screens: [gelir]
-    match: ["kur farkı", "kur farki", "kambiyo kâr", "kambiyo kar", "kambiyo gelir", "döviz kuru fark"]
+    match: ["kur fark", "kambiyo kâr", "kambiyo kar", "kambiyo gelir", "döviz kuru fark"]
     priority: 0
     basis:
       source: rehber
@@ -317,7 +384,7 @@ rules:
   - id: enflasyon_farki_tahsilat
     category: uygun
     screens: [gelir]
-    match: ["enflasyon farkından", "enflasyon farkı"]
+    match: ["enflasyon farkından", "enflasyon farkı", "güncelleme"]
     priority: 0
     basis:
       source: rehber
@@ -328,7 +395,7 @@ rules:
   - id: karsilik_iptali
     category: uygun
     screens: [gelir]
-    match: ["konusu kalmayan karşılık", "karşılık iptal", "karşılıkların iptal", "iptal edilen karşılık", "karşılık gelir"]
+    match: ["konusu kalmayan", "karşılık iptal", "karşılıkların iptal", "iptal edilen karşılık", "karşılık gelir"]
     priority: 0
     basis:
       source: rehber
@@ -396,7 +463,7 @@ rules:
   - id: gecikme_cezasi
     category: uygun
     screens: [gelir]
-    match: ["gecikme ceza", "ceza gelir", "cezai şart"]
+    match: ["gecikme ceza", "ceza gelir", "cezai şart", "cezalar", "cezası"]
     priority: 0
     basis:
       source: rehber
@@ -408,7 +475,7 @@ rules:
   - id: sigorta_hasar
     category: uygun
     screens: [gelir]
-    match: ["sigorta hasar", "hasar tazminat", "sigorta tazminat"]
+    match: ["sigorta hasar", "hasar tazminat", "sigorta tazminat", "sigorta gelir"]
     priority: 0
     basis:
       source: rehber
@@ -599,7 +666,7 @@ rules:
   - id: kiralama_borcu
     category: uygun
     screens: [borc]
-    match: ["kiralama", "kira yükümlülük", "kiralama yükümlülük", "kira borç", "tfrs 16"]
+    match: ["kiralama", "kira yükümlülük", "kiralama yükümlülük", "kira borç", "kira sözleşme", "tfrs 16"]
     priority: 1
     basis:
       source: rehber
@@ -613,7 +680,7 @@ rules:
   - id: temettu
     category: belirsiz
     screens: [gelir, varlik]
-    match: ["temettü", "iştirak", "bağlı ortaklık", "iş ortaklığı", "ortaklık pay", "hisse senedi", "pay senedi"]
+    match: ["temettü", "iştirak", "bağlı ortaklık", "iş ortaklığı", "ortaklık pay", "hisse senedi", "hisse senetleri", "pay senedi", "pay senetleri"]
     priority: 1
     basis:
       - source: rehber
@@ -656,6 +723,21 @@ rules:
       quote: "Muhasebe kayıtlarında ayrıntılı bir ayrıştırmanın yapılamadığı durumlarda temel kural bu olmakla birlikte söz konusu ayrıştırmanın KAFİF beyanında yapılmış olması halinde bu beyan esas alınır."
     note: "Reeskontun faizli mi faizsiz işlemden doğduğu yazılı değilse karar beyana bağlıdır."
 
+  - id: satis_finansman_bileseni
+    category: belirsiz
+    screens: [gelir]
+    match: ["satışlardan elimine edilen faiz", "satışlara ilişkin faiz", "ertelenmiş finansman gelir", "vadeli satış"]
+    priority: 2
+    basis:
+      source: rehber
+      clause: "4.1"
+      pdf_page: 9
+      quote: "Hesabını Türkiye Muhasebe Standartları’na göre tutan şirketler vadeli mal satışlarını reeskont yöntemine göre muhasebeleştiriyorsa, bu satışlardan elde edilen gelirler katılım finansı ilkelerine uygun gelirler olarak değerlendirilir."
+    note: >
+      Vadeli satışın finansman bileşeni Rehber'e göre uygundur; ancak aynı madde peşin satılıp
+      sonradan vadelendirilen alacakları ayırır ve bu ayrım etiketten görünmez. Satır bu
+      nedenle ne alt sınıra girer ne üst sınırdan düşülür.
+
   - id: faizsiz_reeskont
     category: uygun
     screens: [gelir]
@@ -670,7 +752,7 @@ rules:
   - id: gecikme_faizi
     category: belirsiz
     screens: [gelir]
-    match: ["gecikme faiz", "temerrüt faiz", "gecikme zam"]
+    match: ["gecikme faiz", "temerrüt faiz", "gecikme zam", "vadesi geçmiş", "vadesi geçen"]
     priority: 1
     basis:
       source: rehber

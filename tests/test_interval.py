@@ -3,6 +3,7 @@ every verdict branch, export contract, divergence split, alerts, purification,
 PIT and the publication recomputation. Synthetic fixtures only; no network."""
 
 from __future__ import annotations
+import json
 from decimal import Decimal
 import pytest
 import yaml
@@ -98,7 +99,7 @@ def test_normalise_label_is_turkish_aware():
      "uygun", "faiz_gelirleri"),                                     # footnote flips faiz -> uygun
     ("gelir", "Adat faiz gelirleri (*)",
      "Adat faiz gelirlerinin tamamı grup içi şirketlerden oluştuğundan dolayı "
-     "Katılım Finans İlkeleri Tebliği'ne uyumludur.", "belirsiz", "adat"),   # claim, not evidence
+     "Katılım Finans İlkeleri Tebliği'ne uyumludur.", "faiz", "adat"),   # claim is noted, never counted
     ("gelir", "Adat faiz gelirleri", None, "faiz", "adat"),
     ("gelir", "Likit fon satış kar ve değerleme farkları", None, "belirsiz", "likit_fon"),
     ("gelir", "Katılım fonu değerleme farkları", None, "uygun", "katilim_kar_payi"),
@@ -128,7 +129,13 @@ def test_normalise_label_is_turkish_aware():
     ("varlik", "Kira sertifikaları", None, "uygun", "kira_sertifikasi"),
     ("varlik", "Banka faiz tahakkukları", None, "faiz", "faiz_gelirleri"),
     ("varlik", "Devlet tahvilleri", None, "faiz", "tahvil_bono"),
-    ("borc", "Banka kredileri", None, "faiz", "banka_kredisi"),
+    ("borc", "Banka kredileri", None, "belirsiz", "banka_kredisi"),        # lender type unknown
+    ("borc", "Akbank T.A.Ş. kredileri", None, "faiz", "konvansiyonel_banka"),
+    ("borc", "Albaraka Türk Katılım Bankası kredileri", None, "uygun", "katilim_bankasi"),
+    ("borc", "Uzun vadeli kredilerin anapara taksitleri ve faizleri", None, "faiz", "faiz_gelirleri"),
+    ("borc", "Ödenecek vergi ve fonlar", None, "uygun", "vergi_ve_personel_borclari"),
+    ("gelir", "Satışlardan elimine edilen faiz", None, "belirsiz", "satis_finansman_bileseni"),
+    ("gelir", "Konusu kalmayan şüpheli alacak karşılığı", None, "uygun", "karsilik_iptali"),
     ("borc", "Katılım bankası kredileri", None, "uygun", "katilim_kar_payi"),
     ("borc", "Kiralama işlemlerinden borçlar", None, "uygun", "kiralama_borcu"),
     ("borc", "İhraç edilen finansman bonoları", None, "faiz", "tahvil_bono"),
@@ -188,7 +195,7 @@ def test_format_amount_tr():
 # --------------------------------------------------------------------------- #
 # 2. every verdict branch (borç screen: T = 33, G = 36.3)
 # --------------------------------------------------------------------------- #
-BANKA, KIRALAMA, ORTAK = "Banka kredileri", "Kiralama işlemlerinden borçlar", "Ortaklara borçlar"
+BANKA, KIRALAMA, ORTAK = "Akbank T.A.Ş. kredileri", "Kiralama işlemlerinden borçlar", "Ortaklara borçlar"
 
 
 @pytest.mark.parametrize("rows,expected", [
@@ -237,7 +244,7 @@ def test_proven_clean_rows_feed_a_partial_dipnot_adjustment(tkbb, lexicon):
     cap = s.dipnot["captions"]["kisa_vadeli_borclanmalar"]
     assert cap["reconciles"] is True and cap["usable"] is True
     assert [r["category"] for r in cap["rows"]] == ["faiz", "uygun", "belirsiz"]
-    assert cap["rows"][0]["rule_id"] == "banka_kredisi" and cap["rows"][0]["basis_clause"] == "6.1"
+    assert cap["rows"][0]["rule_id"] == "konvansiyonel_banka" and cap["rows"][0]["basis_clause"] == "6.1"
 
 
 def test_statement_adjustment_block_wins_over_note_deduction(tkbb, lexicon):
@@ -402,3 +409,41 @@ def test_arindirma_uses_upper_bound_and_says_so(tkbb, lexicon):
     exact = compute_olcum(parse_statement(data), tkbb)
     assert exact.screens["gelir"].lower_pct == exact.screens["gelir"].value_pct
     assert "üst sınırıdır" not in arindirma_block(exact)["note"]
+
+
+def test_unreconciled_note_with_blank_amount_does_not_invalidate_the_file():
+    """The extractor leaves an unreadable row blank and marks the note unreconciled;
+    the company's other notes stay usable and the audit must not stop the release."""
+    from saglama_engine.engine.dipnot import parse_notes
+    data = {
+        "ticker": "TEST", "period_end": "2026-03-31", "source": {"file": "x.pdf", "sha256": "0" * 64},
+        "extractor_version": "0.1.0", "extracted_at": "2026-09-15T20:00:00Z",
+        "notes": {
+            "uv_borclanmalar": {"dipnot_ref": "6", "pages": [20], "heading": "6. BORÇLANMALAR",
+                                "statement_value": 100, "rows": [{"label": "Avro krediler", "value": None,
+                                "raw": ["6,35", "64.548.292"], "footnote": None}],
+                                "total_row": None, "reconciles": False,
+                                "warnings": ["ambiguous_columns: more amounts (4) than columns (2)"]},
+            "finansman_gelirleri": {"dipnot_ref": "20", "pages": [29], "heading": "20. FİNANSMAN GELİRLERİ",
+                                    "statement_value": 10, "rows": [{"label": "Faiz gelirleri", "value": 10,
+                                    "raw": ["10"], "footnote": None}], "total_row": 10, "reconciles": True,
+                                    "warnings": []},
+        },
+    }
+    doc = parse_notes(data)
+    assert doc.notes["uv_borclanmalar"].reconciles is False and doc.notes["uv_borclanmalar"].rows == ()
+    assert doc.notes["finansman_gelirleri"].reconciles is True and doc.notes["finansman_gelirleri"].rows[0].value == 10
+    with pytest.raises(DipnotError):
+        bad = json.loads(json.dumps(data))
+        bad["notes"]["finansman_gelirleri"]["rows"][0]["value"] = None   # reconciled note needs every amount
+        parse_notes(bad)
+
+
+def test_note_made_only_of_total_rows_is_not_evidence(tkbb, lexicon):
+    """A note that just repeats the caption total decomposes nothing (ARFYE-shaped)."""
+    data = _stmt(finansal_yatirimlar=534129977)
+    notes = _notes("TEST", "finansal_yatirimlar_donen", [("Toplam", 534129977, None)])
+    s = _olcum(tkbb, lexicon, data, notes).screens["varlik"]
+    cap = s.dipnot["captions"]["finansal_yatirimlar"]
+    assert cap["usable"] is False and cap["rows"] == []
+    assert any("yalnız toplam satırı" in w for w in cap["warnings"])
