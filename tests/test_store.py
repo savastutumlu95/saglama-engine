@@ -42,7 +42,7 @@ def test_record_statement_and_olcum(store, olcum):
     row = store.conn.execute("SELECT * FROM olcum_runs").fetchone()
     assert row["ticker"] == "OTKAR"
     assert row["status"] == "degil"
-    assert row["method_version"] == "tkbb_current@2025-08.v1"
+    assert row["method_version"] == "tkbb_current@2025-08.v2"
     assert row["gelir_pct"] == 4.37
     assert row["varlik_pct"] == 5.69
     assert row["borc_pct"] == 52.75
@@ -94,7 +94,7 @@ def test_divergence_case_row(store):
         ticker="ASELS", computed_at="2026-07-17T12:00:00Z",
         case_type="resmi_uye_olcum_degil", official_in=True,
         official_as_of="2026-07-17", olcum_status="degil",
-        olcum_period="2025/Yıllık", method_version="tkbb_current@2025-08.v1",
+        olcum_period="2025/Yıllık", method_version="tkbb_current@2025-08.v2",
         detail="test", source_sha256s=["ab" * 32],
     )
     assert rid == 1

@@ -327,6 +327,19 @@ class PitStore:
         self.conn.commit()
         return int(cur.lastrowid)
 
+    def runs_for(self, ticker: str, ruleset_id: str) -> list[dict[str, Any]]:
+        """Every recorded run for one ticker and ruleset, oldest first, as plain
+        dicts of the summary columns (the page history is built from these; the
+        full result_json stays in the store)."""
+        rows = self.conn.execute(
+            "SELECT computed_at, period_end, period_label, method_version, status,"
+            " gelir_pct, varlik_pct, borc_pct, bounded, statement_sha256"
+            " FROM olcum_runs WHERE ticker=? AND ruleset_id=?"
+            " ORDER BY computed_at ASC, id ASC",
+            (ticker.upper(), ruleset_id),
+        )
+        return [dict(r) for r in rows]
+
     def previous_run_breached(
         self, ticker: str, ruleset_id: str, before_period_end: str, *,
         known_at: str | None = None,
