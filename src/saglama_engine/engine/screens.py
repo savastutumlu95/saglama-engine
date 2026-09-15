@@ -13,6 +13,25 @@ MECHANIC: an absent adjustment defaults to 0 → the ratio is an upper bound
 adjustment (dipnot-proven subset) still leaves ihtiyat residue in the numerator
 → also an upper bound. Only an ``exhaustive: true`` block yields an exact side.
 
+THE INTERVAL MECHANIC (v0.2, ``engine/dipnot.py``): every screen now carries a
+LOWER bound next to the upper bound. The upper bound is today's ihtiyatlı figure
+(suspect captions whole, minus what the notes PROVE permissible — fed as a
+partial 4D/5G/6J adjustment with basis ``dipnot``). The lower bound is what the
+statement and its notes PROVE impure (``faiz`` rows of reconciled notes; 4B stays
+0 and is stated as unknown, so the lower bound remains valid). Without notes the
+lower bound is 0. The verdict is taken on the pair (L = lower, U = upper, T =
+threshold, G = grace limit):
+
+    U ≤ T                    → uygun (or yakin when U > 0.9·T, product convention)
+    L > G                    → degil, band_state asim_bant_ustu (certain, above band)
+    T < L ≤ G and U ≤ G      → yakin, band_state asim_bant_ici (certain, inside band)
+    T < L ≤ G and U > G      → beyana_bagli, band_state asim_kesin_bant_belirsiz
+    L ≤ T and U > T          → beyana_bagli, band_state beyana_bagli
+
+``certainty`` is ``kesin`` when L and U fall on the same side of the verdict and
+``beyana_bagli`` otherwise. ``value_pct`` stays equal to the upper bound for
+backward compatibility.
+
 Denominator families come from the ruleset YAML itself (never guessed):
 ``total_income`` / ``total_assets`` (TKBB) and ``market_cap`` (BMD legacy §6.1-b-i,
 AAOIFI SS-21 3/4/2–3/4/3) — market cap is a source-noted input.
@@ -21,15 +40,18 @@ Status vocabulary (voice canon T1): ``uygun`` (Üç oran eşik içinde) · ``yak
 (Eşiğe yakın — covers BOTH the product's approach band [> %90 of the threshold,
 a v0 PRODUCT convention, not primary text] AND a within-grace-band breach
 [Standart 3.5: eşik + eşiğin %10'u → bir sonraki değerlemeye kadar beklenir]) ·
+``beyana_bagli`` (Eşik aşımı beyana bağlı — the interval straddles the verdict) ·
 ``degil`` (Eşik aşımı var — band exceeded → derhal, Gerekçe §3).
 
 The one-period-wait semantics (Kural Seti 6.8.f: "Üst üste iki dönemsel
 değerlemede de ... aşılması durumunda ... endeksten çıkarılır"; Standart 3.5:
 next valuation ANY breach on ANY screen → loss) are cross-period and therefore
-live in :func:`apply_grace_history`, fed by the PIT store's previous run.
+live in :func:`apply_grace_history`, fed by the PIT store's previous run. A
+``beyana_bagli`` screen is "breach not established" there.
 
 Decision rounding (v0, documented): the verdict is decided on the SAME 2-decimal
-half-up percent the product displays — what you see is what was judged.
+half-up percent the product displays — what you see is what was judged; both
+bounds are rounded the same way.
 """
 
 from __future__ import annotations
@@ -39,6 +61,14 @@ from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
+from .dipnot import (
+    CATEGORY_LABEL_TR,
+    DipnotEvidence,
+    ScreenEvidence,
+    empty_dipnot_block,
+    format_amount_tr,
+    format_pct_tr,
+)
 from .errors import (
     InconsistentAdjustmentError,
     MarketCapError,
@@ -61,8 +91,14 @@ _PCT_2 = Decimal("0.01")
 _RATIO_4 = Decimal("0.0001")
 _NEAR_BAND = Decimal("0.90")  # product convention: "Eşiğe yakın" > %90 of threshold
 
-STATUS_ORDER = {"uygun": 0, "yakin": 1, "degil": 2}
+STATUS_ORDER = {"uygun": 0, "yakin": 1, "beyana_bagli": 2, "degil": 3}
 BREACH_STATES = ("asim_bant_ici", "asim_bant_ustu", "asim")
+INTERVAL_STATES = ("beyana_bagli", "asim_kesin_bant_belirsiz")
+BAND_STATES = ("uygun", "yaklasiyor") + BREACH_STATES + INTERVAL_STATES
+CERTAINTY_KESIN = "kesin"
+CERTAINTY_BEYAN = "beyana_bagli"
+
+_MAX_NOTE_ROWS = 8   # rows quoted per dipnot in numerator_note before "ve N satır daha"
 
 
 def _now_utc() -> str:
@@ -81,26 +117,41 @@ def ratio_4dp(numerator: Decimal, denominator: Decimal) -> Decimal:
 class ScreenResult:
     screen_id: str
     kind: str                      # gelir | varlik | borc
-    numerator: Decimal
+    numerator: Decimal             # UPPER-bound numerator (today's ihtiyatlı pay)
     denominator: Decimal
     denominator_kind: str
-    ratio: Decimal                 # 4dp half-up (fixture convention)
-    value_pct: Decimal             # 2dp half-up — the displayed & judged number
+    ratio: Decimal                 # 4dp half-up (fixture convention), upper bound
+    value_pct: Decimal             # 2dp half-up — the displayed & judged UPPER bound
     threshold_pct: Decimal
     grace_limit_pct: Decimal | None
     comparator: str
-    status: str                    # uygun | yakin | degil
-    band_state: str                # uygun | yaklasiyor | asim_bant_ici | asim_bant_ustu | asim
+    status: str                    # uygun | yakin | beyana_bagli | degil
+    band_state: str                # see BAND_STATES
     bounded: bool
     numerator_note: str
     components: dict[str, Any] = field(default_factory=dict)
     # statement unit -> full TL scale (``ParsedStatement.tl_multiplier``);
     # None = unit unknown/conflicting -> TL amounts export as null
     tl_multiplier: Decimal | None = None
+    # interval side (None = not computed, e.g. hand-built results: lower == upper)
+    lower_numerator: Decimal | None = None
+    lower_pct: Decimal | None = None
+    certainty: str = CERTAINTY_KESIN
+    dipnot: dict[str, Any] = field(default_factory=dict)
 
     @property
     def breached(self) -> bool:
+        """A CERTAIN breach (band states only). ``beyana_bagli`` screens are
+        'breach not established' for the cross-period grace logic."""
         return self.band_state in BREACH_STATES
+
+    @property
+    def upper_pct(self) -> Decimal:
+        return self.value_pct
+
+    @property
+    def lower_pct_effective(self) -> Decimal:
+        return self.value_pct if self.lower_pct is None else self.lower_pct
 
     @property
     def numerator_try(self) -> Decimal | None:
@@ -112,12 +163,23 @@ class ScreenResult:
         """Denominator in full Turkish lira (``None`` when the unit is unknown)."""
         return None if self.tl_multiplier is None else self.denominator * self.tl_multiplier
 
+    @property
+    def lower_numerator_try(self) -> Decimal | None:
+        if self.tl_multiplier is None or self.lower_numerator is None:
+            return None
+        return self.lower_numerator * self.tl_multiplier
+
     def to_contract_ratio(self) -> dict[str, Any]:
         """The export contract's per-ratio block.
 
         ``numerator_try`` / ``denominator_try`` / ``denominator_kind`` are the
         ADDITIVE "sağlama" fields: the schoolbook arithmetic behind ``value_pct``
         (numerator ÷ denominator × 100, rounded half-up to 2 dp).
+
+        Interval fields (additive, v0.2): ``lower_pct`` / ``upper_pct`` (the
+        judged pair; ``upper_pct == value_pct``), ``lower_numerator_try``,
+        ``certainty`` (``kesin`` | ``beyana_bagli``), the per-screen ``status`` and
+        ``band_state``, and ``dipnot`` — the note evidence behind the bounds.
 
         Unit handling: ``numerator`` and ``denominator`` are in the statement's
         own unit ("TL" | "bin TL" | "milyon TL", the IR parser's closed
@@ -131,6 +193,7 @@ class ScreenResult:
         """
         num_try = self.numerator_try
         den_try = self.denominator_try
+        low_try = self.lower_numerator_try
         return {
             "value_pct": float(self.value_pct),
             "threshold_pct": float(self.threshold_pct),
@@ -140,6 +203,13 @@ class ScreenResult:
             "numerator_try": float(num_try) if num_try is not None else None,
             "denominator_try": float(den_try) if den_try is not None else None,
             "denominator_kind": self.denominator_kind,
+            "lower_pct": float(self.lower_pct_effective),
+            "upper_pct": float(self.value_pct),
+            "lower_numerator_try": float(low_try) if low_try is not None else None,
+            "certainty": self.certainty,
+            "status": self.status,
+            "band_state": self.band_state,
+            "dipnot": dict(self.dipnot),
         }
 
 
@@ -157,6 +227,8 @@ class OlcumResult:
     failing_screens: tuple[str, ...]       # screen ids with status degil
     notes: tuple[str, ...] = ()
     sources: tuple[dict[str, Any], ...] = ()
+    certainty: str = CERTAINTY_KESIN       # beyana_bagli when the roll-up is undecided
+    beyana_bagli_screens: tuple[str, ...] = ()
 
     def to_contract_olcum(self) -> dict[str, Any]:
         """The export contract's ``olcum`` block (universe.json companies[])."""
@@ -167,6 +239,8 @@ class OlcumResult:
             "computed_at": self.computed_at,
             "method_version": self.method_version,
             "bounded": self.bounded,
+            "certainty": self.certainty,
+            "beyana_bagli_screens": list(self.beyana_bagli_screens),
             "ratios": {k: s.to_contract_ratio() for k, s in self.screens.items()},
             "sources": [dict(s) for s in self.sources],
         }
@@ -255,6 +329,15 @@ def _use_adjustment(stmt: ParsedStatement, code: str) -> _AdjUse:
     return _AdjUse(total=adj.total, defaulted=False, exhaustive=adj.exhaustive, basis=adj.basis)
 
 
+def _dipnot_adjustment(code: str, ev: ScreenEvidence | None) -> Adjustment | None:
+    """The notes' proven-permissible rows as a PARTIAL adjustment (basis dipnot,
+    exhaustive False) — used only when the statement carries no block of its own."""
+    if ev is None or not ev.has_usable or ev.proven_clean <= 0:
+        return None
+    return Adjustment(code=code, total=ev.proven_clean, basis="dipnot",
+                      items=ev.clean_items(), exhaustive=False)
+
+
 def _check_within(code: str, adj_total: Decimal, cap_sum: Decimal, cap_label: str) -> None:
     if adj_total > cap_sum:
         raise InconsistentAdjustmentError(
@@ -294,15 +377,73 @@ def _bound_note(kind: str, uses: dict[str, _AdjUse]) -> tuple[bool, str]:
 
 
 # --------------------------------------------------------------------------- #
+# dipnot evidence -> Turkish sentences
+# --------------------------------------------------------------------------- #
+def _dipnot_sentences(ev: ScreenEvidence | None, unit: str | None, exact: bool) -> str:
+    """What the notes proved, dipnot by dipnot; or the honest absence.
+
+    ``exact``: the lower bound is already settled elsewhere (an exhaustive
+    declaration, or the hand-transcribed dipnot breakdown) — then the absence of
+    note rows is not worth a "lower bound is 0" sentence.
+    """
+    if ev is None:
+        if exact:
+            return ""
+        return "Dipnot kanıtı yok; ispatlı mahzurlu tutar 0 alındı, alt sınır yüzde 0."
+    parts: list[str] = []
+    for c in ev.captions.values():
+        if not c.usable:
+            continue
+        bits = [
+            f"{r.label} {format_amount_tr(r.value, unit)} {CATEGORY_LABEL_TR[r.category]}"
+            for r in c.rows[:_MAX_NOTE_ROWS]
+        ]
+        extra = len(c.rows) - _MAX_NOTE_ROWS
+        if extra > 0:
+            bits.append(f"ve {extra} satır daha")
+        parts.append(f"Dipnot {c.dipnot_ref}: " + "; ".join(bits) + ".")
+    unusable = [w for c in ev.captions.values() if not c.usable for w in c.warnings]
+    if unusable:
+        parts.append("Kullanılamayan dipnot: " + " ".join(unusable))
+    if not ev.has_usable and not exact:
+        parts.append("Kullanılabilir dipnot kanıtı yok; ispatlı mahzurlu tutar 0 alındı, alt sınır yüzde 0.")
+    return " ".join(parts)
+
+
+def _dipnot_block(ev: ScreenEvidence | None, undecided: Decimal, unit: str | None,
+                  reason: str) -> dict[str, Any]:
+    if ev is None:
+        return empty_dipnot_block(undecided, unit, reason)
+    return ev.to_contract(undecided, unit)
+
+
+# --------------------------------------------------------------------------- #
 # numerators per (kind, denominator family)
 # --------------------------------------------------------------------------- #
-def _numerator_gelir(stmt: ParsedStatement) -> tuple[Decimal, bool, str, dict[str, Any]]:
+@dataclass(frozen=True)
+class _Numerator:
+    upper: Decimal
+    lower: Decimal
+    bounded: bool
+    note: str
+    comps: dict[str, Any]
+    dipnot: dict[str, Any]
+
+
+_NO_NOTES = "Dipnot kanıtı yok."
+_NO_NOTES_MCAP = "Dipnot kanıtı piyasa değeri paydalı rejimlerde kullanılmaz; kesinlik dipnot dökümüne bağlıdır."
+
+
+def _numerator_gelir(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _Numerator:
     b = _use_adjustment(stmt, "B")
     d = _use_adjustment(stmt, "D")
     c_sum = gelir_c_sum(stmt)
-    _check_within("4D", d.total, c_sum, "4C")
-    pay = b.total + c_sum - d.total
     parts = ["Şüpheli gelir kalemleri (4C) kamuya açık tablodan tam alındı."]
+    notes_adj = _dipnot_adjustment("D", ev) if d.defaulted else None
+    if notes_adj is not None:
+        d = _AdjUse(total=notes_adj.total, defaulted=False, exhaustive=False, basis="dipnot")
+    _check_within("4D", d.total, c_sum, "4C")
+    upper = b.total + c_sum - d.total
     if d.defaulted:
         parts.append(
             "İspat edilebilir uygun gelir indirimi (4D) bilinmiyor ve 0 alındı. "
@@ -313,6 +454,8 @@ def _numerator_gelir(stmt: ParsedStatement) -> tuple[Decimal, bool, str, dict[st
             "4D dipnotlardan ispatlanabilen kadarıyla düşüldü. Ayrıştırılamayan "
             "kalemler ihtiyat gereği payda kaldı. 4C tarafı için oran üst sınırdır."
         )
+        if notes_adj is None and ev is not None and ev.proven_clean > 0:
+            parts.append("Tabloda 4D bloğu bulunduğu için dipnot indirimi ayrıca uygulanmadı.")
     else:
         parts.append("4D eksiksiz beyan edildi.")
     if b.defaulted:
@@ -325,30 +468,84 @@ def _numerator_gelir(stmt: ParsedStatement) -> tuple[Decimal, bool, str, dict[st
         parts.append(f"4B = 0 ({b.basis})." if b.basis else "4B beyanı 0.")
     else:
         parts.append("4B beyan edilen tutarıyla eklendi.")
+    # lower bound: what is PROVEN impure (4B only when declared; C side from the
+    # exhaustive block or from the notes' faiz rows)
+    b_known = Decimal(0) if b.defaulted else b.total
+    if d.exhaustive:
+        lower_c = c_sum - d.total
+    elif ev is not None and ev.has_usable:
+        lower_c = ev.proven_impure
+    else:
+        lower_c = Decimal(0)
+    lower = min(b_known + lower_c, upper)
+    sentence = _dipnot_sentences(ev, stmt.unit, exact=d.exhaustive)
+    if sentence:
+        parts.append(sentence)
     bounded = (not d.exhaustive) or (not b.exhaustive)
     comps = {
-        "B_toplam": b.total, "C_toplam": c_sum, "D_toplam": d.total,
+        "B_toplam": b.total, "C_toplam": c_sum, "D_toplam": d.total, "D_dayanak": d.basis,
+        "alt_sinir_pay": lower,
         "ozkaynak_kar_zarar_kural": "zarar → 0 (Rehber 4.3)",
     }
-    return pay, bounded, " ".join(parts), comps
+    return _Numerator(
+        upper=upper, lower=lower, bounded=bounded, note=" ".join(parts), comps=comps,
+        dipnot=_dipnot_block(ev, upper - lower, stmt.unit, _NO_NOTES),
+    )
 
 
-def _numerator_varlik_tkbb(stmt: ParsedStatement) -> tuple[Decimal, bool, str, dict[str, Any]]:
+def _numerator_varlik_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _Numerator:
     g = _use_adjustment(stmt, "G")
     f_sum = varlik_f_sum(stmt)
+    notes_adj = _dipnot_adjustment("G", ev) if g.defaulted else None
+    if notes_adj is not None:
+        g = _AdjUse(total=notes_adj.total, defaulted=False, exhaustive=False, basis="dipnot")
     _check_within("5G", g.total, f_sum, "5F")
-    pay = f_sum - g.total
+    upper = f_sum - g.total
     bounded, note = _bound_note("varlik", {"5G": g})
-    comps = {"F_toplam": f_sum, "G_toplam": g.total}
-    return pay, bounded, note, comps
+    if notes_adj is None and ev is not None and ev.proven_clean > 0 and not g.defaulted:
+        note += " Tabloda 5G bloğu bulunduğu için dipnot indirimi ayrıca uygulanmadı."
+    # lower bound: the exact side, else the best PROVEN-impure evidence — the
+    # notes' faiz rows and/or the hand-transcribed dipnot breakdown (vadeli
+    # mevduat + faiz tahakkuku + faizli menkul, Rehber 5.1); both are valid lower
+    # bounds, so the larger one is taken
+    bd = stmt.breakdowns
+    lower_bd = Decimal(0)
+    if bd.has_nakit:
+        lower_bd = ((bd.vadeli_mevduat or Decimal(0)) + (bd.faiz_gelir_tahakkuku or Decimal(0))
+                    + (bd.faizli_menkul_kiymetler or Decimal(0)))
+    lower_ev = ev.proven_impure if ev is not None and ev.has_usable else Decimal(0)
+    if g.exhaustive:
+        lower = upper
+    else:
+        lower = min(max(lower_ev, lower_bd), upper)
+    sentence = _dipnot_sentences(ev, stmt.unit, exact=g.exhaustive or lower_bd > 0)
+    if sentence:
+        note += " " + sentence
+    if not g.exhaustive and lower_bd > 0 and lower_bd >= lower_ev:
+        note += (
+            f" Dipnot nakit dökümü: vadeli mevduat, faiz tahakkuku ve faizli menkul kıymet "
+            f"toplamı {format_amount_tr(lower_bd, stmt.unit)} ispatlı mahzurlu (Rehber 5.1); "
+            "alt sınır bu tutardır."
+        )
+    comps = {"F_toplam": f_sum, "G_toplam": g.total, "G_dayanak": g.basis, "alt_sinir_pay": lower,
+             "alt_sinir_dipnot_dokumu": lower_bd}
+    return _Numerator(
+        upper=upper, lower=lower, bounded=bounded, note=note, comps=comps,
+        dipnot=_dipnot_block(ev, upper - lower, stmt.unit, _NO_NOTES),
+    )
 
 
-def _numerator_borc_tkbb(stmt: ParsedStatement) -> tuple[Decimal, bool, str, dict[str, Any]]:
+def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _Numerator:
     j = _use_adjustment(stmt, "J")
     i_sum = borc_i_sum(stmt)
+    notes_adj = _dipnot_adjustment("J", ev) if j.defaulted else None
+    if notes_adj is not None:
+        j = _AdjUse(total=notes_adj.total, defaulted=False, exhaustive=False, basis="dipnot")
     _check_within("6J", j.total, i_sum, "6I")
-    pay = i_sum - j.total
+    upper = i_sum - j.total
     bounded, note = _bound_note("borc", {"6J": j})
+    if notes_adj is None and ev is not None and ev.proven_clean > 0 and not j.defaulted:
+        note += " Tabloda 6J bloğu bulunduğu için dipnot indirimi ayrıca uygulanmadı."
     if j.defaulted:
         note += (
             " (Katılım bankası kredisi / kira sertifikası ayrımı halka açık "
@@ -361,7 +558,7 @@ def _numerator_borc_tkbb(stmt: ParsedStatement) -> tuple[Decimal, bool, str, dic
             "bulunamadı. Sıfır faizli borçlanma nadirdir ve yayın öncesi manuel "
             "doğrulama gerekir."
         )
-    comps = {"I_toplam": i_sum, "J_toplam": j.total}
+    comps: dict[str, Any] = {"I_toplam": i_sum, "J_toplam": j.total, "J_dayanak": j.basis}
     if stmt.has_liability_additions:
         bounded = True
         note = (
@@ -370,7 +567,34 @@ def _numerator_borc_tkbb(stmt: ParsedStatement) -> tuple[Decimal, bool, str, dic
             f"6J indirimi {j.total} olarak korundu. " + _liability_extension_note()
         )
         comps.update(_liability_extension_components(stmt))
-    return pay, bounded, note, comps
+    # lower bound: the exact side, else the best PROVEN-impure evidence — the
+    # notes' faiz rows and/or the hand-transcribed dipnot borrowing breakdown
+    # (banka kredileri + ihraç edilmiş tahviller, Rehber 6.1: a bank loan is
+    # impure unless it is stated to come from a participation bank)
+    bd = stmt.breakdowns
+    lower_bd = Decimal(0)
+    if bd.has_borclanma:
+        lower_bd = (bd.banka_kredileri or Decimal(0)) + (bd.tahvil_ihraclari or Decimal(0))
+    lower_ev = ev.proven_impure if ev is not None and ev.has_usable else Decimal(0)
+    if j.exhaustive and not stmt.has_liability_additions:
+        lower = upper
+    else:
+        lower = min(max(lower_ev, lower_bd), upper)
+    sentence = _dipnot_sentences(ev, stmt.unit, exact=lower == upper or lower_bd > 0)
+    if sentence:
+        note += " " + sentence
+    if lower != upper and lower_bd > 0 and lower_bd >= lower_ev:
+        note += (
+            f" Dipnot borçlanma dökümü: banka kredileri ve ihraç edilmiş tahviller toplamı "
+            f"{format_amount_tr(lower_bd, stmt.unit)} ispatlı mahzurlu (Rehber 6.1); "
+            "alt sınır bu tutardır."
+        )
+    comps["alt_sinir_pay"] = lower
+    comps["alt_sinir_dipnot_dokumu"] = lower_bd
+    return _Numerator(
+        upper=upper, lower=lower, bounded=bounded, note=note, comps=comps,
+        dipnot=_dipnot_block(ev, upper - lower, stmt.unit, _NO_NOTES),
+    )
 
 
 def _liability_extension_note() -> str:
@@ -395,19 +619,20 @@ def _liability_extension_components(stmt: ParsedStatement) -> dict[str, Any]:
     }
 
 
-def _numerator_borc_mcap(stmt: ParsedStatement) -> tuple[Decimal, bool, str, dict[str, Any]]:
+def _numerator_borc_mcap(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _Numerator:
     """Faizli KREDİ+tahvil numerator (BMD 6.1-b-i-A / AAOIFI 3/4/2): leasing
-    excluded per each ruleset's own v0 implementation note."""
+    excluded per each ruleset's own v0 implementation note. Dipnot-row evidence is
+    not consumed here: exactness comes from the ``breakdowns`` block; a fallback
+    upper bound carries a lower bound of 0."""
     bd = stmt.breakdowns
     if stmt.has_liability_additions:
         # A separate bank/bond breakdown has no proof that it includes or
         # excludes the new presentation components. Use the reconciled gross
         # side once, without manufacturing a lease deduction or double count.
         i_sum = borc_i_sum(stmt)
-        return i_sum, True, _liability_extension_note(), {
-            "I_toplam": i_sum, "kiralama_dusuldu": Decimal(0),
-            **_liability_extension_components(stmt),
-        }
+        comps = {"I_toplam": i_sum, "kiralama_dusuldu": Decimal(0), **_liability_extension_components(stmt)}
+        return _Numerator(i_sum, Decimal(0), True, _liability_extension_note(), comps,
+                          empty_dipnot_block(i_sum, stmt.unit, _NO_NOTES_MCAP))
     if bd.has_borclanma:
         pay = (bd.banka_kredileri or Decimal(0)) + (bd.tahvil_ihraclari or Decimal(0))
         note = (
@@ -420,7 +645,8 @@ def _numerator_borc_mcap(stmt: ParsedStatement) -> tuple[Decimal, bool, str, dic
             "tahvil_ihraclari": bd.tahvil_ihraclari,
             "kiralama_haric": bd.kiralama_borclari,
         }
-        return pay, False, note, comps
+        return _Numerator(pay, pay, False, note, comps,
+                          empty_dipnot_block(Decimal(0), stmt.unit, _NO_NOTES_MCAP))
     # fallback: honest upper bound from the 6I side
     kiralama = bd.kiralama_borclari or Decimal(0)
     i_sum = borc_i_sum(stmt)
@@ -430,10 +656,11 @@ def _numerator_borc_mcap(stmt: ParsedStatement) -> tuple[Decimal, bool, str, dic
         "kiralama borçları düşüldü. Türev ve diğer borçlar gibi kredi olmayan "
         "kalemleri de içerdiği için oran üst sınırdır."
     )
-    return pay, True, note, {"I_toplam": i_sum, "kiralama_dusuldu": kiralama}
+    return _Numerator(pay, Decimal(0), True, note, {"I_toplam": i_sum, "kiralama_dusuldu": kiralama},
+                      empty_dipnot_block(pay, stmt.unit, _NO_NOTES_MCAP))
 
 
-def _numerator_varlik_mcap(stmt: ParsedStatement) -> tuple[Decimal, bool, str, dict[str, Any]]:
+def _numerator_varlik_mcap(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _Numerator:
     """Faiz getirili nakit + menkul kıymetler (BMD 6.1-b-i-B / AAOIFI 3/4/3)."""
     bd = stmt.breakdowns
     if bd.has_nakit:
@@ -450,17 +677,20 @@ def _numerator_varlik_mcap(stmt: ParsedStatement) -> tuple[Decimal, bool, str, d
             "faiz_tahakkuku": bd.faiz_gelir_tahakkuku,
             "faizli_menkul": menkul,
         }
-        return pay, False, note, comps
+        return _Numerator(pay, pay, False, note, comps,
+                          empty_dipnot_block(Decimal(0), stmt.unit, _NO_NOTES_MCAP))
     pay = stmt.caption("nakit_ve_nakit_benzerleri") + stmt.caption("finansal_yatirimlar")
     note = (
         "Dipnot nakit dökümü yok. Nakit ve nakit benzerleri ile finansal "
         "yatırımların tamamı alındı (vadesiz mevduat ve kasa dahil). Oran üst "
         "sınırdır."
     )
-    return pay, True, note, {
+    comps = {
         "nakit_ve_benzerleri": stmt.caption("nakit_ve_nakit_benzerleri"),
         "finansal_yatirimlar": stmt.caption("finansal_yatirimlar"),
     }
+    return _Numerator(pay, Decimal(0), True, note, comps,
+                      empty_dipnot_block(pay, stmt.unit, _NO_NOTES_MCAP))
 
 
 # --------------------------------------------------------------------------- #
@@ -508,18 +738,47 @@ _NUMERATORS = {
 }
 
 
-def _decide(value_pct: Decimal, screen: Screen, ruleset: Ruleset) -> tuple[str, str]:
+def _passes(value_pct: Decimal, screen: Screen) -> bool:
     thr = screen.threshold_pct
-    passes = value_pct <= thr if screen.comparator == "<=" else value_pct < thr
+    return value_pct <= thr if screen.comparator == "<=" else value_pct < thr
+
+
+def decide_interval(
+    lower_pct: Decimal, upper_pct: Decimal, screen: Screen, ruleset: Ruleset
+) -> tuple[str, str, str]:
+    """(status, band_state, certainty) for the judged pair (see module docstring)."""
+    thr = screen.threshold_pct
     grace_limit = ruleset.grace_limit_pct(screen)
-    if passes:
-        near = value_pct > thr * _NEAR_BAND
-        return ("yakin", "yaklasiyor") if near else ("uygun", "uygun")
-    if grace_limit is not None:
-        if value_pct <= grace_limit:
-            return ("yakin", "asim_bant_ici")
-        return ("degil", "asim_bant_ustu")
-    return ("degil", "asim")
+    if _passes(upper_pct, screen):
+        near = upper_pct > thr * _NEAR_BAND
+        return ("yakin", "yaklasiyor", CERTAINTY_KESIN) if near else ("uygun", "uygun", CERTAINTY_KESIN)
+    lower_breaches = not _passes(lower_pct, screen)
+    if grace_limit is None:
+        if lower_breaches:
+            return ("degil", "asim", CERTAINTY_KESIN)
+        return ("beyana_bagli", "beyana_bagli", CERTAINTY_BEYAN)
+    if lower_pct > grace_limit:
+        return ("degil", "asim_bant_ustu", CERTAINTY_KESIN)
+    if lower_breaches:
+        if upper_pct <= grace_limit:
+            return ("yakin", "asim_bant_ici", CERTAINTY_KESIN)
+        return ("beyana_bagli", "asim_kesin_bant_belirsiz", CERTAINTY_BEYAN)
+    return ("beyana_bagli", "beyana_bagli", CERTAINTY_BEYAN)
+
+
+def _decide(value_pct: Decimal, screen: Screen, ruleset: Ruleset) -> tuple[str, str]:
+    """Single-value decision (lower == upper) — kept for callers of the v0 API."""
+    status, band_state, _ = decide_interval(value_pct, value_pct, screen, ruleset)
+    return status, band_state
+
+
+def _interval_sentence(lower_pct: Decimal, upper_pct: Decimal, certainty: str) -> str:
+    if lower_pct == upper_pct:
+        return f"Alt ve üst sınır aynıdır: yüzde {format_pct_tr(upper_pct)}."
+    head = f"Oran aralığı yüzde {format_pct_tr(lower_pct)} ile {format_pct_tr(upper_pct)} arasında"
+    if certainty == CERTAINTY_BEYAN:
+        return head + "; karar şirket beyanına bağlı."
+    return head + "; alt ve üst sınır aynı sonucu verir."
 
 
 def compute_screen(
@@ -527,42 +786,57 @@ def compute_screen(
     ruleset: Ruleset,
     kind: str,
     market_cap: MarketCap | None = None,
+    dipnot: DipnotEvidence | None = None,
 ) -> ScreenResult:
     screen = ruleset.screens[kind]
     key = (kind, screen.denominator_kind)
     if key not in _NUMERATORS:  # pragma: no cover — loader constrains kinds
         raise MarketCapError(f"no numerator rule for {key}")
-    pay, bounded, note, comps = _NUMERATORS[key](stmt)
+    ev = dipnot.for_screen(kind) if dipnot is not None else None
+    num = _NUMERATORS[key](stmt, ev)
     den, den_info = _denominator(stmt, screen, market_cap)
-    value_pct = round_pct(pay, den)
-    status, band_state = _decide(value_pct, screen, ruleset)
+    value_pct = round_pct(num.upper, den)
+    lower_pct = round_pct(num.lower, den)
+    status, band_state, certainty = decide_interval(lower_pct, value_pct, screen, ruleset)
     grace_limit = ruleset.grace_limit_pct(screen)
-    if band_state == "asim_bant_ici":
+    note = num.note
+    if grace_limit is not None:
         # gösterim: sondaki sıfırlar atılır (36.3000 → "36,3"), üs biçimi engellenir
         limit_tr = format(grace_limit.normalize(), "f").replace(".", ",")
-        note += (
-            f" Eşik aşıldı ancak bant içinde (≤ %{limit_tr}): bir sonraki "
-            "dönemsel değerlemeye kadar beklenir (Standart 3.5 / Kural Seti 6.8.f)."
-        )
-    comps = dict(comps)
+        if band_state == "asim_bant_ici":
+            note += (
+                f" Eşik aşıldı ancak bant içinde (≤ %{limit_tr}): bir sonraki "
+                "dönemsel değerlemeye kadar beklenir (Standart 3.5 / Kural Seti 6.8.f)."
+            )
+        elif band_state == "asim_kesin_bant_belirsiz":
+            note += (
+                f" Eşik aşımı kesindir; aşımın bant içinde (≤ %{limit_tr}) kalıp "
+                "kalmadığı şirket beyanına bağlıdır."
+            )
+    note += " " + _interval_sentence(lower_pct, value_pct, certainty)
+    comps = dict(num.comps)
     comps["payda"] = den_info
     return ScreenResult(
         screen_id=screen.id,
         kind=kind,
-        numerator=pay,
+        numerator=num.upper,
         denominator=den,
         denominator_kind=screen.denominator_kind,
-        ratio=ratio_4dp(pay, den),
+        ratio=ratio_4dp(num.upper, den),
         value_pct=value_pct,
         threshold_pct=screen.threshold_pct,
         grace_limit_pct=grace_limit,
         comparator=screen.comparator,
         status=status,
         band_state=band_state,
-        bounded=bounded,
+        bounded=num.bounded,
         numerator_note=note,
         components=comps,
         tl_multiplier=stmt.tl_multiplier,
+        lower_numerator=num.lower,
+        lower_pct=lower_pct,
+        certainty=certainty,
+        dipnot=num.dipnot,
     )
 
 
@@ -570,19 +844,28 @@ def compute_olcum(
     stmt: ParsedStatement,
     ruleset: Ruleset,
     market_cap: MarketCap | None = None,
+    dipnot: DipnotEvidence | None = None,
 ) -> OlcumResult:
     screens = {
-        kind: compute_screen(stmt, ruleset, kind, market_cap)
+        kind: compute_screen(stmt, ruleset, kind, market_cap, dipnot)
         for kind in ("gelir", "varlik", "borc")
     }
     status = max((s.status for s in screens.values()), key=STATUS_ORDER.__getitem__)
     failing = tuple(s.screen_id for s in screens.values() if s.status == "degil")
+    beyana = tuple(s.screen_id for s in screens.values() if s.status == "beyana_bagli")
     notes: list[str] = []
     if any(s.band_state == "asim_bant_ustu" for s in screens.values()):
         notes.append(
             "Aşım bandın da üstündedir. Bekleme süresi işlemez, uygunluk derhal "
             "kaybedilir (Standart 3.5 Gerekçe; Kural Seti 6.8.f)."
         )
+    if beyana:
+        notes.append(
+            "Ölçüm aralığı eşiği iki yanından kapsıyor (" + ", ".join(beyana) + "); "
+            "karar şirket beyanına bağlıdır. Beyan yayımlanırsa fark yan yana gösterilir."
+        )
+    if dipnot is not None:
+        notes.extend(dipnot.warnings)
     return OlcumResult(
         ticker=stmt.ticker,
         period_end=stmt.period_end,
@@ -596,16 +879,20 @@ def compute_olcum(
         failing_screens=failing,
         notes=tuple(notes),
         sources=stmt.sources,
+        certainty=CERTAINTY_BEYAN if status == "beyana_bagli" else CERTAINTY_KESIN,
+        beyana_bagli_screens=beyana,
     )
 
 
 def apply_grace_history(previous_breached: bool, current: OlcumResult) -> str:
     """Cross-period grace semantics (Standart 3.5 + Kural Seti 6.8.f).
 
-    ``previous_breached``: did the PREVIOUS dönemsel değerleme carry a breach on
-    any screen (band-içi dahil)? If yes and the CURRENT valuation breaches any
-    screen by ANY amount, compliance is lost — the one-period wait is over.
-    Single-period verdicts alone cannot express this; feed it from the PIT store.
+    ``previous_breached``: did the PREVIOUS dönemsel değerleme carry a CERTAIN
+    breach on any screen (band-içi dahil)? If yes and the CURRENT valuation
+    breaches any screen by ANY amount, compliance is lost — the one-period wait
+    is over. A ``beyana_bagli`` screen is "breach not established": it neither
+    starts nor ends the wait. Single-period verdicts alone cannot express this;
+    feed it from the PIT store.
     """
     current_breached = any(s.breached for s in current.screens.values())
     if previous_breached and current_breached:

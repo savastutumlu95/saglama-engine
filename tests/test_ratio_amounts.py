@@ -22,6 +22,8 @@ EXEMPLAR = PIPELINE_ROOT / "tests" / "data" / "OTKAR_2024-06-30.json"
 CONTRACT_RATIO_KEYS = {
     "value_pct", "threshold_pct", "grace_pct", "numerator_note", "bounded",   # frozen v0
     "numerator_try", "denominator_try", "denominator_kind",                  # additive
+    "lower_pct", "upper_pct", "lower_numerator_try", "certainty",            # interval (v0.2)
+    "status", "band_state", "dipnot",
 }
 
 
