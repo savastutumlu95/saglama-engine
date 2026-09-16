@@ -83,7 +83,8 @@ def test_six_extra_codes_add_once_without_rewriting_base_captions(ir_extra, key,
     proof["category"] = key.removeprefix("ek_")
     caption = {"ek_finansal_borclanmalar": "Finansal borçlanmalar",
                "ek_kiralama_borclari": "Kiralama işlemlerinden borçlar",
-               "ek_diger_finansal_yukumlulukler": "Diğer finansal yükümlülükler"}[key]
+               "ek_diger_finansal_yukumlulukler": "Diğer finansal yükümlülükler",
+               "ek_finansal_kiralama_borclari": "Finansal kiralama işlemlerinden borçlar"}[key]
     extra["caption_text"] = caption
     proof["section_reconciliation"]["sibling_rows"][1].update(
         caption_text=caption, retained_code=f"{key}_{section}")

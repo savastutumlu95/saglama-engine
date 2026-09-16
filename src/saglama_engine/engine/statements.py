@@ -116,6 +116,8 @@ BASE_BORC_SUSPECTS = (  # existing six 6I captions; meanings never widened
 )
 EXTRA_LIABILITY_CAPTIONS = (
     "ek_finansal_borclanmalar", "ek_kiralama_borclari", "ek_diger_finansal_yukumlulukler",
+    # finance leases printed next to TFRS 16 leases on one face (parser 0.4.17)
+    "ek_finansal_kiralama_borclari",
 )
 BORC_SUSPECTS = BASE_BORC_SUSPECTS + EXTRA_LIABILITY_CAPTIONS
 
@@ -417,6 +419,17 @@ def looks_like_ir_parser_output(data: dict[str, Any]) -> bool:
 _LIAB_EVIDENCE_CODES = ("toplam_kv_yukumlulukler", "toplam_uv_yukumlulukler")
 
 
+def _caption_key(text: str) -> str:
+    """A caption's comparison form: the parser joins a wrapped caption's lines
+    with an ellipsis («uzun vadeli finansal borclanmalarin … kısa vadeli
+    kısımları», ATAKP 30.06.2026 p5); the words alone name the row."""
+    from saglama_engine.ir import parse as ir_parser
+    key = ir_parser._unglue_words(ir_parser.norm(str(text).replace("\u2026", " ").replace("...", " ")))
+    # a note reference the caption itself carries («Ticari Borçlar Not.10»,
+    # YEOTK 30.06.2026 p5) names no row
+    return ir_parser.strip_not_ref(key)[0]
+
+
 def _validate_liability_evidence(stmt: ParsedStatement) -> None:
     """Validate the additive parser contract at the canonical boundary too.
 
@@ -550,25 +563,56 @@ def _validate_liability_evidence(stmt: ParsedStatement) -> None:
                     raise StatementError(f"{ctx}: invalid sibling note reference")
                 indents.append(_num(row.get("x0"), f"{ctx} sibling indent"))
                 value = _num(row.get("value"), f"{ctx} sibling amount")
-                raw = list(row["raw_values"])
-                ref = row.get("dipnot_ref")
-                if ref is not None:
-                    prefix = next((n for n in range(1, len(raw) + 1)
-                                   if "".join(raw[:n]).strip("[]").replace(" ", "")
-                                   == ref.replace(" ", "")), None)
-                    if prefix is None:
+                children = row.get("children")
+                if children is not None:
+                    # sub-rows recorded with their parent (0.4.17): every child
+                    # cell must decode to its value and the children must sum
+                    # exactly to the parent (a heading valued by them, or a
+                    # valued row whose sub-rows reproduce it)
+                    if not isinstance(children, list) or not children:
+                        raise StatementError(f"{ctx}: heading without readable sub-rows")
+                    child_sum = Decimal(0)
+                    for child in children:
+                        if not isinstance(child, dict) or not isinstance(child.get("raw_values"), list) \
+                                or not child["raw_values"]:
+                            raise StatementError(f"{ctx}: unreadable sibling sub-row evidence")
+                        child_value = _num(child.get("value"), f"{ctx} sub-row amount")
+                        if child.get("blank_current") is True:
+                            # a blank current cell read as nil (USAK 30.06.2026
+                            # p5): only the parent's exact sum below proves it
+                            if child_value != 0:
+                                raise StatementError(f"{ctx}: blank sub-row cell carries a value")
+                            continue
+                        cell = _cell_after_note(child["raw_values"], child.get("dipnot_ref"),
+                                                str(child.get("caption_text", "")), current_index)
+                        if cell is None or _num(cell, ctx) != child_value:
+                            raise StatementError(f"{ctx}: sub-row cell differs from its value")
+                        child_sum += child_value
+                    if child_sum != value:
+                        raise StatementError(f"{ctx}: sub-rows do not sum to their heading")
+                    if not row["raw_values"] or " (alt kalemlerden: " in str(row.get("caption_text", "")):
+                        amounts.append(value)
+                        if row_id == int(match[3]):
+                            matched_row = row
+                        continue
+                if row.get("blank_current") is True:
+                    # a printed line whose current cell is blank («Dönem karı
+                    # vergi yükümlülüğü [11]», USAK p5): nil only because the
+                    # section sum below reconciles exactly with it at zero
+                    if value != 0:
+                        raise StatementError(f"{ctx}: blank sibling cell carries a value")
+                else:
+                    cell = _cell_after_note(row["raw_values"], row.get("dipnot_ref"),
+                                            str(row.get("caption_text", "")), current_index)
+                    if cell is None:
                         raise StatementError(f"{ctx}: note reference is not in source raw cells")
-                    raw = raw[prefix:]
-                decoded = [ir_parser.parse_amount(token) for token in raw]
-                if any(v is None for v in decoded) or current_index >= len(decoded) \
-                        or _num(decoded[current_index], ctx) != value:
-                    raise StatementError(f"{ctx}: raw current amount differs from sibling value")
+                    if _num(cell, ctx) != value:
+                        raise StatementError(f"{ctx}: raw current amount differs from sibling value")
                 amounts.append(value)
-                normalized_caption = ir_parser.norm(row["caption_text"])
+                normalized_caption = _caption_key(row["caption_text"])
                 spec = ir_parser._match_caption(normalized_caption, "bilanco", section, set())
                 expected_code = spec.code if spec and spec.code in ir_parser._DEBT_ROW_CODES else None
-                category = ir_parser._EXTRA_LIABILITY_CAPTIONS.get(
-                    ir_parser._financial_liability_caption(normalized_caption))
+                category = ir_parser._extra_liability_category(normalized_caption)
                 if category is not None:
                     expected_code = f"ek_{category}_{section}"
                 if expected_code is None and ir_parser._is_financial_liability(normalized_caption):
@@ -584,17 +628,37 @@ def _validate_liability_evidence(stmt: ParsedStatement) -> None:
                         # Explicit source nil contributes zero without requiring
                         # an optional extra entry. Unknown/nonzero cannot use it.
                         continue
+                    if isinstance(retained, dict) and isinstance(retained.get("components"), list):
+                        # a caption the statement repeats in KV and UV (finans
+                        # sektörü faaliyetlerinden borçlar, SAHOL 30.06.2026 p6)
+                        # is summed across the sections; the sibling is the
+                        # section's own component
+                        retained = next((part for part in retained["components"]
+                                         if isinstance(part, dict) and part.get("section") == section), None)
                     if not isinstance(retained, dict) or retained.get("page") != item["page"] \
                             or retained.get("section") != section \
-                            or ir_parser.norm(str(retained.get("caption_text", ""))) != normalized_caption \
+                            or _caption_key(str(retained.get("caption_text", ""))) != normalized_caption \
                             or retained.get("raw_values") != row["raw_values"] \
                             or retained.get("dipnot_ref") != row.get("dipnot_ref") \
                             or _num(retained, ctx) != value:
                         raise StatementError(f"{ctx}: known debt sibling missing or differs from mapped row")
                 if row_id == int(match[3]):
                     matched_row = row
-            if max(indents) - min(indents) > Decimal(2):
-                raise StatementError(f"{ctx}: sibling indentation does not prove same-level rows")
+            # top-level rows share the section's base indentation; an outdented
+            # row (AYEN 30.06.2026 p5 prints one base row 4.6 pt further left)
+            # is still top level, an indented one is not
+            rounded = [x.quantize(Decimal("0.1")) for x in indents]
+            base = sorted(rounded, key=lambda x: (-rounded.count(x), x))[0]
+            if recon.get("base_x0") is not None \
+                    and _num(recon.get("base_x0"), ctx).quantize(Decimal("0.1")) != base:
+                raise StatementError(f"{ctx}: recorded base indentation differs from the siblings")
+            for row, x in zip(rows, indents):
+                if x > base + Decimal(2) and not ir_parser._is_top_level_caption(
+                        _caption_key(str(row.get("caption_text", "")).split(" (alt kalemlerden: ")[0]), section):
+                    # only the format's own top-level captions may sit off the
+                    # base line (NTGAZ/GOLTS 30.06.2026 p5 print some of them
+                    # 2 to 7 pt to the right)
+                    raise StatementError(f"{ctx}: sibling indentation does not prove same-level rows")
             sibling_sum = _exact_sum(amounts, ctx)
             if sibling_sum != anchor or _num(recon.get("sum"), ctx) != sibling_sum \
                     or _num(recon.get("difference"), ctx) != 0:
@@ -622,6 +686,36 @@ def _validate_liability_evidence(stmt: ParsedStatement) -> None:
 
 
 _NIL_CELL = frozenset({"-", "–", "—", "−", "--"})
+
+
+def _cell_after_note(raw_values: list[Any], ref: Any, caption_text: str, index: int) -> Any:
+    """The amount cell at ``index`` once the recorded note reference is removed
+    from the source cells (a multi-token «5 - 10» included); a reference the
+    caption itself carries («Ticari Borçlar Not.10», YEOTK 30.06.2026 p5)
+    strips nothing. None when the reference is nowhere or a cell is unreadable."""
+    from ..ir import parse as ir_parser
+    raw = [str(x) for x in raw_values]
+    if ref is not None:
+        key = str(ref).replace(" ", "")
+        prefix = next((n for n in range(1, len(raw) + 1)
+                       if "".join(raw[:n]).strip("[]").replace(" ", "") == key), None)
+        if prefix is not None:
+            raw = raw[prefix:]
+        elif ir_parser.norm(str(ref)) not in ir_parser.norm(caption_text):
+            return None
+    decoded = [ir_parser.parse_amount(token) for token in raw]
+    if any(v is None for v in decoded) or not 0 <= index < len(decoded):
+        return None
+    return decoded[index]
+
+
+def _amount_at(raw: list[Any], index: int) -> Any:
+    """The amount cell at ``index`` after an optional leading note reference."""
+    from ..ir import parse as ir_parser
+    _ref, amounts, warning = ir_parser.interpret_values([str(x) for x in raw])
+    if warning or not 0 <= index < len(amounts):
+        return None
+    return amounts[index]
 
 
 def _repair_note_number_amounts(

@@ -14,7 +14,7 @@ import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal
 
-PARSER_VERSION = "0.4.15"
+PARSER_VERSION = "0.4.17"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -36,6 +36,10 @@ def norm(s: str) -> str:
 _DIPNOT_TOKEN = re.compile(r"^\d{1,2}([.,]\d{1,2}){0,3}$")
 _BRACKET_DIPNOT = re.compile(r"^\[(\d{1,2}([.,]\d{1,2}){0,3})\]$")
 
+# "7-18" (IHYAY/KRSTL/MEKAG 30.06.2026): two note numbers joined by a dash is a
+# reference to both notes; it can never be an amount.
+_RANGE_DIPNOT = re.compile(r"^[1-9]\d?-[1-9]\d?$")
+
 # Nil markers issuers print for an empty cell. The double dash is as common as
 # the single one; a bare note number followed by ANY of these is a dipnot ref,
 # never an amount (0.4.15: the double dash was missing from the dipnot test, so
@@ -44,12 +48,18 @@ _NIL_TOKENS = frozenset({"-", "–", "—", "−", "--"})
 
 
 def parse_amount(tok: str) -> float | int | None:
-    """Parse one Turkish-formatted amount token; None when not an amount."""
+    """Parse one Turkish-formatted amount token; None when not an amount.
+
+    A leading minus glued to a formatted amount ("-44.195", IMASM 30.06.2026
+    p10) is a sign, as parentheses are; a bare dash is a nil marker."""
     t = tok.strip()
     neg = t.startswith("(") and t.endswith(")")
     t = t.strip("()").strip()
     if t in _NIL_TOKENS:
         return 0
+    if len(t) > 1 and t[0] in "-\u2212" and t[1].isdigit():
+        neg = not neg
+        t = t[1:]
     if re.fullmatch(r"\d{1,3}(\.\d{3})+(,\d+)?", t) or re.fullmatch(r"\d+(,\d+)?", t):
         normalized = t.replace(".", "").replace(",", ".")
         if "," not in t:
@@ -89,6 +99,9 @@ def interpret_values(vals: list[str]) -> tuple[str | None, list[float | int], st
         second_formatted = ("." in rest[1]) or ("(" in rest[1]) or rest[1] in _NIL_TOKENS
         if first_num is not None and abs(first_num) < 100 and second_formatted:
             dipnot = rest.pop(0)
+    if dipnot is None and len(rest) >= 2 and _RANGE_DIPNOT.match(rest[0]):
+        if ("." in rest[1]) or ("(" in rest[1]) or rest[1] in _NIL_TOKENS:
+            dipnot = rest.pop(0)            # "7-18 254.885.982 …": notes 7 and 18
     amounts: list[float | int] = []
     warning: str | None = None
     for t in rest:
@@ -146,7 +159,11 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
                 ("kisa vadeli borclanmalar",)),
     CaptionSpec("uv_borclanmalarin_kv_kisimlari", "bilanco", "kv",
                 ("uzun vadeli borclanmalarin kisa vadeli kisimlari",
-                 "uzun vadeli borclanmalarin kisa vadeli kisimlari (*)")),
+                 "uzun vadeli borclanmalarin kisa vadeli kisimlari (*)",
+                 # KLSER 30.06.2026 p6 prints the singular «kısmı»
+                 "uzun vadeli borclanmalarin kisa vadeli kismi",
+                 # ATAKP 30.06.2026 p5
+                 "uzun vadeli finansal borclanmalarin kisa vadeli kisimlari")),
     CaptionSpec("uv_borclanmalar", "bilanco", "uv",
                 ("uzun vadeli borclanmalar",)),
     CaptionSpec("turev_araclar_yukumluluk_kv", "bilanco", "kv",
@@ -166,10 +183,14 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
                  "toplam ozkaynaklar ve yukumlulukler",
                  "toplam yukumlulukler ve ozsermaye")),
     # ---- gelir tablosu (4C + 4E) ----
-    CaptionSpec("hasilat", "gelir", None, ("hasilat", "satis gelirleri", "hasilat, net")),
+    CaptionSpec("hasilat", "gelir", None, ("hasilat", "satis gelirleri", "hasilat, net",
+                                          "net satislar", "net satis gelirleri", "satis gelirleri (net)",
+                                          "satis gelirleri, net", "hasilat (net)", "net hasilat")),
     CaptionSpec("finans_sektoru_hasilati", "gelir", None,
                 ("finans sektoru faaliyetleri hasilati",
-                 "finans sektoru faaliyetlerinden hasilat")),
+                 "finans sektoru faaliyetlerinden hasilat",
+                 # the holding format's finance-sector revenue line (SAHOL 30.06.2026 p7)
+                 "faiz, prim, komisyon ve diger gelirler")),
     CaptionSpec("esas_faaliyetlerden_diger_gelirler", "gelir", None,
                 ("esas faaliyetlerden diger gelirler",
                  # PETKM 2026/3 prints the long-form caption (verified p6)
@@ -203,6 +224,17 @@ def strip_not_ref(caption_norm: str) -> tuple[str, str | None]:
     return caption_norm, None
 
 
+# words a PDF text layer glues together («UzunVadeli Karşılıklar», YEOTK
+# 30.06.2026 p5)
+_GLUED_WORDS = (("uzunvadeli", "uzun vadeli"), ("kisavadeli", "kisa vadeli"))
+
+
+def _unglue_words(caption_norm: str) -> str:
+    for glued, spaced in _GLUED_WORDS:
+        caption_norm = re.sub(rf"\b{glued}\b", spaced, caption_norm)
+    return caption_norm
+
+
 def _match_caption(caption_norm: str, statement: str, section: str | None,
                    taken: set[str]) -> CaptionSpec | None:
     csq = _squash(caption_norm)
@@ -227,8 +259,51 @@ _EXTRA_LIABILITY_CAPTIONS = {
     "kiralama islemlerinden yukumlulukler": "kiralama_borclari",
     "diger finansal yukumlulukler": "diger_finansal_yukumlulukler",
 }
+
+# The lease liability family (0.4.17): issuers print the same TFRS 16 caption in
+# several wordings — «Kiralama İşlemlerinden Kaynaklanan Yükümlülükler» (the
+# most frequent one in the 30.06.2026 reports), «… Doğan Borçlar», «Finansal
+# Kiralama Yükümlülükleri», «Kısa vadeli kiralama işlemlerinden borçlar»,
+# «Kullanım hakkı yükümlülükleri». Each names a lease liability and nothing
+# else; the family regex accepts the wording, the caption text itself is kept.
+_LEASE_FAMILY = re.compile(
+    # «Operasyonel kiralama işlemlerinden borçlar» (SMART 31.03.2026 p4): a
+    # TFRS 16 lease liability like any other
+    r"^(?:(?:kisa|uzun) vadeli )?(?:operasyonel )?kiralama islem(?:ler)?inden "
+    r"(?:kaynaklanan |dogan )?(?:(?:kisa|uzun) vadeli )?(?:borclar|yukumlulukler|yukumlukler)$"
+    r"|^(?:(?:kisa|uzun) vadeli )?kiralama yukumlulukleri$"
+    r"|^(?:(?:kisa|uzun) vadeli )?kira yukumlulukleri$"
+    r"|^(?:(?:kisa|uzun) vadeli )?kullanim hakki (?:varliklarina iliskin )?yukumlulukler(?:i)?$")
+
+# finance leases («Finansal Kiralama …») are printed next to TFRS 16 lease
+# liabilities on the same face (MPARK 30.06.2026 p6): a second category, so
+# that each row keeps its own physical proof
+_FINANCE_LEASE_FAMILY = re.compile(
+    r"^(?:(?:kisa|uzun) vadeli )?finansal kiralama islem(?:ler)?inden "
+    r"(?:kaynaklanan |dogan )?(?:(?:kisa|uzun) vadeli )?(?:borclar|yukumlulukler|yukumlukler)$"
+    r"|^(?:(?:kisa|uzun) vadeli )?finansal kiralama (?:yukumlulukleri|borclari)$")
+_OTHER_FINANCIAL_FAMILY = re.compile(
+    r"^(?:(?:kisa|uzun) vadeli )?diger finansal (?:yukumlulukler|yukumlukler|borclar)$")
+
+
+def _extra_liability_category(caption_norm: str) -> str | None:
+    """Standalone financial-liability category of a normalised caption, or None."""
+    clean = _financial_liability_caption(caption_norm)
+    category = _EXTRA_LIABILITY_CAPTIONS.get(clean)
+    if category is not None:
+        return category
+    if _LEASE_FAMILY.match(clean):
+        return "kiralama_borclari"
+    if _FINANCE_LEASE_FAMILY.match(clean):
+        return "finansal_kiralama_borclari"
+    if _OTHER_FINANCIAL_FAMILY.match(clean):
+        return "diger_finansal_yukumlulukler"
+    return None
+
+
+_EXTRA_LIABILITY_CATEGORIES = (*dict.fromkeys(_EXTRA_LIABILITY_CAPTIONS.values()), "finansal_kiralama_borclari")
 EXTRA_LIABILITY_CODES = tuple(f"ek_{category}_{section}"
-                              for category in dict.fromkeys(_EXTRA_LIABILITY_CAPTIONS.values())
+                              for category in _EXTRA_LIABILITY_CATEGORIES
                               for section in ("kv", "uv"))
 _DEBT_ROW_CODES = _BORROWING_PARENT_CODES | {
     "turev_araclar_yukumluluk_kv", "turev_araclar_yukumluluk_uv",
@@ -244,6 +319,42 @@ def _financial_liability_caption(caption_norm: str) -> str:
 
 def _is_financial_liability(caption_norm: str) -> bool:
     caption_norm = _financial_liability_caption(caption_norm)
-    return bool(re.match(r"^(?:diger )?finansal (?:borclanmalar|yukumlulukler)\b", caption_norm)
+    return bool(re.match(r"^(?:diger )?finansal (?:borclanmalar|yukumlulukler|yukumlukler)\b", caption_norm)
                 or (caption_norm.startswith(("kiralama ", "finansal kiralama "))
-                    and any(word in caption_norm for word in ("borclar", "yukumlulukler"))))
+                    and any(word in caption_norm for word in ("borclar", "yukumlulukler")))
+                or _LEASE_FAMILY.match(caption_norm) is not None
+                or _FINANCE_LEASE_FAMILY.match(caption_norm) is not None
+                or _OTHER_FINANCIAL_FAMILY.match(caption_norm) is not None)
+
+
+# the SPK statement format's own top-level liability captions (KAP «Finansal
+# Durum Tablosu» taxonomy). A row printing one of them is a top-level row of
+# its section whatever its indentation (NTGAZ 30.06.2026 p5 prints two of them
+# 7 pt further right); the set also tells a valued section marker apart from
+# a leading heading and a trailing subtotal (KOPOL p5).
+_TOP_LEVEL_KV = frozenset({
+    "kisa vadeli borclanmalar", "uzun vadeli borclanmalarin kisa vadeli kisimlari",
+    "uzun vadeli borclanmalarin kisa vadeli kismi", "diger finansal yukumlulukler", "ticari borclar",
+    "finans sektoru faaliyetlerinden borclar", "calisanlara saglanan faydalar kapsaminda borclar",
+    "diger borclar", "musteri sozlesmelerinden dogan yukumlulukler", "ertelenmis gelirler",
+    "ertelenmis gelirler (musteri sozlesmelerinden dogan yukumluluklerin disinda kalanlar)",
+    "donem kari vergi yukumlulugu", "kisa vadeli karsiliklar", "diger kisa vadeli yukumlulukler",
+    "turev araclar", "turev finansal araclar", "turev finansal yukumlulukler",
+    "cari donem vergisiyle ilgili borclar", "devlet tesvik ve yardimlari",
+    "satis amacli siniflandirilan varlik gruplarina iliskin yukumlulukler",
+})
+_TOP_LEVEL_UV = frozenset({
+    "uzun vadeli borclanmalar", "diger finansal yukumlulukler", "ticari borclar",
+    "finans sektoru faaliyetlerinden borclar", "calisanlara saglanan faydalar kapsaminda borclar",
+    "diger borclar", "musteri sozlesmelerinden dogan yukumlulukler", "ertelenmis gelirler",
+    "ertelenmis gelirler (musteri sozlesmelerinden dogan yukumluluklerin disinda kalanlar)",
+    "uzun vadeli karsiliklar", "ertelenmis vergi yukumlulugu", "ertelenmis vergi yukumlulukleri",
+    "diger uzun vadeli yukumlulukler", "turev araclar", "turev finansal araclar",
+    "turev finansal yukumlulukler", "cari donem vergisiyle ilgili borclar", "devlet tesvik ve yardimlari",
+})
+_TOP_LEVEL_BY_SECTION = {"kv": _TOP_LEVEL_KV, "uv": _TOP_LEVEL_UV}
+
+
+def _is_top_level_caption(caption_norm: str, section: str) -> bool:
+    clean = _financial_liability_caption(caption_norm)
+    return clean in _TOP_LEVEL_BY_SECTION.get(section, frozenset())

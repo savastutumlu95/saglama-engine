@@ -40,6 +40,24 @@ declaration phrases (a bare compliance claim by the company) never change the
 class: the claim is written into the row note as a documented question for the
 Committee, because a claim is not evidence and the Rehber's reading of the
 label stands.
+
+NOTES_CONTRACT v0.2 (additive) is consumed too:
+
+* a row's ``rate`` (the verbatim interest-rate cell of a rate-priced borrowing
+  table) settles a row the lexicon left undecided on the debt screen: a debt
+  priced with an interest rate is proven impure (Rehber 6.1), unless the label
+  itself claims a profit share or a participation-finance instrument, in which
+  case the rate alone decides nothing and the row stays undecided;
+* ``bilanco`` entries (the statement page's own sub-rows of a caption, summing
+  exactly to it) are used ONLY when the caption's note is unusable; a caption
+  never consumes both, so nothing is counted twice;
+* ``joint_captions`` marks notes split from one table over several captions;
+  each entry still reconciles to its own caption and is checked as such;
+* ``condensed`` lets the Turkish reason say why a note is missing.
+
+Every Turkish sentence the engine writes names captions by their statement
+names (``TR_CAPTIONS``), never by an internal key, and never prints an
+unknown note number as a question mark.
 """
 
 from __future__ import annotations
@@ -59,6 +77,7 @@ from .rulesets import DEFAULT_RULESETS_DIR
 from .statements import (
     BORC_SUSPECTS,
     GELIR_SUSPECTS,
+    TR_CAPTIONS,
     VARLIK_SUSPECTS,
     AdjustmentItem,
     ParsedStatement,
@@ -76,7 +95,46 @@ CATEGORY_LABEL_TR = {
     "belirsiz": "etiketten karar verilemedi",
 }
 MIXED_RULE_ID = "karisik"
+RATE_RULE_ID = "faiz_orani"          # debt priced with an interest rate in the note (Rehber 6.1)
+RATE_RULE_SOURCE = "faiz_gelirleri"  # the lexicon rule whose 6.1 basis the rate rule cites
 TOTAL_ROW_LABELS = frozenset({"toplam", "genel toplam", "toplam (net)", "net toplam", "ara toplam"})
+ORIGIN_NOTE = "dipnot"
+ORIGIN_FACE = "bilanco"
+
+# label words that make a rate cell inconclusive: the company presents the
+# financing as a profit share or a participation-finance instrument
+_RATE_INCONCLUSIVE = ("kâr pay", "kar pay", "katılım", "katılma", "murabaha", "sukuk", "kira sertifika")
+
+# extractor warning classes that never block reconciliation (mirrors
+# saglama_engine.ir.notes.INFO_CLASSES; a test pins the two together)
+NOTE_INFO_CLASSES = frozenset({
+    "ref_derived", "ref_missing", "ref_mismatch", "subtotal_collapsed", "region_open", "table_choice",
+    "joint_reconciled", "rate_rows", "bilanco_rows",
+})
+# extractor failure class -> Turkish reason (professional register, sentence case)
+NOTE_REASON_TR: dict[str, str] = {
+    "heading_not_found": "bu kalem için dipnot bulunamadı",
+    "heading_topic_mismatch": "dipnot başlığı kalemi adlandırmıyor",
+    "reconciles_blocked": "dipnot başlığı kalemi adlandırmıyor",
+    "sum_mismatch": "dipnot toplamı tablo kalemiyle tutmuyor",
+    "total_mismatch": "dipnot toplamı tablo kalemiyle tutmuyor",
+    "subtotal_mismatch": "dipnot ara toplamı satırlarıyla tutmuyor",
+    "region_open": "dipnot bölümünün sonu belirlenemedi",
+    "table_choice": "dipnotta kalemi açıklayan tablo belirlenemedi",
+    "ambiguous_columns": "dipnot tablosunun sütunları güvenle okunamadı",
+    "no_table": "dipnotta tablo bulunamadı",
+    "no_rows": "dipnotta satır bulunamadı",
+    "side_not_found": "dipnotta kalemin tablosu bulunamadı",
+    "blank_current_cell": "dipnot satırında cari dönem tutarı boş",
+    "unreadable_token": "dipnot satırındaki tutar okunamadı",
+    "non_integer_amount": "dipnot tutarı tam sayı değil",
+    "statement_value_suspect": "tablo tutarı ile dipnot sütunu çelişiyor",
+    "statement_value_unusable": "tablo tutarı okunamadı",
+    "joint_ambiguous": "dipnot tablosu kalemlere tek biçimde bölünemedi",
+    "extractor_error": "dipnot okunurken hata oluştu",
+}
+NOTE_REASON_DEFAULT_TR = "dipnot tablo kalemiyle mutabık değil"
+NOTE_REASON_CONDENSED_TR = " (özet ara dönem raporu)"
 
 # which engine captions feed which screen (KAFİF 4C / 5F / 6I sides)
 SCREEN_CAPTIONS: dict[str, tuple[str, ...]] = {
@@ -125,6 +183,53 @@ def format_amount_tr(value: Decimal, unit: str | None) -> str:
 def format_pct_tr(value: Decimal) -> str:
     """``Decimal("96.12")`` -> ``"96,12"``."""
     return f"{value:.2f}".replace(".", ",")
+
+
+def caption_tr(key: str) -> str:
+    """Statement name of an engine caption, a parser key or an alias
+    (``kv_borclanmalar`` -> ``Kısa Vadeli Borçlanmalar``); never the key."""
+    engine_key = NOTE_KEY_TO_CAPTION.get(str(key), str(key))
+    return TR_CAPTIONS.get(engine_key, "sözlük dışı kalem")
+
+
+_REF_PREFIX = re.compile(r"^(?:dipnot|not)\s*[.:\-\s]*", re.IGNORECASE)
+
+
+def clean_note_ref(ref: Any) -> str:
+    """``"not.5"`` -> ``"5"``, ``"3, 16"`` -> ``"3, 16"``; empty when unknown."""
+    if ref is None:
+        return ""
+    parts = [_REF_PREFIX.sub("", p.strip()).strip(" .:-") for p in str(ref).split(",")]
+    return ", ".join(p for p in parts if p)
+
+
+def note_label_tr(origin: str, ref: str, pages: tuple[int, ...] = ()) -> str:
+    """"Dipnot 11", "Dipnot (numarası okunamadı)" or "Bilanço alt satırları (sayfa 4)"."""
+    if origin == ORIGIN_FACE:
+        where = ", ".join(str(p) for p in pages)
+        return f"Bilanço alt satırları (sayfa {where})" if where else "Bilanço alt satırları"
+    return f"Dipnot {ref}" if ref else "Dipnot (numarası okunamadı)"
+
+
+def note_failure_reason_tr(warnings: tuple[str, ...] | list[str], condensed: bool = False) -> str:
+    """The extractor's first blocking warning class, in Turkish. Informational
+    classes never decide; when only they are present, the region or table
+    classes still explain the failure."""
+    seen_info: list[str] = []
+    failure: str | None = None
+    for w in warnings:
+        head = str(w).split(":", 1)[0].strip()
+        if head in NOTE_INFO_CLASSES:
+            seen_info.append(head)
+            continue
+        failure = head
+        break
+    if failure is None:
+        failure = next((h for h in seen_info if h in ("region_open", "table_choice")), None)
+    text = NOTE_REASON_TR.get(failure or "", NOTE_REASON_DEFAULT_TR)
+    if failure == "heading_not_found" and condensed:
+        text += NOTE_REASON_CONDENSED_TR
+    return text
 
 
 # --------------------------------------------------------------------------- #
@@ -176,6 +281,16 @@ class Lexicon:
     default_category: str
     source_path: Path
     raw: dict[str, Any] = field(repr=False)
+
+    def rate_basis(self) -> Basis | None:
+        """The Rehber 6.1 basis the rate rule cites (from the faiz rule); None
+        when the lexicon does not carry it, in which case no rate row is decided."""
+        for rule in self.rules:
+            if rule.id == RATE_RULE_SOURCE and "borc" in rule.screens:
+                basis = rule.basis_for("borc")
+                if basis.clause == "6.1":
+                    return basis
+        return None
 
     def classify(self, label: Any, footnote: Any, screen: str) -> Classification:
         """Classify one note row for one screen (see module docstring)."""
@@ -344,13 +459,14 @@ class NoteRow:
     label: str
     value: Decimal
     footnote: str = ""
+    rate: str = ""                 # verbatim interest-rate cell (v0.2), empty when none
 
 
 @dataclass(frozen=True)
 class Note:
     key: str                       # key as written in the file
     caption: str | None            # engine caption key; None = outside the screens
-    dipnot_ref: str
+    dipnot_ref: str                # cleaned note number; empty when unknown
     pages: tuple[int, ...]
     heading: str
     statement_value: Decimal | None
@@ -358,6 +474,12 @@ class Note:
     rows: tuple[NoteRow, ...]
     reconciles: bool
     warnings: tuple[str, ...]
+    origin: str = ORIGIN_NOTE      # dipnot | bilanco (v0.2)
+    joint_captions: tuple[str, ...] = ()
+
+    @property
+    def label(self) -> str:
+        return note_label_tr(self.origin, self.dipnot_ref, self.pages)
 
 
 @dataclass(frozen=True)
@@ -369,6 +491,7 @@ class NotesDocument:
     extracted_at: str
     notes: dict[str, Note]
     path: str = ""
+    condensed: bool = False        # the report announces itself as özet ara dönem (v0.2)
 
 
 def _amount(x: Any, ctx: str, *, optional: bool = False) -> Decimal | None:
@@ -403,52 +526,20 @@ def parse_notes(data: dict[str, Any], origin: str = "<dict>") -> NotesDocument:
     notes_raw = data.get("notes")
     if not isinstance(notes_raw, dict):
         raise DipnotError(f"{ctx}: notes must be a mapping")
+    face_raw = data.get("bilanco")
+    if face_raw is None:
+        face_raw = {}
+    if not isinstance(face_raw, dict):
+        raise DipnotError(f"{ctx}: bilanco must be a mapping")
+    condensed = data.get("condensed", False)
+    if not isinstance(condensed, bool):
+        raise DipnotError(f"{ctx}: condensed must be a boolean")
     notes: dict[str, Note] = {}
     for key, n in notes_raw.items():
-        nctx = f"{ctx} note {key!r}"
-        if not isinstance(n, dict):
-            raise DipnotError(f"{nctx}: must be a mapping")
-        rows_raw = n.get("rows")
-        if not isinstance(rows_raw, list):
-            raise DipnotError(f"{nctx}: rows must be a list")
-        reconciles = n.get("reconciles", False)
-        if not isinstance(reconciles, bool):
-            raise DipnotError(f"{nctx}: reconciles must be a boolean")
-        rows: list[NoteRow] = []
-        for i, r in enumerate(rows_raw, 1):
-            if not isinstance(r, dict) or not isinstance(r.get("label"), str) or not r["label"].strip():
-                raise DipnotError(f"{nctx} row {i}: label required")
-            foot = r.get("footnote")
-            # A note the extractor already refused (reconciles false) may carry a
-            # row it could not read; that row is evidence of nothing and must not
-            # invalidate the other notes of the same company. A reconciled note
-            # still requires every amount.
-            value = _amount(r.get("value"), f"{nctx} row {i}", optional=not reconciles)
-            if value is None:
-                continue
-            rows.append(NoteRow(
-                label=" ".join(r["label"].split()),
-                value=value,
-                footnote=" ".join(str(foot).split()) if foot else "",
-            ))
-        pages_raw = n.get("pages") or []
-        if not isinstance(pages_raw, list) or any(isinstance(p, bool) or not isinstance(p, int) for p in pages_raw):
-            raise DipnotError(f"{nctx}: pages must be a list of integers")
-        warnings = n.get("warnings") or []
-        if not isinstance(warnings, list):
-            raise DipnotError(f"{nctx}: warnings must be a list")
-        notes[str(key)] = Note(
-            key=str(key),
-            caption=NOTE_KEY_TO_CAPTION.get(str(key)),
-            dipnot_ref=str(n.get("dipnot_ref") or "?"),
-            pages=tuple(pages_raw),
-            heading=str(n.get("heading") or ""),
-            statement_value=_amount(n.get("statement_value"), f"{nctx} statement_value", optional=True),
-            total_row=_amount(n.get("total_row"), f"{nctx} total_row", optional=True),
-            rows=tuple(rows),
-            reconciles=reconciles,
-            warnings=tuple(str(w) for w in warnings),
-        )
+        notes[str(key)] = _parse_note(str(key), n, f"{ctx} note {key!r}", ORIGIN_NOTE)
+    for key, n in face_raw.items():
+        file_key = f"{key}@{ORIGIN_FACE}"
+        notes[file_key] = _parse_note(str(key), n, f"{ctx} bilanco {key!r}", ORIGIN_FACE)
     return NotesDocument(
         ticker=ticker,
         period_end=period_end,
@@ -457,6 +548,62 @@ def parse_notes(data: dict[str, Any], origin: str = "<dict>") -> NotesDocument:
         extracted_at=str(data.get("extracted_at") or ""),
         notes=notes,
         path=origin,
+        condensed=condensed,
+    )
+
+
+def _parse_note(key: str, n: Any, nctx: str, origin: str) -> Note:
+    if not isinstance(n, dict):
+        raise DipnotError(f"{nctx}: must be a mapping")
+    rows_raw = n.get("rows")
+    if not isinstance(rows_raw, list):
+        raise DipnotError(f"{nctx}: rows must be a list")
+    reconciles = n.get("reconciles", False)
+    if not isinstance(reconciles, bool):
+        raise DipnotError(f"{nctx}: reconciles must be a boolean")
+    rows: list[NoteRow] = []
+    for i, r in enumerate(rows_raw, 1):
+        if not isinstance(r, dict) or not isinstance(r.get("label"), str) or not r["label"].strip():
+            raise DipnotError(f"{nctx} row {i}: label required")
+        foot = r.get("footnote")
+        rate = r.get("rate")
+        if rate is not None and not isinstance(rate, str):
+            raise DipnotError(f"{nctx} row {i}: rate must be a string")
+        # A note the extractor already refused (reconciles false) may carry a
+        # row it could not read; that row is evidence of nothing and must not
+        # invalidate the other notes of the same company. A reconciled note
+        # still requires every amount.
+        value = _amount(r.get("value"), f"{nctx} row {i}", optional=not reconciles)
+        if value is None:
+            continue
+        rows.append(NoteRow(
+            label=" ".join(r["label"].split()),
+            value=value,
+            footnote=" ".join(str(foot).split()) if foot else "",
+            rate=" ".join(rate.split()) if rate else "",
+        ))
+    pages_raw = n.get("pages") or []
+    if not isinstance(pages_raw, list) or any(isinstance(p, bool) or not isinstance(p, int) for p in pages_raw):
+        raise DipnotError(f"{nctx}: pages must be a list of integers")
+    warnings = n.get("warnings") or []
+    if not isinstance(warnings, list):
+        raise DipnotError(f"{nctx}: warnings must be a list")
+    joint_raw = n.get("joint_captions") or []
+    if not isinstance(joint_raw, list) or any(not isinstance(j, str) for j in joint_raw):
+        raise DipnotError(f"{nctx}: joint_captions must be a list of strings")
+    return Note(
+        key=key,
+        caption=NOTE_KEY_TO_CAPTION.get(key),
+        dipnot_ref=clean_note_ref(n.get("dipnot_ref")),
+        pages=tuple(pages_raw),
+        heading=str(n.get("heading") or ""),
+        statement_value=_amount(n.get("statement_value"), f"{nctx} statement_value", optional=True),
+        total_row=_amount(n.get("total_row"), f"{nctx} total_row", optional=True),
+        rows=tuple(rows),
+        reconciles=reconciles,
+        warnings=tuple(str(w) for w in warnings),
+        origin=origin,
+        joint_captions=tuple(joint_raw),
     )
 
 
@@ -482,6 +629,7 @@ class RowEvidence:
     basis_clause: str | None
     note: str
     footnote: str = ""
+    rate: str = ""
 
     def to_contract(self) -> dict[str, Any]:
         return {
@@ -492,6 +640,7 @@ class RowEvidence:
             "basis_clause": self.basis_clause,
             "note": self.note,
             "footnote": self.footnote,
+            "rate": self.rate or None,
         }
 
 
@@ -507,6 +656,9 @@ class CaptionEvidence:
     proven_impure: Decimal
     proven_clean: Decimal
     warnings: tuple[str, ...]
+    origin: str = ORIGIN_NOTE         # dipnot | bilanco: where the usable rows come from
+    label: str = ""                   # Turkish display label of the evidence ("Dipnot 11")
+    joint_captions: tuple[str, ...] = ()
 
     def to_contract(self) -> dict[str, Any]:
         return {
@@ -519,6 +671,9 @@ class CaptionEvidence:
             "proven_impure": float(self.proven_impure),
             "proven_clean": float(self.proven_clean),
             "warnings": list(self.warnings),
+            "origin": self.origin,
+            "label": self.label,
+            "joint_captions": list(self.joint_captions),
         }
 
 
@@ -550,7 +705,7 @@ class ScreenEvidence:
         return tuple(
             AdjustmentItem(
                 label=r.label, value=r.value,
-                note=f"dipnot {c.dipnot_ref}: {r.rule_id}, Rehber {r.basis_clause}",
+                note=f"{c.label}: {r.rule_id}, Rehber {r.basis_clause}",
             )
             for c in self.usable_captions for r in c.rows
             if r.category == "uygun" and r.value > 0
@@ -600,24 +755,35 @@ class DipnotEvidence:
 
 def _row_evidence(row: NoteRow, kind: str, lexicon: Lexicon) -> RowEvidence:
     cls = lexicon.classify(row.label, row.footnote, kind)
+    category, rule_id, clause, note = cls.category, cls.rule_id, cls.basis_clause, cls.note
+    if kind == "borc" and row.rate and category == "belirsiz":
+        # A debt the note prices with an interest rate carries interest (Rehber
+        # 6.1). The rate settles only what the label left undecided: a lease or
+        # a participation-bank loan the lexicon already proved permissible stays
+        # so, and a label that itself claims a profit share or a participation
+        # instrument is not decided by the rate alone.
+        basis = lexicon.rate_basis()
+        label_norm = normalise_label(row.label)
+        if basis is not None and not any(tok in label_norm for tok in _RATE_INCONCLUSIVE):
+            category, rule_id, clause = "faiz", RATE_RULE_ID, basis.clause
+            note = (f"{RATE_RULE_ID}: {CATEGORY_LABEL_TR['faiz']} (Rehber {basis.clause}); "
+                    f"dipnot borcu faiz oranıyla fiyatlıyor ({row.rate})")
+        elif basis is not None:
+            note += f"; dipnottaki faiz oranı ({row.rate}) etiketin kâr payı veya katılım ifadesiyle çelişiyor, karar verilmedi"
     return RowEvidence(
-        label=row.label, value=row.value, category=cls.category, rule_id=cls.rule_id,
-        basis_clause=cls.basis_clause, note=cls.note, footnote=row.footnote,
+        label=row.label, value=row.value, category=category, rule_id=rule_id,
+        basis_clause=clause, note=note, footnote=row.footnote, rate=row.rate,
     )
 
 
-def _caption_evidence(
-    caption: str, kind: str, notes: list[Note], stmt: ParsedStatement, lexicon: Lexicon,
-) -> CaptionEvidence:
-    caption_value = stmt.caption(caption)
-    warnings: list[str] = []
-    refs = ", ".join(sorted({n.dipnot_ref for n in notes}))
-    pages = tuple(sorted({p for n in notes for p in n.pages}))
-    usable_notes: list[Note] = []
+def _usable_notes(notes: list[Note], name: str, warnings: list[str], condensed: bool) -> list[Note]:
+    """The notes of one caption that pass the gate, each refusal explained in Turkish."""
+    usable: list[Note] = []
     for n in notes:
-        tag = f"Dipnot {n.dipnot_ref} ({caption})"
+        # a note whose number is unknown is named by its caption alone
+        tag = f"{n.label} ({name})" if (n.dipnot_ref or n.origin == ORIGIN_FACE) else name
         if not n.reconciles:
-            warnings.append(f"{tag}: not tablo kalemiyle mutabık değil; kullanılmadı.")
+            warnings.append(f"{tag}: {note_failure_reason_tr(n.warnings, condensed)}; kullanılmadı.")
             continue
         if n.statement_value is None:
             warnings.append(f"{tag}: tablo tutarı yazılmamış; kullanılmadı.")
@@ -634,18 +800,43 @@ def _caption_evidence(
                 "eşit değil; mutabakat doğrulanamadı, kullanılmadı."
             )
             continue
-        usable_notes.append(n)
+        usable.append(n)
+    return usable
+
+
+def _caption_evidence(
+    caption: str, kind: str, notes: list[Note], stmt: ParsedStatement, lexicon: Lexicon,
+    condensed: bool = False,
+) -> CaptionEvidence:
+    caption_value = stmt.caption(caption)
+    name = caption_tr(caption)
+    warnings: list[str] = []
+    real = [n for n in notes if n.origin != ORIGIN_FACE]
+    face = [n for n in notes if n.origin == ORIGIN_FACE]
+    usable_notes = _usable_notes(real, name, warnings, condensed)
+    origin = ORIGIN_NOTE
+    if not usable_notes and face:
+        # the statement page's own sub-rows: a fallback, never a second source
+        face_usable = _usable_notes(face, name, warnings, condensed)
+        if face_usable:
+            usable_notes, origin = face_usable, ORIGIN_FACE
+            pages_tr = ", ".join(str(p) for p in sorted({p for n in face_usable for p in n.pages}))
+            warnings.append(f"{name}: dipnot yerine bilanço alt satırları kullanıldı (sayfa {pages_tr}).")
+    shown = usable_notes or real or face
+    refs = ", ".join(sorted({n.dipnot_ref for n in shown if n.dipnot_ref}))
+    label = "; ".join(dict.fromkeys(n.label for n in shown))
+    pages = tuple(sorted({p for n in shown for p in n.pages}))
     covered = _exact_sum((n.statement_value for n in usable_notes), caption)  # type: ignore[misc]
     single_code = len(_IR_PARSER_MAP.get(caption, (caption,))) == 1
     if usable_notes and covered > caption_value:
         warnings.append(
-            f"Dipnot {refs} ({caption}): dipnot tutarı ({covered}) tablo kalemini "
+            f"{label} ({name}): dipnot tutarı ({covered}) tablo kalemini "
             f"({caption_value}) aşıyor; kullanılmadı."
         )
         usable_notes = []
     elif usable_notes and single_code and covered != caption_value:
         warnings.append(
-            f"Dipnot {refs} ({caption}): dipnot tutarı ({covered}) tablo kalemine "
+            f"{label} ({name}): dipnot tutarı ({covered}) tablo kalemine "
             f"({caption_value}) eşit değil; kullanılmadı."
         )
         usable_notes = []
@@ -655,17 +846,21 @@ def _caption_evidence(
     usable = bool(usable_notes)
     if usable and (clean > caption_value or impure > caption_value - clean):
         warnings.append(
-            f"Dipnot {refs} ({caption}): netleştirilmiş satırlar alt ve üst sınırı "
+            f"{label} ({name}): netleştirilmiş satırlar alt ve üst sınırı "
             "tutarsız kılıyor; kullanılmadı."
         )
         usable, rows, impure, clean = False, (), Decimal(0), Decimal(0)
+    joint = tuple(dict.fromkeys(j for n in usable_notes for j in n.joint_captions))
     return CaptionEvidence(
         caption=caption, dipnot_ref=refs, pages=pages,
-        reconciles=all(n.reconciles for n in notes), usable=usable,
+        reconciles=all(n.reconciles for n in (real or face)), usable=usable,
         statement_value=covered if usable else Decimal(0), rows=rows,
         proven_impure=impure if usable else Decimal(0),
         proven_clean=clean if usable else Decimal(0),
         warnings=tuple(warnings),
+        origin=origin if usable else ORIGIN_NOTE,
+        label=label,
+        joint_captions=joint,
     )
 
 
@@ -694,7 +889,7 @@ def build_evidence(stmt: ParsedStatement, doc: NotesDocument, lexicon: Lexicon) 
     by_caption: dict[str, list[Note]] = {}
     for note in doc.notes.values():
         if note.caption is None or note.caption not in _CAPTION_SCREEN:
-            warnings.append(f"Dipnot {note.dipnot_ref} ({note.key}): ekran kalemi değil; dikkate alınmadı.")
+            warnings.append(f"{note.label} ({caption_tr(note.key)}): ekran kalemi değil; dikkate alınmadı.")
             continue
         by_caption.setdefault(note.caption, []).append(note)
     source = {"sha256": doc_sha or None, "extractor_version": doc.extractor_version,
@@ -702,7 +897,7 @@ def build_evidence(stmt: ParsedStatement, doc: NotesDocument, lexicon: Lexicon) 
     screens: dict[str, ScreenEvidence] = {}
     for kind in SCREEN_KINDS:
         caps = {
-            cap: _caption_evidence(cap, kind, notes, stmt, lexicon)
+            cap: _caption_evidence(cap, kind, notes, stmt, lexicon, doc.condensed)
             for cap, notes in sorted(by_caption.items()) if _CAPTION_SCREEN[cap] == kind
         }
         if caps:

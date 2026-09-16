@@ -392,7 +392,7 @@ def _dipnot_sentences(ev: ScreenEvidence | None, unit: str | None, exact: bool) 
         return "Dipnot kanıtı yok; ispatlı mahzurlu tutar 0 alındı, alt sınır yüzde 0."
     parts: list[str] = []
     for c in ev.captions.values():
-        if not c.usable:
+        if not c.usable or not c.rows:
             continue
         bits = [
             f"{r.label} {format_amount_tr(r.value, unit)} {CATEGORY_LABEL_TR[r.category]}"
@@ -401,7 +401,7 @@ def _dipnot_sentences(ev: ScreenEvidence | None, unit: str | None, exact: bool) 
         extra = len(c.rows) - _MAX_NOTE_ROWS
         if extra > 0:
             bits.append(f"ve {extra} satır daha")
-        parts.append(f"Dipnot {c.dipnot_ref}: " + "; ".join(bits) + ".")
+        parts.append(f"{c.label}: " + "; ".join(bits) + ".")
     unusable = [w for c in ev.captions.values() if not c.usable for w in c.warnings]
     if unusable:
         parts.append("Kullanılamayan dipnot: " + " ".join(unusable))
