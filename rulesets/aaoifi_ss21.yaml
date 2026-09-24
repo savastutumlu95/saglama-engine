@@ -14,7 +14,7 @@ effective:
 
 sources:
   official_compendium:
-    title: "AAOIFI Shari'ah Standards, resmî tam külliyat; 2015 yayın künyesi, PDF metadata 2017-12-26; SS-21"
+    title: "AAOIFI Shari'ah Standards, resmî tam külliyat; 2015 yayın künyesi, PDF üst verisi 26.12.2017; SS-21"
     url: "https://aaoifi.com/download/24233/"
     file: "saglama/research/2026-09/sources/AAOIFI_Sharia_Standards_official_24233.pdf"
     sha256: "b10b13e094de4b59a367320404b9796f8cc11dcce01c7702ec8d7f1c49c0e8f2"
@@ -29,7 +29,7 @@ sources:
     title: "İkincil aktarım zinciri: FCNA özeti (fiqhcouncil.org, 18.01.2024), AAOIFI Genel Sekreterliği sunumu (OIC borsalar forumu) ve halal.ninja özeti; ilk sürümün dayanağı, 05.09.2026'da birincil metinle doğrulandı"
     url: "https://fiqhcouncil.org/"
   aaoifi_official_page:
-    title: "AAOIFI SS-21 resmî tanıtım sayfası; tam metin için official_compendium"
+    title: "AAOIFI SS-21 resmî tanıtım sayfası; tam metin resmî külliyattadır"
     url: "https://aaoifi.com/ss-21-financial-paper-shares-and-bonds/?lang=en"
 
 default_rule:

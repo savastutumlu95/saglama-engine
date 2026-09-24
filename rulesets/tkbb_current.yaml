@@ -389,4 +389,4 @@ versions:
 changelog:
   - "17.07.2026: İlk sürüm. Standart (18.07.2024), Rehber, Kural Seti (Ağustos 2025), KAFİF formu ve 23384 sayılı duyurudan birebir alıntılarla oluşturuldu."
   - "17.07.2026: Bant toleransı (eşiğin yüzde 10'u) kural dosyasına sayısal alan olarak eklendi; Standart 3.5 ve Kural Seti 6.8.f alıntılarının birebir karşılığıdır. Hesap motoru bu değeri dosyadan okur; kodda gömülü eşik yoktur. Kural değişikliği değildir."
-  - "15.09.2026, sürüm 2: dipnot ayrıştırması ve aralıklı ölçüm. Her oran için ispatlı alt sınır ve ihtiyatlı üst sınır hesaplanır; eşik aralığın içindeyse karar beyana bağlıdır ve kayıt sapma sayılmaz. Gelir, varlık ve borç kalemleri sınıflandırma sözlüğü (gelir_kalemleri) Rehber 4.1, 4.2, 5.1, 5.2, 6.1 ve 6.2 alıntılarıyla eklendi. Eşikler ve kural metni değişmedi."
+  - "15.09.2026, sürüm 2: dipnot ayrıştırması ve aralıklı ölçüm. Her oran için ispatlı alt sınır ve ihtiyatlı üst sınır hesaplanır; eşik aralığın içindeyse karar beyana bağlıdır ve kayıt sapma sayılmaz. Gelir, varlık ve borç kalemleri için sınıflandırma sözlüğü Rehber 4.1, 4.2, 5.1, 5.2, 6.1 ve 6.2 alıntılarıyla eklendi. Eşikler ve kural metni değişmedi."

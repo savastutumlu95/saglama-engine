@@ -460,9 +460,9 @@ def _numerator_gelir(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _Numer
         parts.append("4D eksiksiz beyan edildi.")
     if b.defaulted:
         parts.append(
-            "Faaliyet bazlı mahzurlu gelirler (4B) yalnız şirket beyanından "
-            "bilinebilir. Beyan bulunmadığı için bu bileşen 0 alındı. Beyan "
-            "yayımlanırsa fark yan yana gösterilir."
+            "Faaliyet bazlı mahzurlu gelirler (4B) finansal tablolarda yer almaz; "
+            "yalnız şirketin KAP'ta yayımlanan KAFİF beyanında bulunur. Bu ölçümde "
+            "bu bileşen 0 alındı; beyan varsa kayıtta bağlantısıyla ayrıca gösterilir."
         )
     elif b.total == 0:
         parts.append(f"4B = 0 ({b.basis})." if b.basis else "4B beyanı 0.")
@@ -862,7 +862,7 @@ def compute_olcum(
     if beyana:
         notes.append(
             "Ölçüm aralığı eşiği iki yanından kapsıyor (" + ", ".join(beyana) + "); "
-            "karar şirket beyanına bağlıdır. Beyan yayımlanırsa fark yan yana gösterilir."
+            "karar şirketin KAP'taki KAFİF beyanına bağlıdır."
         )
     if dipnot is not None:
         notes.extend(dipnot.warnings)

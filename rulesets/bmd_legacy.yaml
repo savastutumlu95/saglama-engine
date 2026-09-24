@@ -22,7 +22,7 @@ sources:
     sha256: "02299010ec5ae76b95db2bda661d59f9d30f882c81f9992f380cdfe932b92500"
     fetched_at: "2026-07-17T13:55:36+00:00"
   yonlendirme_kaniti:
-    title: "katilimendeksi.org ana sayfa fetch'i, borsaistanbul.com katılım sayfasına redirect"
+    title: "katilimendeksi.org ana sayfasının kaydı; adres borsaistanbul.com katılım sayfasına yönlendirir"
     url: "http://www.katilimendeksi.org/"
     final_url: "https://borsaistanbul.com/endeksler/bist-pay/katilim"
     file: "saglama/pipeline/data/raw/rules/katilimendeksi_org_home.html"

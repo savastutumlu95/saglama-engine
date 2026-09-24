@@ -86,8 +86,8 @@ görüldü. Ayrıştırıcının dipnottaki faiz gelirini okuması sonraki sür�
 KAP formundaki 4B kalemi (faaliyetlerden doğan mahzurlu gelir) kamuya açık tabloda yer
 almaz; yalnız şirketin beyanında bulunur. Bu bileşen 0 alındığında gelir oranı gerçeğin
 altında kalabilir. Karar: gelir oranı «hesaplanabilen kalemlerle ölçüm» olarak
-etiketlenir ve üst sınır olarak adlandırılmaz. Beyan verisi bağlandığında iki hesap yan
-yana gösterilir.
+etiketlenir ve üst sınır olarak adlandırılmaz. Şirketin KAP'taki beyanı okunan kayıtlarda
+beyan ile ölçüm yan yana gösterilir.
 
 ## 14. Kiralama yükümlülüklerinin borç payındaki yeri (ORTA)
 Rehber 6.2 kiralama borçlarını uygun borçlar arasında sayar; ancak indirim, KAFİF
