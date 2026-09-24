@@ -11,6 +11,10 @@ Ground rules (all quoted in rulesets/tkbb_current.yaml):
   valuation day is assumed not to meet the criteria.
 * Kural Seti 6.8.c / Rehber 9: the KAFİF committee may set the form aside when
   public sources contradict it.
+* Observed practice (curated/kafif_formsuz_uyeler.json): participation-principle
+  finance institutions whose KAP KAFİF tab is empty are nevertheless on the
+  official list; for them the call follows the list, not 6.8.b. Each row carries
+  the KAP link, the date the tab was read and the date of the official list.
 
 The call therefore follows the declaration (that is what Borsa İstanbul reads);
 our measurement adds a contradiction flag where the note evidence proves a
@@ -84,6 +88,32 @@ def expected_statement_period(next_change: str) -> str:
     return f"{start.year}/6A" if start.month == 10 else f"{start.year - 1}/Yıllık"
 
 
+FORMSUZ_FILE = "kafif_formsuz_uyeler.json"
+_FORMSUZ_FIELDS = ("ticker", "tur", "kafif_url", "kafif_durumu", "resmi_liste_tarihi", "retrieved_at")
+
+
+def load_formsuz(curated_dir: Path) -> dict[str, dict[str, Any]]:
+    """Members admitted to the official list without a KAFİF form, keyed by
+    ticker. An absent file means none; a malformed row is a hard error, so a
+    typo can never silently turn a pending declaration into «kalır»."""
+    path = Path(curated_dir) / FORMSUZ_FILE
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    out: dict[str, dict[str, Any]] = {}
+    for row in data.get("uyeler") or []:
+        missing = [k for k in _FORMSUZ_FIELDS if not row.get(k)]
+        if missing:
+            raise ValueError(f"{FORMSUZ_FILE}: row {row.get('ticker')!r} lacks {missing}")
+        if row["kafif_durumu"] != "bos":
+            raise ValueError(f"{FORMSUZ_FILE}: {row['ticker']} kafif_durumu must be 'bos'")
+        if not str(row["kafif_url"]).startswith("https://www.kap.org.tr/tr/kfif/"):
+            raise ValueError(f"{FORMSUZ_FILE}: {row['ticker']} kafif_url must be its KAP KAFİF tab")
+        date.fromisoformat(row["resmi_liste_tarihi"])
+        out[str(row["ticker"]).upper()] = row
+    return out
+
+
 def _fiscal_year_company(olcum: dict[str, Any] | None) -> bool:
     """A measured period label that is not a calendar quarter or year (e.g.
     "2026/06", "2026/4") marks a company whose fiscal year is not the calendar
@@ -141,9 +171,12 @@ def _worst(ekranlar: dict[str, Any], key: str) -> str | None:
     return best
 
 
-def call_for(row: dict[str, Any], *, dayanak_donemi: str, as_of: date, beyan_son_gunu: date) -> dict[str, Any]:
+def call_for(row: dict[str, Any], *, dayanak_donemi: str, as_of: date, beyan_son_gunu: date,
+             formsuz: dict[str, Any] | None = None) -> dict[str, Any]:
     """One member's call. ``row`` is a universe company row (official, olcum,
-    beyan with degerlendirme)."""
+    beyan with degerlendirme). ``formsuz`` is the member's row from
+    ``kafif_formsuz_uyeler.json`` when the official list admits it without a
+    KAFİF form; a current declaration, if one ever appears, still takes precedence."""
     olcum = _olcum_block(row.get("olcum"))
     beyan = _beyan_block(row.get("beyan"))
     fiscal = _fiscal_year_company(row.get("olcum"))
@@ -171,6 +204,18 @@ def call_for(row: dict[str, Any], *, dayanak_donemi: str, as_of: date, beyan_son
                     f"çelişirse KAFİF Komitesi karar verir."
                 )
                 break
+
+    if not current and formsuz:
+        liste = date.fromisoformat(formsuz["resmi_liste_tarihi"]).strftime("%d.%m.%Y")
+        out["cagri"] = "kalir"
+        out["gerekce"] = (
+            f"{formsuz['tur']}. KAP'taki KAFİF sekmesi boş olduğu hâlde pay {liste} tarihli resmî listede "
+            "yer alıyor. Resmî liste bu kuruluşu formdan bağımsız değerlendirdiği için çağrı Kural Seti "
+            "6.8.b yerine bu uygulamayı izler."
+        )
+        if olcum:
+            out["ekran"] = _worst(olcum["ekranlar"], "upper_pct")
+        return out
 
     if not current:
         if after_cutoff:
@@ -224,14 +269,17 @@ def call_for(row: dict[str, Any], *, dayanak_donemi: str, as_of: date, beyan_son
     return out
 
 
-def build_cagri(companies: list[dict[str, Any]], tkbb: Any, *, as_of: date, donem: dict[str, str]) -> dict[str, Any]:
+def build_cagri(companies: list[dict[str, Any]], tkbb: Any, *, as_of: date, donem: dict[str, str],
+                formsuz: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     cal = period_calendar(donem["next_change"])
     dayanak = expected_statement_period(donem["next_change"])
     son = date.fromisoformat(cal["beyan_son_gunu"])
     esik = {k: float(tkbb.screens[k].threshold_pct) for k in SCREENS}
     bant = {k: float(tkbb.grace_limit_pct(tkbb.screens[k]) or tkbb.screens[k].threshold_pct) for k in SCREENS}
+    formsuz = formsuz or {}
     uyeler = [
-        call_for(c, dayanak_donemi=dayanak, as_of=as_of, beyan_son_gunu=son)
+        call_for(c, dayanak_donemi=dayanak, as_of=as_of, beyan_son_gunu=son,
+                 formsuz=formsuz.get(str(c["ticker"]).upper()))
         for c in companies if (c.get("official") or {}).get("in_katilim_tum")
     ]
     uyeler.sort(key=lambda r: (CALLS.index(r["cagri"]), r["ticker"]))
@@ -274,7 +322,7 @@ def build_or_load(companies: list[dict[str, Any]], tkbb: Any, *, as_of: date, do
     ``onceki``: the previous period's frozen call, graded against the official
     list once that list carries the new period's date."""
     path = frozen_path(curated_dir, donem["next_change"])
-    fresh = build_cagri(companies, tkbb, as_of=as_of, donem=donem)
+    fresh = build_cagri(companies, tkbb, as_of=as_of, donem=donem, formsuz=load_formsuz(curated_dir))
     son = date.fromisoformat(fresh["beyan_son_gunu"])
     if path.is_file():
         guncel = json.loads(path.read_text(encoding="utf-8"))

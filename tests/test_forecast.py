@@ -164,3 +164,61 @@ def test_grade_leaves_pending_declarations_ungraded():
     block = {"uyeler": [{"ticker": "E", "cagri": "beyan_bekleniyor"}, {"ticker": "A", "cagri": "kalir"}]}
     s = grade(block, {"A"}, "2026-10-01")
     assert (s["dogru"], s["yanlis"], s["belirsiz"]) == (1, 0, 1)
+
+
+# --------------------------------------------------------------------------- #
+# members the official list admits without a KAFİF form (24.09.2026)
+# --------------------------------------------------------------------------- #
+FORMSUZ = {"ticker": "ALBRK", "tur": "Katılım bankası", "kafif_durumu": "bos",
+           "kafif_url": "https://www.kap.org.tr/tr/kfif/4028e4a240f2ef4c014106a1c5ef016d",
+           "resmi_liste_tarihi": "2026-07-20", "retrieved_at": "2026-09-24T04:01:24Z"}
+
+
+def test_form_exempt_institution_stays_before_and_after_the_cutoff():
+    before = call_for(_row("ALBRK"), formsuz=FORMSUZ, **KW)
+    after = call_for(_row("ALBRK"), formsuz=FORMSUZ, dayanak_donemi="2026/6A",
+                     as_of=date(2026, 9, 25), beyan_son_gunu=date(2026, 9, 24))
+    for c in (before, after):
+        assert c["cagri"] == "kalir" and c["beyan_guncel"] is False and c["celiski"] is False
+        assert "Katılım bankası." in c["gerekce"] and "KAFİF sekmesi boş" in c["gerekce"]
+        assert "20.07.2026" in c["gerekce"] and "6.8.b" in c["gerekce"] and "—" not in c["gerekce"]
+    # without the curated row the same member is still pending, then removed (6.8.b)
+    plain = call_for(_row("ALBRK"), dayanak_donemi="2026/6A", as_of=date(2026, 9, 25),
+                     beyan_son_gunu=date(2026, 9, 24))
+    assert plain["cagri"] == "cikmasi_beklenir"
+
+
+def test_a_current_declaration_still_wins_over_the_curated_row():
+    c = call_for(_row("ALBRK", beyan=_beyan(gelir=6.38)), formsuz=FORMSUZ, **KW)
+    assert c["cagri"] == "cikmasi_beklenir" and c["beyan_guncel"] is True
+
+
+def _write_formsuz(d: Path, rows):
+    (d / "kafif_formsuz_uyeler.json").write_text(json.dumps({"uyeler": rows}, ensure_ascii=False), encoding="utf-8")
+
+
+def test_load_formsuz_rejects_incomplete_or_non_kap_rows(tmp_path: Path):
+    import pytest
+    from saglama_engine.engine.cagri import load_formsuz
+    assert load_formsuz(tmp_path) == {}
+    _write_formsuz(tmp_path, [FORMSUZ])
+    assert set(load_formsuz(tmp_path)) == {"ALBRK"}
+    for bad in ({**FORMSUZ, "kafif_url": "https://example.org/x"}, {**FORMSUZ, "kafif_durumu": "dolu"},
+                {k: v for k, v in FORMSUZ.items() if k != "resmi_liste_tarihi"}):
+        _write_formsuz(tmp_path, [bad])
+        with pytest.raises(ValueError):
+            load_formsuz(tmp_path)
+
+
+def test_freeze_keeps_the_form_exempt_member_and_grades_it(tmp_path: Path):
+    _write_formsuz(tmp_path, [FORMSUZ])
+    donem = {"current": "Mayıs – Eylül 2026", "next_change": "2026-10-01"}
+    rows = _companies() + [_row("ALBRK")]
+    frozen = build_or_load(rows, _tkbb(), as_of=date(2026, 9, 25), donem=donem, curated_dir=tmp_path)
+    calls = {r["ticker"]: r["cagri"] for r in frozen["guncel"]["uyeler"]}
+    assert calls["ALBRK"] == "kalir" and calls["E"] == "cikmasi_beklenir"
+    assert frozen["guncel"]["ozet"]["kalir"] == 2 and frozen["guncel"]["ozet"]["beyan_bekleniyor"] == 0
+    october = {"current": "Ekim – Nisan 2026", "next_change": "2027-05-01"}
+    graded = build_or_load(rows, _tkbb(), as_of=date(2026, 10, 1), donem=october, curated_dir=tmp_path,
+                           official_as_of="2026-10-01", current_members={"A", "B", "ALBRK"})
+    assert {r["ticker"]: r["sonuc"] for r in graded["onceki"]["sonuc"]["satirlar"]}["ALBRK"] == "dogru"
