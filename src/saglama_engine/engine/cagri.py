@@ -41,7 +41,15 @@ CALL_TR = {
     "cikmasi_beklenir": "çıkması beklenir",
     "beyan_bekleniyor": "beyan bekleniyor",
 }
-CLAUSES = ["Standart 3.5", "Kural Seti 6.8.b", "Kural Seti 6.8.c", "Kural Seti 6.8.f", "Rehber 9"]
+CLAUSES = ["Standart 3.5", "Kural Seti 6.8.b", "Kural Seti 6.8.c", "Kural Seti 6.8.e", "Kural Seti 6.8.f", "Rehber 9"]
+# KAFİF formunun dört evet/hayır sorusu (KAP görünümündeki sırayla). Herhangi birine EVET cevabı, oranlardan
+# bağımsız olarak Kural Seti 6.8.e ana sözleşme ve faaliyet şartını düşürür (EK 2026-09-30: MOBTL).
+FAALIYET_TR = {
+    "q1": "esas sözleşmede katılım finansı ilkelerine uygun olmayan faaliyet",
+    "q2": "esas sözleşmede katılım finansı ilkelerine uygun olmayan imtiyaz",
+    "q3": "Standart 1.5 ve Rehber 1.D'deki eylemleri destekleyen açıklama veya karar",
+    "q4": "doğrudan katılım finansı ilkelerine aykırı faaliyet veya gelir",
+}
 
 
 def _pct(v: float) -> str:
@@ -154,6 +162,7 @@ def _beyan_block(beyan: dict[str, Any] | None) -> dict[str, Any] | None:
         "source_url": beyan.get("source_url"),
         "fetched_at": beyan.get("fetched_at"),
         "ekranlar": d.get("ekranlar") or {},
+        "faaliyet": beyan.get("faaliyet") or {},
     }
 
 
@@ -237,6 +246,17 @@ def call_for(row: dict[str, Any], *, dayanak_donemi: str, as_of: date, beyan_son
         return out
 
     assert beyan is not None
+    evet = [k for k in FAALIYET_TR if str((beyan.get("faaliyet") or {}).get(k) or "").strip().upper().startswith("EVET")]
+    if evet:
+        out["cagri"] = "cikmasi_beklenir"
+        out["gerekce"] = (
+            f"Şirketin {beyan['period']} KAFİF formu «{FAALIYET_TR[evet[0]]}» sorusuna EVET cevabı veriyor. "
+            "Kural Seti 6.8.e endekse alınmayı ana sözleşme ve faaliyet ilkelerine uyuma bağlar; bu cevap "
+            "oranlardan bağımsız olarak çıkışa işaret eder."
+        )
+        if olcum:
+            out["ekran"] = _worst(olcum["ekranlar"], "upper_pct")
+        return out
     ek = beyan["ekranlar"]
     ustu = [k for k, e in ek.items() if e.get("durum") == "bant_ustu"]
     ici = [k for k, e in ek.items() if e.get("durum") == "bant_ici"]
@@ -342,14 +362,31 @@ def build_or_load(companies: list[dict[str, Any]], tkbb: Any, *, as_of: date, do
         onceki = json.loads(prev_path.read_text(encoding="utf-8"))
         onceki["dondurulmus"] = True
         if current_members is not None and official_as_of and date.fromisoformat(official_as_of) >= start:
-            onceki["sonuc"] = grade(onceki, current_members, official_as_of)
+            onceki["sonuc"] = grade(onceki, current_members, official_as_of,
+                                    load_sonuc_notlari(curated_dir, start.isoformat()[:7]))
     return {"guncel": guncel, "onceki": onceki}
 
 
-def grade(block: dict[str, Any], new_members: set[str], ilan_tarihi: str) -> dict[str, Any]:
+def load_sonuc_notlari(curated_dir: Path, donem: str) -> dict[str, str]:
+    """Documented reasons for wrong calls of one period: curated/cagri/<YYYY-MM>-sonuc-notlari.json,
+    {"nedenler": {TICKER: text}}. Absent file means no reasons; a malformed file is a hard error."""
+    path = Path(curated_dir) / "cagri" / f"{donem}-sonuc-notlari.json"
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    nedenler = data.get("nedenler")
+    if not isinstance(nedenler, dict) or not all(isinstance(k, str) and isinstance(v, str) and v.strip()
+                                                  for k, v in nedenler.items()):
+        raise ValueError(f"{path.name}: «nedenler» must map tickers to non-empty texts")
+    return {k.upper(): v.strip() for k, v in nedenler.items()}
+
+
+def grade(block: dict[str, Any], new_members: set[str], ilan_tarihi: str,
+          nedenler: dict[str, str] | None = None) -> dict[str, Any]:
     """Compare every published call with the announced list. A call of «kalır»
     or «bant içinde» expects membership; «çıkması beklenir» expects removal;
-    «beyan bekleniyor» is not graded."""
+    «beyan bekleniyor» is not graded. ``nedenler`` carries a documented reason
+    for a wrong call (curated, dated); it is attached only to wrong rows."""
     rows = []
     dogru = yanlis = belirsiz = 0
     for r in block["uyeler"]:
@@ -363,6 +400,9 @@ def grade(block: dict[str, Any], new_members: set[str], ilan_tarihi: str) -> dic
                 dogru += 1
             else:
                 yanlis += 1
-        rows.append({"ticker": r["ticker"], "cagri": r["cagri"], "listede": actual, "sonuc": sonuc})
+        row = {"ticker": r["ticker"], "cagri": r["cagri"], "listede": actual, "sonuc": sonuc}
+        if sonuc == "yanlis" and nedenler and nedenler.get(r["ticker"]):
+            row["neden"] = nedenler[r["ticker"]]
+        rows.append(row)
     return {"ilan": ilan_tarihi, "dogru": dogru, "yanlis": yanlis, "belirsiz": belirsiz,
             "satirlar": rows}

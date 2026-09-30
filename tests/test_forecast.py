@@ -222,3 +222,69 @@ def test_freeze_keeps_the_form_exempt_member_and_grades_it(tmp_path: Path):
     graded = build_or_load(rows, _tkbb(), as_of=date(2026, 10, 1), donem=october, curated_dir=tmp_path,
                            official_as_of="2026-10-01", current_members={"A", "B", "ALBRK"})
     assert {r["ticker"]: r["sonuc"] for r in graded["onceki"]["sonuc"]["satirlar"]}["ALBRK"] == "dogru"
+
+
+# --------------------------------------------------------------------------- #
+# KAFİF activity questions and documented reasons for wrong calls (30.09.2026)
+# --------------------------------------------------------------------------- #
+def _beyan_faaliyet(q1="HAYIR", q2="HAYIR", q3="HAYIR", q4="HAYIR", **kw):
+    b = _beyan(**kw)
+    b["faaliyet"] = {"q1": q1, "q2": q2, "q3": q3, "q4": q4}
+    return b
+
+
+def test_a_yes_to_any_activity_question_is_expected_to_leave_even_with_clean_ratios():
+    c = call_for(_row("MOBTL", beyan=_beyan_faaliyet(q1="EVET", gelir=4.51, borc=19.5)), **KW)
+    assert c["cagri"] == "cikmasi_beklenir"
+    assert "EVET" in c["gerekce"] and "6.8.e" in c["gerekce"] and "esas sözleşmede" in c["gerekce"]
+    assert "—" not in c["gerekce"]
+    for q in ("q2", "q3", "q4"):
+        assert call_for(_row("X", beyan=_beyan_faaliyet(**{q: "EVET"})), **KW)["cagri"] == "cikmasi_beklenir"
+
+
+def test_all_no_answers_leave_the_ratio_logic_unchanged():
+    assert call_for(_row("A", beyan=_beyan_faaliyet()), **KW)["cagri"] == "kalir"
+    assert call_for(_row("B", beyan=_beyan_faaliyet(borc=34.9)), **KW)["cagri"] == "bant_ici"
+
+
+def test_grade_attaches_documented_reasons_to_wrong_rows_only():
+    block = {"uyeler": [{"ticker": "USAK", "cagri": "kalir"}, {"ticker": "A", "cagri": "kalir"}]}
+    s = grade(block, {"A"}, "2026-10-01", {"USAK": "D, üç oranın dışındaki kural", "A": "kullanılmamalı"})
+    rows = {r["ticker"]: r for r in s["satirlar"]}
+    assert rows["USAK"]["sonuc"] == "yanlis" and rows["USAK"]["neden"].startswith("D,")
+    assert rows["A"]["sonuc"] == "dogru" and "neden" not in rows["A"]
+
+
+def test_reasons_file_is_loaded_for_the_graded_period_and_validated(tmp_path: Path):
+    import pytest
+    from saglama_engine.engine.cagri import load_sonuc_notlari
+    (tmp_path / "cagri").mkdir()
+    assert load_sonuc_notlari(tmp_path, "2026-10") == {}
+    f = tmp_path / "cagri" / "2026-10-sonuc-notlari.json"
+    f.write_text(json.dumps({"nedenler": {"usak": " D, pazar değişikliği "}}, ensure_ascii=False), encoding="utf-8")
+    assert load_sonuc_notlari(tmp_path, "2026-10") == {"USAK": "D, pazar değişikliği"}
+    f.write_text(json.dumps({"nedenler": {"USAK": ""}}), encoding="utf-8")
+    with pytest.raises(ValueError):
+        load_sonuc_notlari(tmp_path, "2026-10")
+
+
+def test_grading_through_build_or_load_carries_the_reason(tmp_path: Path):
+    donem = {"current": "Mayıs – Eylül 2026", "next_change": "2026-10-01"}
+    rows = [_row("A", beyan=_beyan()), _row("USAK", beyan=_beyan())]
+    build_or_load(rows, _tkbb(), as_of=date(2026, 9, 28), donem=donem, curated_dir=tmp_path)
+    (tmp_path / "cagri" / "2026-10-sonuc-notlari.json").write_text(
+        json.dumps({"nedenler": {"USAK": "D, Yakın İzleme Pazarı"}}, ensure_ascii=False), encoding="utf-8")
+    october = {"current": "Ekim – Nisan 2026", "next_change": "2027-05-01"}
+    graded = build_or_load(rows, _tkbb(), as_of=date(2026, 10, 1), donem=october, curated_dir=tmp_path,
+                           official_as_of="2026-10-01", current_members={"A"})
+    s = graded["onceki"]["sonuc"]
+    assert (s["dogru"], s["yanlis"]) == (1, 1)
+    assert {r["ticker"]: r.get("neden") for r in s["satirlar"]}["USAK"] == "D, Yakın İzleme Pazarı"
+
+
+def test_repository_reasons_for_october_2026_name_the_two_misses():
+    from saglama_engine.engine.cagri import load_sonuc_notlari
+    curated = Path(__file__).resolve().parents[1] / "data" / "curated"
+    n = load_sonuc_notlari(curated, "2026-10")
+    assert set(n) == {"MOBTL", "USAK"} and n["MOBTL"].startswith("C,") and n["USAK"].startswith("D,")
+    assert all("—" not in v for v in n.values())
