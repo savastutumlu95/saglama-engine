@@ -181,6 +181,10 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
                  "toplam yukumlulukler ve ozkaynaklar",
                  "toplam ozsermaye ve yukumlulukler",
                  "toplam ozkaynaklar ve yukumlulukler",
+                 # SASA 30.06.2026 p4 closes the liabilities side with the
+                 # singular «TOPLAM ÖZKAYNAK VE YÜKÜMLÜLÜKLER»; unread, the
+                 # balance-sheet window stayed open into the notes (p8)
+                 "toplam ozkaynak ve yukumlulukler",
                  "toplam yukumlulukler ve ozsermaye")),
     # ---- gelir tablosu (4C + 4E) ----
     CaptionSpec("hasilat", "gelir", None, ("hasilat", "satis gelirleri", "hasilat, net",
@@ -213,14 +217,25 @@ def _squash(s: str) -> str:
     return s.replace(" ", "")
 
 
-_TRAILING_NOT_REF = re.compile(r"\s*\(?\bnot[.:]?\s*\d+([.,]\d+)*\)?\s*$")
+_TRAILING_NOT_REF = re.compile(r"\s*\(?\bnot[.:]?\s*\d+([.,]\d+)*[a-z]?\)?\s*$")
+
+# A lettered sub-note reference printed after the caption («Hasılat 14a»,
+# «Diğer Borçlar 7b», «Kısa Vadeli Karşılıklar 13a», HEKTS 30.06.2026 p4-6).
+# An amount never carries a letter, so the token is the row's note reference
+# on every row it ends; kept in the caption it hid the revenue anchor and both
+# «Diğer Borçlar» rows of the 6I sum.
+_TRAILING_LETTERED_REF = re.compile(r"\s+([1-9]\d?[a-z])$")
 
 
 def strip_not_ref(caption_norm: str) -> tuple[str, str | None]:
-    """Strip a trailing textual dipnot ref ("Not.6", "(Not 10)") from a caption."""
+    """Strip a trailing textual dipnot ref ("Not.6", "(Not 10)") or a lettered
+    sub-note ref ("14a") from a caption."""
     m = _TRAILING_NOT_REF.search(caption_norm)
     if m:
         return caption_norm[:m.start()].strip(), m.group(0).strip()
+    m = _TRAILING_LETTERED_REF.search(caption_norm)
+    if m and caption_norm[:m.start()].strip():
+        return caption_norm[:m.start()].strip(), m.group(1)
     return caption_norm, None
 
 
@@ -271,6 +286,11 @@ _LEASE_FAMILY = re.compile(
     # TFRS 16 lease liability like any other
     r"^(?:(?:kisa|uzun) vadeli )?(?:operasyonel )?kiralama islem(?:ler)?inden "
     r"(?:kaynaklanan |dogan )?(?:(?:kisa|uzun) vadeli )?(?:borclar|yukumlulukler|yukumlukler)$"
+    # the current portion printed as a row of its own: «Kiralama işlemlerinden
+    # borçların kısa vadeli kısımları» (PGSUS 30.06.2026 p5, KV), worded like
+    # «Uzun vadeli borçlanmaların kısa vadeli kısımları»
+    r"|^(?:uzun vadeli )?(?:operasyonel )?kiralama islem(?:ler)?inden (?:kaynaklanan |dogan )?"
+    r"(?:borclarin|yukumluluklerin) kisa vadeli (?:kisimlari|kismi)$"
     r"|^(?:(?:kisa|uzun) vadeli )?kiralama yukumlulukleri$"
     r"|^(?:(?:kisa|uzun) vadeli )?kira yukumlulukleri$"
     r"|^(?:(?:kisa|uzun) vadeli )?kullanim hakki (?:varliklarina iliskin )?yukumlulukler(?:i)?$")
