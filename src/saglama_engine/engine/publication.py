@@ -456,6 +456,13 @@ class _Audit:
             return
         period = str(olcum.get("period", ""))
         computed = self.time(olcum.get("computed_at"), "olcum.computed_at", path, ticker, period)
+        if "durum_tarihi" in olcum:
+            # when the current state was first computed: a PIT computation time, never later than this one
+            state_since = _timestamp(olcum.get("durum_tarihi"))
+            if state_since is None or (computed is not None and state_since > computed):
+                self.add("MEASUREMENT_STATE_DATE_INVALID", path,
+                         "olcum.durum_tarihi must be an exact timezone-aware timestamp no later than computed_at.",
+                         ticker, period)
         method = olcum.get("method_version")
         if not isinstance(method, str) or method not in versions:
             self.add("MEASUREMENT_RULESET_UNKNOWN", path, "method_version does not match an audited ruleset.", ticker, period)
@@ -625,6 +632,7 @@ class _Audit:
             if type(claimed) is not int or claimed != actual:
                 self.add("SITE_COUNT_MISMATCH", directory / "meta.json", f"counts.{key}={claimed!r}; actual file-derived count={actual}.")
         self.periods(directory, documents, by_ticker)
+        self.lastmod(directory, documents, by_ticker, meta, funds)
 
     def periods(self, directory: Path, documents: dict[Path, Any], by_ticker: dict[str, Any]) -> None:
         """``donemler.json`` (official index changes per period), when present: each
@@ -684,6 +692,64 @@ class _Audit:
                                for e in timeline or []):
                         self.add("OFFICIAL_EVENT_MISSING", path,
                                  f"The record lacks the {event} event dated {start.isoformat()}.", str(ticker), code)
+
+    def lastmod(self, directory: Path, documents: dict[Path, Any], by_ticker: dict[str, Any],
+                meta: dict[str, Any], funds: dict[str, Any]) -> None:
+        """``lastmod.json`` (per-page change dates for the sitemaps), when present:
+        every entry is {hash: sha256, lastmod: UTC time to the second}, none later
+        than the export or the decision; every record, fund, period, index and
+        market file has its key, and no key names a page the export lacks. The
+        hashes themselves are the exporter's (engine/lastmod.py); they are not
+        recomputed here."""
+        path = directory / "lastmod.json"
+        if not path.is_file():
+            return
+        data = documents.get(path)
+        if data is None:
+            return  # read() already recorded FILE_UNREADABLE
+        generated = _timestamp(meta.get("generated_at"))
+        self.report.counts["lastmod_keys"] = len(data)
+        for key, entry in sorted(data.items()):
+            when = None
+            if (isinstance(entry, dict) and set(entry) == {"hash", "lastmod"}
+                    and isinstance(entry["hash"], str) and re.fullmatch(r"[0-9a-f]{64}", entry["hash"])
+                    and isinstance(entry["lastmod"], str)
+                    and re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", entry["lastmod"])):
+                when = _timestamp(entry["lastmod"])
+            if when is None:
+                self.add("LASTMOD_INVALID", path,
+                         f"{key}: an entry is {{hash: <sha256>, lastmod: YYYY-MM-DDTHH:MM:SSZ}}.")
+            elif when > self.decision:
+                self.add("KNOWN_AT_TIME_VIOLATION", path,
+                         f"{key}: lastmod {entry['lastmod']} is after decision {self.decision.isoformat()}.")
+            elif generated is not None and when > generated:
+                self.add("LASTMOD_INVALID", path,
+                         f"{key}: lastmod {entry['lastmod']} is after meta.generated_at {meta.get('generated_at')}.")
+        expected = {f"hisse:{t}" for t in by_ticker} | {"liste", "karsilastirma"}
+        if (directory / "cagri.json").is_file():
+            expected.add("cagri")
+        if isinstance(funds.get("funds"), list):
+            expected.add("fonlar")
+            expected.update(f"fon:{f['code']}" for f in funds["funds"] if isinstance(f, dict) and f.get("code"))
+        codes: set[str] = set()
+        for row in by_ticker.values():
+            official = row.get("official") if isinstance(row.get("official"), dict) else {}
+            codes.update(str(c) for c in official.get("indices") or [])
+        periods = (documents.get(directory / "donemler.json") or {}).get("donemler")
+        for period in periods if isinstance(periods, list) else []:
+            if not isinstance(period, dict):
+                continue
+            expected.add(f"donem:{period.get('donem_kodu')}")
+            codes.update(str(c) for c in (period.get("endeksler") or {}))
+            for row in period.get("donem_ici") or []:
+                codes.update(str(c) for c in (row.get("endeksler") if isinstance(row, dict) else None) or [])
+        codes.discard("XKTUM")  # BIST Katılım Tüm is the list page (key liste)
+        expected.update(f"endeks:{c}" for c in codes)
+        expected.update(f"piyasa:{p.stem}" for p in sorted((directory / "markets").glob("*.json")))
+        for key in sorted(expected - set(data)):
+            self.add("LASTMOD_KEY_MISSING", path, f"{key}: a published page has no change date.")
+        for key in sorted(set(data) - expected):
+            self.add("LASTMOD_KEY_UNKNOWN", path, f"{key}: names no page of this export.")
 
 
 def audit_publication(*, parsed_dir: Path, site_dir: Path, rulesets_dir: Path,
