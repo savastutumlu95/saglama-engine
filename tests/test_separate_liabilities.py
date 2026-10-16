@@ -121,8 +121,10 @@ def test_lease_addition_stays_gross_and_bounded_even_with_exhaustive_j(ir_extra,
     assert debt.components["I_ek_toplam"] == 250
     assert debt.components["J_toplam"] == 0
     assert debt.bounded and result.bounded
-    assert "[VARSAYIM]" in debt.numerator_note
+    # the assumption is stated in plain Turkish (17.10.2026 wording review: no bracketed tag)
+    assert "Bu bir varsayımdır" in debt.numerator_note and "[VARSAYIM]" not in debt.numerator_note
     assert "Rehber 6.2" in debt.numerator_note
+    assert "Ek kalemler kullanıldığı için oran mali tablodaki kalemlere göre üst sınırdır." in debt.numerator_note
     assert "bire bir hesaptır" not in debt.numerator_note
     assert debt.to_contract_ratio()["numerator_try"] == 350000
     assert "J" not in parse_statement(ir_extra).adjustments

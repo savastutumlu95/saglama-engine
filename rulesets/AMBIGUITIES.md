@@ -90,12 +90,13 @@ etiketlenir ve üst sınır olarak adlandırılmaz. Şirketin KAP'taki beyanı o
 beyan ile ölçüm yan yana gösterilir.
 
 ## 14. Kiralama yükümlülüklerinin borç payındaki yeri (ORTA)
-Rehber 6.2 kiralama borçlarını uygun borçlar arasında sayar; ancak indirim, KAFİF
-beyanındaki J tablosunda kanıtlanır ve kamuya açık tablodan görülmez. Ana borç toplamının
-dışında ayrı satırda gösterilen kiralama yükümlülükleri hesapta ihtiyaten borç payına
-eklenir. Bu bir sunum normalizasyonudur; kalemin faizli olduğunun kanıtı değildir. Karar:
-bu kayıtlarda borç oranı üst sınır olarak etiketlenir. Beyan bağlandığında indirim
-uygulanır. Ana toplam ile alt satır hiçbir zaman birlikte sayılmaz.
+Rehber 6.2 kiralama borçlarını uygun borçlar arasında sayar. Şirket bu indirimi KAFİF
+beyanındaki J tablosunda gösterir; ölçüm ise yalnız dipnotun ayrıca ispatladığı tutarı
+düşer. Ana borç toplamının dışında ayrı satırda gösterilen kiralama yükümlülükleri hesapta
+ihtiyaten borç payına eklenir. Bu bir ihtiyat kaydıdır; kalemin faizli olduğunun kanıtı
+değildir. Karar: bu kayıtlarda borç oranı üst sınır olarak etiketlenir. Şirketin beyanı
+kayıtta ölçümün yanında gösterilir; beyandaki indirim ölçüme alınmaz. Ana toplam ile alt
+satır hiçbir zaman birlikte sayılmaz.
 
 ## 15. Özkaynak yöntemiyle değerlenen yatırımların zararı (ORTA)
 Rehber 4.3 zararı toplam gelir hesabında dikkate almaz. KAP formunda bu kalem gelir

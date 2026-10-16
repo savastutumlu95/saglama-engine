@@ -9,7 +9,7 @@
 # (yalnız ispatlı mahzurlu satırlar) ile bir üst sınır (ispatlı uygun satırlar düşülmüş
 # ihtiyatlı tutar) hesaplar. Etiketten karar verilemeyen satır ne alt sınıra girer
 # ne üst sınırdan düşülür; Rehber 4.1 son cümlesi gereği faiz içerme şüphesiyle
-# payda bırakılır.
+# payın içinde bırakılır.
 #
 # Alan adları (motorun okuduğu anahtarlar):
 #   id        : kuralın kısa adı
@@ -19,6 +19,11 @@
 #   unless    : etiket veya dipnot açıklamasında bulunursa kuralı "uygun" sınıfına
 #               çeviren parçalar (ör. faiz yazan satırın katılım hesabı kâr payı olduğunu
 #               söyleyen açıklama)
+#   match_footnote : yalnız "uygun" kurallarda; satır adı bir kalem adlandırmıyorsa
+#               (yalnız "diğer" gibi genel sözcükler ya da çıplak "banka kredileri"),
+#               satırın kendi dipnot açıklaması bu kuralın parçasını taşıyor ve başka
+#               bir kalem adlandırmıyorsa satır bu kuralla sınıflanır. Dipnot başlığı
+#               notun bütün satırlarını kapsadığı için tek bir satırı ispatlamaz.
 #   priority  : birden fazla kural eşleşirse yüksek olan kazanır; eşit öncelikte farklı
 #               sınıflar eşleşirse satır karışık sayılır ve belirsiz kalır
 #   basis     : dayanak; kaynak, madde, PDF sayfası ve Rehber'den aynen alıntı
@@ -28,10 +33,11 @@
 # üzerinde parça araması ile yapılır. Türkçe büyük İ küçük i, büyük I küçük ı olur.
 
 sozluk_id: gelir_kalemleri
-version: "2026-09.v1"
+version: "2026-10.v2"
 status: active
 
 changelog:
+  - "17.10.2026, sürüm 2: kira sertifikası ve katılım bankası kuralları, adı bir kalem adlandırmayan satırı (ör. «Kısa vadeli diğer finansmanlar*») satırın kendi dipnot açıklamasından da tanır; açıklama başka bir kalem adlandırıyorsa satır belirsiz kalır."
   - "15.09.2026, sürüm 1: ilk sürüm. 55 kural; her kural TKBB Rehberi 4.1, 4.2, 5.1, 5.2, 6.1 veya 6.2 maddesinden aynen alıntıya dayanır. Yalnız «banka kredileri» yazan satır belirsizdir; krediyi veren bankanın adı veya faiz tahakkuku yazıyorsa karar verilir. Şirketin dipnotundaki uygunluk iddiası sınıfı değiştirmez, satır notuna yazılır."
 
 aciklama: >
@@ -285,6 +291,7 @@ rules:
     category: uygun
     screens: [borc, varlik, gelir]
     match: ["kuveyt türk", "albaraka", "türkiye finans", "vakıf katılım", "ziraat katılım", "emlak katılım", "dünya katılım", "hayat finans", "tom katılım", "t.o.m. katılım"]
+    match_footnote: true
     priority: 2
     basis:
       - source: rehber
@@ -556,6 +563,7 @@ rules:
     category: uygun
     screens: [gelir, varlik, borc]
     match: ["kira sertifika", "sukuk"]
+    match_footnote: true
     priority: 1
     basis:
       - source: rehber

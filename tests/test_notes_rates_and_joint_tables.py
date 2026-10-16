@@ -124,7 +124,7 @@ def test_failed_note_falls_back_to_the_balance_sheet_rows(tkbb, lexicon):
     assert cap["dipnot_ref"] == "" and cap["pages"] == [4]
     assert [r["category"] for r in cap["rows"]] == ["belirsiz", "uygun"]
     assert cap["warnings"] == [
-        "Dipnot 6 (Kısa Vadeli Borçlanmalar): dipnot toplamı tablo kalemiyle tutmuyor; kullanılmadı.",
+        "Dipnot 6 (Kısa Vadeli Borçlanmalar): dipnot tutarları bu kalemle otomatik eşleştirilemedi; kullanılmadı.",
         "Kısa Vadeli Borçlanmalar: dipnot yerine bilanço alt satırları kullanıldı (sayfa 4).",
     ]
     assert s.value_pct == Decimal("8.26") and s.lower_pct == Decimal("0.00")
@@ -172,15 +172,15 @@ def test_malformed_bilanco_block_is_refused():
      "bu kalem için dipnot bulunamadı (özet ara dönem raporu)"),
     (["heading_not_found: no heading"], False, "bu kalem için dipnot bulunamadı"),
     (["region_open: no following heading", "total_mismatch: note total 1 differs"], False,
-     "dipnot toplamı tablo kalemiyle tutmuyor"),
+     "dipnot tutarları bu kalemle otomatik eşleştirilemedi"),
     (["table_choice: first of 3 tables", "sum_mismatch: rows sum 1 differs"], False,
-     "dipnot toplamı tablo kalemiyle tutmuyor"),
+     "dipnot tutarları bu kalemle otomatik eşleştirilemedi"),
     (["region_open: no following heading within 4 pages"], False, "dipnot bölümünün sonu belirlenemedi"),
     (["table_choice: first of 2 tables"], False, "dipnotta kalemi açıklayan tablo belirlenemedi"),
     (["ambiguous_columns: more amounts (4) than columns (2) (row 'X')"], False,
      "dipnot tablosunun sütunları güvenle okunamadı"),
-    (["ref_missing: caption-name search found note 3"], False, "dipnot tablo kalemiyle mutabık değil"),
-    ([], False, "dipnot tablo kalemiyle mutabık değil"),
+    (["ref_missing: caption-name search found note 3"], False, "dipnot bu kalemle otomatik eşleştirilemedi"),
+    ([], False, "dipnot bu kalemle otomatik eşleştirilemedi"),
 ])
 def test_note_failure_reason_tr(warnings, condensed, expected):
     assert note_failure_reason_tr(warnings, condensed) == expected

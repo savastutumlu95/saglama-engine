@@ -491,7 +491,9 @@ def _validate_liability_evidence(stmt: ParsedStatement) -> None:
     _period_date(stmt.period_end, ctx)
     for code in _LIAB_EVIDENCE_CODES:
         if code not in items:
-            raise StatementError(f"{ctx}: both liability anchors required")
+            if any(extras.values()):
+                raise StatementError(f"{ctx}: both liability anchors required")
+            continue              # a borrowing row is checked against its own section's anchor
         _num(items[code], f"{ctx} anchor {code}")
 
     # Reproduce all original six captions from the retained parser rows. This
@@ -511,202 +513,216 @@ def _validate_liability_evidence(stmt: ParsedStatement) -> None:
 
     seen_ids: set[str] = set()
     reconciliations: dict[str, Any] = {}
+    # every row a section proof retains: the standalone additions (ek_*) and,
+    # since parser 0.4.18, the top-level borrowing rows printed without a
+    # borrowing heading. Each is checked against its own proof, so a forged
+    # amount or a deleted proof is refused whether or not an addition exists
+    # (parser review 17.10.2026, F3).
+    proven: list[tuple[str, str, str, dict[str, Any]]] = []
     for key in EXTRA_LIABILITY_CAPTIONS:
         for code in _IR_PARSER_MAP[key]:
-            if code not in items or _num(items[code], f"{ctx} {code}") == 0:
-                continue
-            item = items[code]
-            if not isinstance(item, dict):
-                raise StatementError(f"{ctx}: {code} must carry a source row")
-            proof = item.get("liability_component")
-            if not isinstance(proof, dict):
-                raise StatementError(f"{ctx}: {code} missing liability_component proof")
-            section = code.rsplit("_", 1)[1]
-            expected = {
+            proven.append((code, "liability_component", code.rsplit("_", 1)[1], {
                 "schema_version": "1", "category": key.removeprefix("ek_"),
                 "treatment": "standalone_addition",
                 "classification_basis": "conservative_gross_unadjusted",
                 "overlap_basis": "same_level_siblings_reconcile_section_total",
                 "statement_date": stmt.period_end, "unit": stmt.unit,
-            }
-            if any(proof.get(k) != v for k, v in expected.items()):
-                raise StatementError(f"{ctx}: {code} inconsistent classification/period/unit proof")
-            if proof.get("source_sha256") not in source_hashes:
-                raise StatementError(f"{ctx}: {code} source SHA mismatch")
-            component_id = proof.get("component_id")
-            match = re.fullmatch(r"p([1-9][0-9]*):(kv|uv):r([1-9][0-9]*)",
-                                 component_id if isinstance(component_id, str) else "")
-            if match is None or item.get("page") != int(match[1]) or item.get("section") != section \
-                    or match[2] != section or isinstance(item.get("page"), bool):
-                raise StatementError(f"{ctx}: {code} inconsistent physical row identity")
-            if component_id in seen_ids:
-                raise StatementError(f"{ctx}: duplicate liability component {component_id}")
-            seen_ids.add(component_id)
-            recon = proof.get("section_reconciliation")
-            anchor_code = _LIAB_EVIDENCE_CODES[0 if section == "kv" else 1]
-            if not isinstance(recon, dict) or recon.get("anchor_code") != anchor_code:
-                raise StatementError(f"{ctx}: {code} missing matching section reconciliation")
-            anchor_item = items[anchor_code]
-            if not isinstance(anchor_item, dict) or anchor_item.get("page") != item["page"] \
-                    or anchor_item.get("section") != section:
-                raise StatementError(f"{ctx}: anchor physical page/section mismatch")
-            anchor = _num(items[anchor_code], f"{ctx} anchor {anchor_code}")
-            if _num(recon.get("anchor_value"), ctx) != anchor:
-                raise StatementError(f"{ctx}: {code} anchor value mismatch")
-            rows = recon.get("sibling_rows")
-            if not isinstance(rows, list) or not rows:
-                raise StatementError(f"{ctx}: {code} readable sibling rows required")
-            row_ids: set[int] = set()
-            retained_codes: set[str] = set()
-            amounts: list[Decimal] = []
-            indents: list[Decimal] = []
-            matched_row = None
-            if item.get("currency") not in (None, "TL (dual-currency page, TL column)"):
-                raise StatementError(f"{ctx}: unknown currency-column proof")
-            current_index = recon.get("current_amount_index")
-            if type(current_index) is not int or current_index < 0 \
-                    or (item.get("currency") is None and current_index != 0):
-                raise StatementError(f"{ctx}: explicit current amount column required")
-            for row in rows:
-                if not isinstance(row, dict):
-                    raise StatementError(f"{ctx}: malformed sibling row")
-                row_id = row.get("row_index")
-                if type(row_id) is not int or row_id <= 0 or row_id in row_ids:
-                    raise StatementError(f"{ctx}: duplicate/invalid sibling row identity")
-                row_ids.add(row_id)
-                if not isinstance(row.get("caption_text"), str) or not row["caption_text"].strip() \
-                        or not isinstance(row.get("raw_values"), list) or not row["raw_values"] \
-                        or any(not isinstance(v, str) for v in row["raw_values"]):
-                    raise StatementError(f"{ctx}: unreadable sibling row evidence")
-                if row.get("dipnot_ref") is not None and not isinstance(row["dipnot_ref"], str):
-                    raise StatementError(f"{ctx}: invalid sibling note reference")
-                indents.append(_num(row.get("x0"), f"{ctx} sibling indent"))
-                value = _num(row.get("value"), f"{ctx} sibling amount")
-                children = row.get("children")
-                if children is not None:
-                    # sub-rows recorded with their parent (0.4.17): every child
-                    # cell must decode to its value and the children must sum
-                    # exactly to the parent (a heading valued by them, or a
-                    # valued row whose sub-rows reproduce it)
-                    if not isinstance(children, list) or not children:
-                        raise StatementError(f"{ctx}: heading without readable sub-rows")
-                    child_sum = Decimal(0)
-                    for child in children:
-                        if not isinstance(child, dict) or not isinstance(child.get("raw_values"), list) \
-                                or not child["raw_values"]:
-                            raise StatementError(f"{ctx}: unreadable sibling sub-row evidence")
-                        child_value = _num(child.get("value"), f"{ctx} sub-row amount")
-                        if child.get("blank_current") is True:
-                            # a blank current cell read as nil (USAK 30.06.2026
-                            # p5): only the parent's exact sum below proves it
-                            if child_value != 0:
-                                raise StatementError(f"{ctx}: blank sub-row cell carries a value")
-                            continue
-                        cell = _cell_after_note(child["raw_values"], child.get("dipnot_ref"),
-                                                str(child.get("caption_text", "")), current_index)
-                        if cell is None or _num(cell, ctx) != child_value:
-                            raise StatementError(f"{ctx}: sub-row cell differs from its value")
-                        child_sum += child_value
-                    if child_sum != value:
-                        raise StatementError(f"{ctx}: sub-rows do not sum to their heading")
-                    if not row["raw_values"] or " (alt kalemlerden: " in str(row.get("caption_text", "")):
-                        amounts.append(value)
-                        if row_id == int(match[3]):
-                            matched_row = row
+            }))
+    for component_section, code, _pattern in ir_parser._BORROWING_COMPONENTS:
+        proven.append((code, "borrowing_component", component_section, {
+            "schema_version": "1", "base_code": ir_parser.BORROWING_COMPONENT_BASE[code],
+            "basis": "top_level_row_reconciles_section_total",
+            "statement_date": stmt.period_end, "unit": stmt.unit,
+        }))
+    for code, proof_name, section, expected in proven:
+        if code not in items or _num(items[code], f"{ctx} {code}") == 0:
+            continue
+        item = items[code]
+        if not isinstance(item, dict):
+            raise StatementError(f"{ctx}: {code} must carry a source row")
+        proof = item.get(proof_name)
+        if not isinstance(proof, dict):
+            raise StatementError(f"{ctx}: {code} missing {proof_name} proof")
+        if any(proof.get(k) != v for k, v in expected.items()):
+            raise StatementError(f"{ctx}: {code} inconsistent classification/period/unit proof")
+        if proof.get("source_sha256") not in source_hashes:
+            raise StatementError(f"{ctx}: {code} source SHA mismatch")
+        component_id = proof.get("component_id")
+        match = re.fullmatch(r"p([1-9][0-9]*):(kv|uv):r([1-9][0-9]*)",
+                             component_id if isinstance(component_id, str) else "")
+        if match is None or item.get("page") != int(match[1]) or item.get("section") != section \
+                or match[2] != section or isinstance(item.get("page"), bool):
+            raise StatementError(f"{ctx}: {code} inconsistent physical row identity")
+        if component_id in seen_ids:
+            raise StatementError(f"{ctx}: duplicate liability component {component_id}")
+        seen_ids.add(component_id)
+        recon = proof.get("section_reconciliation")
+        anchor_code = _LIAB_EVIDENCE_CODES[0 if section == "kv" else 1]
+        if not isinstance(recon, dict) or recon.get("anchor_code") != anchor_code:
+            raise StatementError(f"{ctx}: {code} missing matching section reconciliation")
+        anchor_item = items.get(anchor_code)
+        if not isinstance(anchor_item, dict) or anchor_item.get("page") != item["page"] \
+                or anchor_item.get("section") != section:
+            raise StatementError(f"{ctx}: anchor physical page/section mismatch")
+        anchor = _num(items[anchor_code], f"{ctx} anchor {anchor_code}")
+        if _num(recon.get("anchor_value"), ctx) != anchor:
+            raise StatementError(f"{ctx}: {code} anchor value mismatch")
+        rows = recon.get("sibling_rows")
+        if not isinstance(rows, list) or not rows:
+            raise StatementError(f"{ctx}: {code} readable sibling rows required")
+        row_ids: set[int] = set()
+        retained_codes: set[str] = set()
+        amounts: list[Decimal] = []
+        indents: list[Decimal] = []
+        matched_row = None
+        if item.get("currency") not in (None, "TL (dual-currency page, TL column)"):
+            raise StatementError(f"{ctx}: unknown currency-column proof")
+        current_index = recon.get("current_amount_index")
+        if type(current_index) is not int or current_index < 0 \
+                or (item.get("currency") is None and current_index != 0):
+            raise StatementError(f"{ctx}: explicit current amount column required")
+        for row in rows:
+            if not isinstance(row, dict):
+                raise StatementError(f"{ctx}: malformed sibling row")
+            row_id = row.get("row_index")
+            if type(row_id) is not int or row_id <= 0 or row_id in row_ids:
+                raise StatementError(f"{ctx}: duplicate/invalid sibling row identity")
+            row_ids.add(row_id)
+            if not isinstance(row.get("caption_text"), str) or not row["caption_text"].strip() \
+                    or not isinstance(row.get("raw_values"), list) or not row["raw_values"] \
+                    or any(not isinstance(v, str) for v in row["raw_values"]):
+                raise StatementError(f"{ctx}: unreadable sibling row evidence")
+            if row.get("dipnot_ref") is not None and not isinstance(row["dipnot_ref"], str):
+                raise StatementError(f"{ctx}: invalid sibling note reference")
+            indents.append(_num(row.get("x0"), f"{ctx} sibling indent"))
+            value = _num(row.get("value"), f"{ctx} sibling amount")
+            children = row.get("children")
+            if children is not None:
+                # sub-rows recorded with their parent (0.4.17): every child
+                # cell must decode to its value and the children must sum
+                # exactly to the parent (a heading valued by them, or a
+                # valued row whose sub-rows reproduce it)
+                if not isinstance(children, list) or not children:
+                    raise StatementError(f"{ctx}: heading without readable sub-rows")
+                child_sum = Decimal(0)
+                for child in children:
+                    if not isinstance(child, dict) or not isinstance(child.get("raw_values"), list) \
+                            or not child["raw_values"]:
+                        raise StatementError(f"{ctx}: unreadable sibling sub-row evidence")
+                    child_value = _num(child.get("value"), f"{ctx} sub-row amount")
+                    if child.get("blank_current") is True:
+                        # a blank current cell read as nil (USAK 30.06.2026
+                        # p5): only the parent's exact sum below proves it
+                        if child_value != 0:
+                            raise StatementError(f"{ctx}: blank sub-row cell carries a value")
                         continue
-                if row.get("blank_current") is True:
-                    # a printed line whose current cell is blank («Dönem karı
-                    # vergi yükümlülüğü [11]», USAK p5): nil only because the
-                    # section sum below reconciles exactly with it at zero
-                    if value != 0:
-                        raise StatementError(f"{ctx}: blank sibling cell carries a value")
-                else:
-                    cell = _cell_after_note(row["raw_values"], row.get("dipnot_ref"),
-                                            str(row.get("caption_text", "")), current_index)
-                    if cell is None:
-                        raise StatementError(f"{ctx}: note reference is not in source raw cells")
-                    if _num(cell, ctx) != value:
-                        raise StatementError(f"{ctx}: raw current amount differs from sibling value")
-                amounts.append(value)
-                normalized_caption = _caption_key(row["caption_text"])
-                spec = ir_parser._match_caption(normalized_caption, "bilanco", section, set())
-                expected_code = spec.code if spec and spec.code in ir_parser._DEBT_ROW_CODES else None
-                category = ir_parser._extra_liability_category(normalized_caption)
-                if category is not None:
-                    expected_code = f"ek_{category}_{section}"
-                if expected_code is None:
-                    # a top-level borrowing row without a borrowing heading
-                    # (parser 0.4.18, EKSUN p5 «Banka kredileri»)
-                    expected_code = ir_parser._borrowing_component_code(normalized_caption, section)
-                if expected_code is None and ir_parser._is_financial_liability(normalized_caption):
-                    raise StatementError(f"{ctx}: unmapped financial sibling is not a nonsuspect row")
-                if "retained_code" not in row or row["retained_code"] != expected_code:
-                    raise StatementError(f"{ctx}: sibling retained code does not match caption")
-                if expected_code is not None:
-                    if expected_code in retained_codes:
-                        raise StatementError(f"{ctx}: duplicate mapped debt sibling")
-                    retained_codes.add(expected_code)
-                    retained = items.get(expected_code)
-                    if retained is None and value == 0:
-                        # Explicit source nil contributes zero without requiring
-                        # an optional extra entry. Unknown/nonzero cannot use it.
-                        continue
-                    if isinstance(retained, dict) and isinstance(retained.get("components"), list):
-                        # a caption the statement repeats in KV and UV (finans
-                        # sektörü faaliyetlerinden borçlar, SAHOL 30.06.2026 p6)
-                        # is summed across the sections; the sibling is the
-                        # section's own component
-                        retained = next((part for part in retained["components"]
-                                         if isinstance(part, dict) and part.get("section") == section), None)
-                    if not isinstance(retained, dict) or retained.get("page") != item["page"] \
-                            or retained.get("section") != section \
-                            or _caption_key(str(retained.get("caption_text", ""))) != normalized_caption \
-                            or retained.get("raw_values") != row["raw_values"] \
-                            or retained.get("dipnot_ref") != row.get("dipnot_ref") \
-                            or _num(retained, ctx) != value:
-                        raise StatementError(f"{ctx}: known debt sibling missing or differs from mapped row")
-                if row_id == int(match[3]):
-                    matched_row = row
-            # top-level rows share the section's base indentation; an outdented
-            # row (AYEN 30.06.2026 p5 prints one base row 4.6 pt further left)
-            # is still top level, an indented one is not
-            rounded = [x.quantize(Decimal("0.1")) for x in indents]
-            base = sorted(rounded, key=lambda x: (-rounded.count(x), x))[0]
-            if recon.get("base_x0") is not None \
-                    and _num(recon.get("base_x0"), ctx).quantize(Decimal("0.1")) != base:
-                raise StatementError(f"{ctx}: recorded base indentation differs from the siblings")
-            for row, x in zip(rows, indents):
-                if x > base + Decimal(2) and not ir_parser._is_top_level_caption(
-                        _caption_key(str(row.get("caption_text", "")).split(" (alt kalemlerden: ")[0]), section):
-                    # only the format's own top-level captions may sit off the
-                    # base line (NTGAZ/GOLTS 30.06.2026 p5 print some of them
-                    # 2 to 7 pt to the right)
-                    raise StatementError(f"{ctx}: sibling indentation does not prove same-level rows")
-            sibling_sum = _exact_sum(amounts, ctx)
-            if sibling_sum != anchor or _num(recon.get("sum"), ctx) != sibling_sum \
-                    or _num(recon.get("difference"), ctx) != 0:
-                raise StatementError(f"{ctx}: section siblings do not exactly reconcile")
-            if matched_row is None or matched_row.get("retained_code") != code \
-                    or any(matched_row.get(k) != item.get(k)
-                    for k in ("caption_text", "raw_values", "dipnot_ref")) \
-                    or _num(matched_row["value"], ctx) != _num(item, ctx):
-                raise StatementError(f"{ctx}: extra is not the matching reconciled sibling")
-            if section in reconciliations and reconciliations[section] != recon:
-                raise StatementError(f"{ctx}: inconsistent reconciliation for one section")
-            reconciliations[section] = recon
-            for base in BASE_BORC_SUSPECTS:
-                for base_code in _parser_codes(base):
-                    parent = items.get(base_code)
-                    parent_proof = ((parent.get("liability_component") or parent.get("borrowing_component"))
-                                    if isinstance(parent, dict) else None)
-                    if isinstance(parent, dict) and parent.get("page") == item["page"] \
-                            and ((isinstance(parent_proof, dict)
-                                  and parent_proof.get("component_id") == component_id)
-                                 or (ir_parser.norm(str(parent.get("caption_text", "")))
-                                     == ir_parser.norm(item["caption_text"])
-                                     and all(parent.get(k) == item.get(k)
-                                             for k in ("raw_values", "dipnot_ref")))):
-                        raise StatementError(f"{ctx}: extra overlaps existing mapped parent")
+                    cell = _cell_after_note(child["raw_values"], child.get("dipnot_ref"),
+                                            str(child.get("caption_text", "")), current_index)
+                    if cell is None or _num(cell, ctx) != child_value:
+                        raise StatementError(f"{ctx}: sub-row cell differs from its value")
+                    child_sum += child_value
+                if child_sum != value:
+                    raise StatementError(f"{ctx}: sub-rows do not sum to their heading")
+                if not row["raw_values"] or " (alt kalemlerden: " in str(row.get("caption_text", "")):
+                    amounts.append(value)
+                    if row_id == int(match[3]):
+                        matched_row = row
+                    continue
+            if row.get("blank_current") is True:
+                # a printed line whose current cell is blank («Dönem karı
+                # vergi yükümlülüğü [11]», USAK p5): nil only because the
+                # section sum below reconciles exactly with it at zero
+                if value != 0:
+                    raise StatementError(f"{ctx}: blank sibling cell carries a value")
+            else:
+                cell = _cell_after_note(row["raw_values"], row.get("dipnot_ref"),
+                                        str(row.get("caption_text", "")), current_index)
+                if cell is None:
+                    raise StatementError(f"{ctx}: note reference is not in source raw cells")
+                if _num(cell, ctx) != value:
+                    raise StatementError(f"{ctx}: raw current amount differs from sibling value")
+            amounts.append(value)
+            normalized_caption = _caption_key(row["caption_text"])
+            spec = ir_parser._match_caption(normalized_caption, "bilanco", section, set())
+            expected_code = spec.code if spec and spec.code in ir_parser._DEBT_ROW_CODES else None
+            category = ir_parser._extra_liability_category(normalized_caption)
+            if category is not None:
+                expected_code = f"ek_{category}_{section}"
+            if expected_code is None:
+                # a top-level borrowing row without a borrowing heading
+                # (parser 0.4.18, EKSUN p5 «Banka kredileri»)
+                expected_code = ir_parser._borrowing_component_code(normalized_caption, section)
+            if expected_code is None and ir_parser._is_financial_liability(normalized_caption):
+                raise StatementError(f"{ctx}: unmapped financial sibling is not a nonsuspect row")
+            if "retained_code" not in row or row["retained_code"] != expected_code:
+                raise StatementError(f"{ctx}: sibling retained code does not match caption")
+            if expected_code is not None:
+                if expected_code in retained_codes:
+                    raise StatementError(f"{ctx}: duplicate mapped debt sibling")
+                retained_codes.add(expected_code)
+                retained = items.get(expected_code)
+                if retained is None and value == 0:
+                    # Explicit source nil contributes zero without requiring
+                    # an optional extra entry. Unknown/nonzero cannot use it.
+                    continue
+                if isinstance(retained, dict) and isinstance(retained.get("components"), list):
+                    # a caption the statement repeats in KV and UV (finans
+                    # sektörü faaliyetlerinden borçlar, SAHOL 30.06.2026 p6)
+                    # is summed across the sections; the sibling is the
+                    # section's own component
+                    retained = next((part for part in retained["components"]
+                                     if isinstance(part, dict) and part.get("section") == section), None)
+                if not isinstance(retained, dict) or retained.get("page") != item["page"] \
+                        or retained.get("section") != section \
+                        or _caption_key(str(retained.get("caption_text", ""))) != normalized_caption \
+                        or retained.get("raw_values") != row["raw_values"] \
+                        or retained.get("dipnot_ref") != row.get("dipnot_ref") \
+                        or _num(retained, ctx) != value:
+                    raise StatementError(f"{ctx}: known debt sibling missing or differs from mapped row")
+            if row_id == int(match[3]):
+                matched_row = row
+        # top-level rows share the section's base indentation; an outdented
+        # row (AYEN 30.06.2026 p5 prints one base row 4.6 pt further left)
+        # is still top level, an indented one is not
+        rounded = [x.quantize(Decimal("0.1")) for x in indents]
+        base = sorted(rounded, key=lambda x: (-rounded.count(x), x))[0]
+        if recon.get("base_x0") is not None \
+                and _num(recon.get("base_x0"), ctx).quantize(Decimal("0.1")) != base:
+            raise StatementError(f"{ctx}: recorded base indentation differs from the siblings")
+        for row, x in zip(rows, indents):
+            if x > base + Decimal(2) and not ir_parser._is_top_level_caption(
+                    _caption_key(str(row.get("caption_text", "")).split(" (alt kalemlerden: ")[0]), section):
+                # only the format's own top-level captions may sit off the
+                # base line (NTGAZ/GOLTS 30.06.2026 p5 print some of them
+                # 2 to 7 pt to the right)
+                raise StatementError(f"{ctx}: sibling indentation does not prove same-level rows")
+        sibling_sum = _exact_sum(amounts, ctx)
+        if sibling_sum != anchor or _num(recon.get("sum"), ctx) != sibling_sum \
+                or _num(recon.get("difference"), ctx) != 0:
+            raise StatementError(f"{ctx}: section siblings do not exactly reconcile")
+        if matched_row is None or matched_row.get("retained_code") != code \
+                or any(matched_row.get(k) != item.get(k)
+                for k in ("caption_text", "raw_values", "dipnot_ref")) \
+                or _num(matched_row["value"], ctx) != _num(item, ctx):
+            raise StatementError(f"{ctx}: extra is not the matching reconciled sibling")
+        if section in reconciliations and reconciliations[section] != recon:
+            raise StatementError(f"{ctx}: inconsistent reconciliation for one section")
+        reconciliations[section] = recon
+        for base in BASE_BORC_SUSPECTS:
+            for base_code in _parser_codes(base):
+                if base_code == code:
+                    continue          # a borrowing row is its own caption's component
+                parent = items.get(base_code)
+                parent_proof = ((parent.get("liability_component") or parent.get("borrowing_component"))
+                                if isinstance(parent, dict) else None)
+                if isinstance(parent, dict) and parent.get("page") == item["page"] \
+                        and ((isinstance(parent_proof, dict)
+                              and parent_proof.get("component_id") == component_id)
+                             or (ir_parser.norm(str(parent.get("caption_text", "")))
+                                 == ir_parser.norm(item["caption_text"])
+                                 and all(parent.get(k) == item.get(k)
+                                         for k in ("raw_values", "dipnot_ref")))):
+                    raise StatementError(f"{ctx}: extra overlaps existing mapped parent")
 
 
 _NIL_CELL = frozenset({"-", "–", "—", "−", "--"})
@@ -911,7 +927,10 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
         "note": " · ".join(note_bits),
         "unit_conflict": unit_conflict,
     }
-    if any(captions[k] > 0 for k in EXTRA_LIABILITY_CAPTIONS):
+    component_rows = any(code in items and isinstance(items[code], dict)
+                         and items[code].get("value") not in (None, 0)
+                         for codes in _IR_PARSER_COMPONENTS.values() for code in codes)
+    if any(captions[k] > 0 for k in EXTRA_LIABILITY_CAPTIONS) or component_rows:
         retained_codes = {*_LIAB_EVIDENCE_CODES,
                           *(c for k in BORC_SUSPECTS for c in _parser_codes(k))}
         out["liability_evidence"] = {"line_items": deepcopy(

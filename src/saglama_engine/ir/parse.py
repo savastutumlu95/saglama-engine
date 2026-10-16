@@ -335,6 +335,14 @@ def _extra_liability_category(caption_norm: str) -> str | None:
 # reconciliation, and summed by the engine into the borrowing caption the
 # heading would have carried (BORROWING_COMPONENT_BASE). 0.4.17 read them as
 # non-debt rows and zero-filled the borrowing captions.
+#
+# «Finansal Borçlar» is the issuer's own name for its borrowings line (KAFİF
+# I.1/I.3), so it maps to the borrowing caption whatever it holds; the borrowing
+# note says what is inside it, and the engine reads that note under the row's
+# own code (ir/notes.py BORROWING_COMPONENT_SPECS): RODRG 31.12.2025 note 6
+# shows leases and credit cards, and the note-proven leases are deducted as for
+# any lease inside «Kısa/Uzun vadeli borçlanmalar» (parser review F6). A face
+# lease row of its own stays an ek_ addition.
 BORROWING_COMPONENT_BASE: dict[str, str] = {
     "kv_banka_kredileri": "kv_borclanmalar",
     "kv_ihrac_edilmis_borclanma_araclari": "kv_borclanmalar",
@@ -385,7 +393,15 @@ _BORROWING_WORDING = re.compile(
     r"|\bihrac edil(?:mis|en)\b|\bcikarilmis (?:tahvil|bono)"
     r"|^(?:(?:kisa|uzun) vadeli )?(?:tahvil|bono)"
     r"|^(?:(?:kisa|uzun) vadeli )?finansal borc"
-    r"|\bfaktoring borc")
+    r"|\bfaktoring borc"
+    # parser review 17.10.2026 (F5): other borrowing wordings a top-level row
+    # may print; none is mapped, so such a row refuses the statement instead of
+    # being read as a non-debt row (no published record prints one at the top level)
+    r"|\bfactoring borc|\bleasing borc|\bfinansman bono"
+    # «Kredi Kartı Borçları» is left out: BAHKM 30.06.2026 p5 prints it as the
+    # sub-row of «Diğer Finansal Yükümlülükler» less than 2 pt to the right, which
+    # the section proof counts inside its parent but the row test would refuse
+    r"|^(?:(?:kisa|uzun) vadeli )?(?:alinan kredi|kredi borc)")
 _EXTRA_LIABILITY_CATEGORIES = (*dict.fromkeys(_EXTRA_LIABILITY_CAPTIONS.values()), "finansal_kiralama_borclari")
 EXTRA_LIABILITY_CODES = tuple(f"ek_{category}_{section}"
                               for category in _EXTRA_LIABILITY_CATEGORIES

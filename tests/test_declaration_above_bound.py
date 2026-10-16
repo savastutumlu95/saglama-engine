@@ -1,12 +1,18 @@
-"""A same-period KAFİF declaration above the measured upper bound (16.10.2026).
+"""A same-period KAFİF declaration above the measured upper bound (16.10.2026,
+revised 17.10.2026 after the wording review).
 
-SASA 2026/6A: the engine measured borç 39,29 % as an upper bound and wrote
-«gerçek oran bundan yüksek çıkmaz»; the company's own form on the same record
-declares 41,35 %, all of the gap on line I.6 «Diğer Borçlar» (19.062.189 bin
-TL against the statement's 41.179 + 8.226.653 = 8.267.832 bin TL). The claim
-is replaced with a neutral sentence; nothing else of the measurement changes.
+SASA 2026/6A: the engine measured borç 39,29 % as an upper bound; the company's
+own form on the same record declares 41,35 %, all of the gap on line I.6
+«Diğer Borçlar» (19.062.189 bin TL against the statement's 41.179 + 8.226.653 =
+8.267.832 bin TL). Every bounded varlık/borç note now says «Oran bu nedenle mali
+tablodaki kalemlere göre üst sınırdır» (it never claims «gerçek oran bundan
+yüksek çıkmaz»); a higher same-period declaration is named after it. When a
+form line counts an amount the statement reading shows as 0 (BUCIM, BASGZ and
+DOFER 30.06.2026: a printed 5F caption the reading missed), the bound sentence
+is withheld. Form line amounts are never printed on the record (they go to the
+export report). Nothing else of the measurement changes.
 
-Synthetic statements and forms are [VARSAYIM] transports, never issuer facts.
+Synthetic statements and forms are synthetic transports, never issuer facts.
 The primary test reads the archived SASA statement (pinned by SHA-256) and the
 form read by hand on 16.10.2026, and skips when either is absent.
 """
@@ -18,6 +24,7 @@ from saglama_engine.engine import compute_olcum, load_all, parse_statement
 from saglama_engine.engine.beyan_siniri import (
     STATEMENT_ONLY_BOUND,
     UPPER_BOUND_CLAIM,
+    gaps_for_report,
     line_gaps,
     note_declaration_above_bound,
 )
@@ -29,9 +36,9 @@ def tkbb():
     return load_all()["tkbb_current"]
 
 
-def _statement(**captions):
+def _statement_data(**captions):
     data = {
-        "ticker": "SYNTHETIC", "name": "[VARSAYIM] synthetic test fixture",
+        "ticker": "SYNTHETIC", "name": "synthetic test fixture",
         "period_end": "2026-06-30", "unit": "bin TL", "consolidated": True,
         "captions": {key: 0 for key in REQUIRED_CAPTIONS},
     }
@@ -39,7 +46,11 @@ def _statement(**captions):
                             uzun_vadeli_borclanmalar=50000, diger_borclar=40000,
                             nakit_ve_nakit_benzerleri=20000)
     data["captions"].update(captions)
-    return parse_statement(data)
+    return data
+
+
+def _statement(**captions):
+    return parse_statement(_statement_data(**captions))
 
 
 def _form(**overrides):
@@ -76,25 +87,36 @@ def _contract_without_notes(olcum):
     return contract
 
 
-def test_a_declaration_above_the_bound_replaces_the_claim(tkbb):
+def test_every_bounded_note_names_the_statement_bound_and_never_the_old_claim(tkbb):
+    olcum = compute_olcum(_statement(), tkbb)
+    for kind in ("varlik", "borc"):
+        note = olcum.screens[kind].numerator_note
+        assert STATEMENT_ONLY_BOUND in note and UPPER_BOUND_CLAIM not in note
+        assert "gerçek oran" not in note and "[VARSAYIM]" not in note
+
+
+def test_a_declaration_above_the_bound_is_named_after_the_bound(tkbb):
     stmt = _statement()
     olcum = compute_olcum(stmt, tkbb)
     borc = olcum.screens["borc"]
-    assert borc.value_pct == Decimal("39.00") and UPPER_BOUND_CLAIM in borc.numerator_note
+    assert borc.value_pct == Decimal("39.00") and STATEMENT_ONLY_BOUND in borc.numerator_note
     form = _form()
     gaps = line_gaps(stmt, form)
     # borrowings 250.000 + 50.000 + 50.000 equal the statement's 300.000 + 50.000:
     # the split between I.1 and I.2 is the form's own; only I.6 counts more
-    assert gaps == {"borc": [("Diğer Borçlar", Decimal(60000), Decimal(40000), "bin TL")]}
+    assert gaps == {"varlik": [], "borc": [("I.6", "Diğer Borçlar", Decimal(60000000), Decimal(40000000))]}
     noted = note_declaration_above_bound(olcum, form, gaps)
     note = noted.screens["borc"].numerator_note
-    assert UPPER_BOUND_CLAIM not in note
     assert (f"{STATEMENT_ONLY_BOUND} Şirketin aynı döneme ait KAFİF beyanındaki oran (yüzde 41,00) bu sınırın "
-            "üstündedir. Beyandaki Diğer Borçlar satırı 60.000 bin TL; mali tabloda bu kalem 40.000 bin TL.") in note
+            "üstündedir.") in note
+    # form line amounts stay off the record (wording review W10/W13)
+    assert "Beyandaki" not in note and "60.000" not in note
     assert "—" not in note
     # nothing else of the measurement moves
     assert _contract_without_notes(noted) == _contract_without_notes(olcum)
     assert noted.screens["varlik"] == olcum.screens["varlik"]
+    assert gaps_for_report(gaps) == {"borc": [{"line": "I.6", "label": "Diğer Borçlar",
+                                              "declared_tl": 60000000.0, "statement_tl": 40000000.0}]}
 
 
 @pytest.mark.parametrize("change", [
@@ -111,28 +133,43 @@ def test_no_contradiction_leaves_the_measurement_as_computed(tkbb, change):
     assert note_declaration_above_bound(olcum, None, {}) == olcum
 
 
-@pytest.mark.parametrize("change", [{"konsolide": "Konsolide Olmayan"}, {"unit": "Bin ABD Doları"}])
-def test_lines_are_compared_only_on_one_basis_and_one_unit(tkbb, change):
+@pytest.mark.parametrize("change", [{"konsolide": "Konsolide Olmayan"}, {"unit": "Bin ABD Doları"},
+                                    {"konsolide": None}])
+def test_a_form_that_cannot_be_set_against_the_statement_withholds_the_bound(tkbb, change):
+    # BASGZ and DOFER 30.06.2026: the statement's consolidation basis is not
+    # read, so the form's lines cannot be compared; a line the reading missed
+    # cannot be ruled out, and the bound sentence is not printed
     stmt = _statement()
     olcum = compute_olcum(stmt, tkbb)
     form = _form(**change)
-    assert line_gaps(stmt, form) == {}
+    assert line_gaps(stmt, form) is None
     note = note_declaration_above_bound(olcum, form, line_gaps(stmt, form)).screens["borc"].numerator_note
-    assert "bu sınırın üstündedir." in note and "Beyandaki" not in note
+    assert STATEMENT_ONLY_BOUND not in note
+    assert "Şirketin aynı döneme ait KAFİF beyanındaki oran (yüzde 41,00) bu ölçümün üstündedir." in note
+    assert note_declaration_above_bound(olcum, form, None).screens["borc"].numerator_note == note
 
 
-def test_a_form_line_read_twice_names_no_line(tkbb):
+def test_a_statement_of_unknown_basis_is_never_compared(tkbb):
+    stmt = parse_statement({**_statement_data(), "consolidated": None})
+    assert line_gaps(stmt, _form()) is None
+
+
+def test_a_form_line_read_twice_leaves_its_screen_uncompared(tkbb):
     stmt = _statement()
+    olcum = compute_olcum(stmt, tkbb)
     form = _form()
     form["tables"]["I"]["rows"].append({"label": "6) Diğer Borçlar", "value": "1.000"})
-    assert line_gaps(stmt, form) == {}
+    gaps = line_gaps(stmt, form)
+    assert gaps == {"varlik": [], "borc": None}
+    note = note_declaration_above_bound(olcum, form, gaps).screens["borc"].numerator_note
+    assert "bu ölçümün üstündedir." in note and STATEMENT_ONLY_BOUND not in note
 
 
 def test_lines_in_another_unit_are_compared_in_lira(tkbb):
     stmt = _statement()
     form = _form(unit="TL")
     form["tables"]["I"]["rows"][5]["value"] = "60.000.000"     # TL, against 40.000 bin TL
-    assert line_gaps(stmt, form)["borc"] == [("Diğer Borçlar", Decimal(60000000), Decimal(40000000), "TL")]
+    assert line_gaps(stmt, form)["borc"] == [("I.6", "Diğer Borçlar", Decimal(60000000), Decimal(40000000))]
 
 
 def test_the_varlik_screen_gets_the_same_treatment(tkbb):
@@ -141,21 +178,28 @@ def test_the_varlik_screen_gets_the_same_treatment(tkbb):
     form = _form(varlik_pct=9.0, borc_pct=10.0)
     form["tables"]["F"]["rows"][4]["value"] = "70.000"
     gaps = line_gaps(stmt, form)
-    assert gaps["varlik"] == [("Özkaynak Yöntemiyle Değerlenen Yatırımlar", Decimal(70000), Decimal(30000), "bin TL")]
+    assert gaps["varlik"] == [("F.5", "Özkaynak Yöntemiyle Değerlenen Yatırımlar", Decimal(70000000),
+                               Decimal(30000000))]
     noted = note_declaration_above_bound(olcum, form, gaps)
-    assert "Beyandaki Özkaynak Yöntemiyle Değerlenen Yatırımlar satırı 70.000 bin TL; mali tabloda bu kalem " \
-           "30.000 bin TL." in noted.screens["varlik"].numerator_note
+    assert (f"{STATEMENT_ONLY_BOUND} Şirketin aynı döneme ait KAFİF beyanındaki oran (yüzde 9,00) bu sınırın "
+            "üstündedir.") in noted.screens["varlik"].numerator_note
     assert noted.screens["borc"] == olcum.screens["borc"]
 
 
-def test_a_line_the_statement_shows_as_zero_is_not_named(tkbb):
+def test_a_form_line_on_a_zero_statement_side_withholds_the_bound_sentence(tkbb):
     # BUCIM 30.06.2026 p4 prints «Özkaynak Yöntemi ile Değerlenen Yatırımlar
-    # 1.150.506.796»; a caption the parser did not read is 0 to the engine, so
-    # «mali tabloda bu kalem 0 TL» could be false: only the ratio is named
+    # 1.150.506.796», which the reading did not take: the engine sees 0, the
+    # form declares the line, and «mali tablodaki kalemlere göre üst sınırdır»
+    # could be false (wording review W1). Only the declared ratio is named.
     stmt = _statement()
     olcum = compute_olcum(stmt, tkbb)
     form = _form(varlik_pct=9.0, borc_pct=10.0)
     form["tables"]["F"]["rows"][4]["value"] = "70.000"
-    assert "varlik" not in line_gaps(stmt, form)
-    note = note_declaration_above_bound(olcum, form, line_gaps(stmt, form)).screens["varlik"].numerator_note
-    assert "beyanındaki oran (yüzde 9,00) bu sınırın üstündedir." in note and "Beyandaki" not in note
+    gaps = line_gaps(stmt, form)
+    assert gaps["varlik"] == [("F.5", "Özkaynak Yöntemiyle Değerlenen Yatırımlar", Decimal(70000000), Decimal(0))]
+    assert gaps_for_report(gaps)["varlik"] == [{"line": "F.5", "label": "Özkaynak Yöntemiyle Değerlenen Yatırımlar",
+                                                "declared_tl": 70000000.0, "statement_tl": 0.0}]
+    note = note_declaration_above_bound(olcum, form, gaps).screens["varlik"].numerator_note
+    assert STATEMENT_ONLY_BOUND not in note and "üst sınırdır" not in note
+    assert "Şirketin aynı döneme ait KAFİF beyanındaki oran (yüzde 9,00) bu ölçümün üstündedir." in note
+    assert "Beyandaki" not in note

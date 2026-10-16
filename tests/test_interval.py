@@ -314,7 +314,8 @@ def test_unreconciled_note_is_ignored(tkbb, lexicon):
     assert s.lower_pct == Decimal("0.00") and s.status == "beyana_bagli"
     cap = s.dipnot["captions"]["kisa_vadeli_borclanmalar"]
     assert cap["usable"] is False and cap["reconciles"] is False and cap["rows"] == []
-    assert any("mutabık değil" in w for w in cap["warnings"])
+    # the failure is worded as the reading's, never as a defect of the company's note
+    assert any("otomatik eşleştirilemedi" in w for w in cap["warnings"])
 
 
 def test_reconciliation_claim_is_verified_not_trusted(tkbb, lexicon):

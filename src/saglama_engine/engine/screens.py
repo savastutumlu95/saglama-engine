@@ -347,6 +347,28 @@ def _check_within(code: str, adj_total: Decimal, cap_sum: Decimal, cap_label: st
         )
 
 
+# The bound sentence of the varlık and borç screens. It describes the method:
+# the suspect statement captions taken whole, minus what the notes prove. It
+# makes no claim about the company's own KAFİF figures, which can count more on
+# a line than the statement prints (engine/beyan_siniri.py, SASA 2026/6A).
+BOUND_SENTENCE = "Oran bu nedenle mali tablodaki kalemlere göre üst sınırdır."
+PARTICIPATION_DEDUCTION_NOTE = (
+    "(Katılım bankası kredileri ve kira sertifikaları ancak dipnotta ayrıca "
+    "gösterildiğinde düşülür; bu ölçümde düşülen tutar yoktur.)"
+)
+EXTENSION_ADDED_NOTE = (
+    "Ana borç toplamının dışında ayrı satırda gösterilen finansal yükümlülükler, "
+    "bölüm toplamıyla doğrulandıktan sonra ihtiyaten bir kez eklendi."
+)
+EXTENSION_BOUND_SENTENCE = "Ek kalemler kullanıldığı için oran mali tablodaki kalemlere göre üst sınırdır."
+EXTENSION_ASSUMPTION_NOTE = (
+    "Bu bir varsayımdır: bu kalemlerin faizli olduğu ispatlanmış değildir. Rehber 6.2 "
+    "kiralama borçlarını uygun borçlar arasında sayar; ancak bu tek başına 6J indirimi "
+    "için yeterli değildir, her indirim kendi kaynağıyla gösterilir. "
+    + EXTENSION_BOUND_SENTENCE
+)
+
+
 def _bound_note(kind: str, uses: dict[str, _AdjUse]) -> tuple[bool, str]:
     """Bounded flag + honest Turkish note for the SUBTRACTIVE adjustments
     (5G / 6J — and their screens only; gelir builds its own note because 4B's
@@ -360,19 +382,22 @@ def _bound_note(kind: str, uses: dict[str, _AdjUse]) -> tuple[bool, str]:
     elif kind == "borc":
         parts.append("Şüpheli borç kalemleri (6I) kamuya açık tablodan tam alındı.")
     if defaulted:
+        # the engine never takes a deduction from the company's KAFİF form (the
+        # record shows the declaration beside the measurement); only a note
+        # that proves a row permissible is deducted (SASA 2026/6A, wording review)
         parts.append(
-            f"Şirket beyanına bağlı düzeltme(ler) {', '.join(defaulted)} bilinmiyor; "
-            "0 varsayıldı."
+            f"Şirketin beyanındaki indirimler ({', '.join(defaulted)}) ölçüme alınmaz; "
+            "mali tablo ve dipnotlardan doğrulanamadıkları için 0 alındı."
         )
     if partial:
         parts.append(
             f"Düzeltme(ler) {', '.join(partial)} dipnotlardan ispatlanabilen kadarıyla "
-            "düşüldü; ayrıştırılamayan kalemler ihtiyat gereği payda bırakıldı."
+            "düşüldü; ayrıştırılamayan kalemler ihtiyat gereği payın içinde bırakıldı."
         )
     if exact:
         parts.append("Düzeltmeler eksiksiz beyan edildi; oran bire bir hesaptır.")
     else:
-        parts.append("Oran bu nedenle üst sınırdır; gerçek oran bundan yüksek çıkmaz.")
+        parts.append(BOUND_SENTENCE)
     return (not exact, " ".join(parts))
 
 
@@ -402,7 +427,9 @@ def _dipnot_sentences(ev: ScreenEvidence | None, unit: str | None, exact: bool) 
         if extra > 0:
             bits.append(f"ve {extra} satır daha")
         parts.append(f"{c.label}: " + "; ".join(bits) + ".")
-    unusable = [w for c in ev.captions.values() if not c.usable for w in c.warnings]
+    # one line per distinct reason: two borrowing rows of one caption that cite
+    # the same note (EKSUN note 4) give the same sentence
+    unusable = list(dict.fromkeys(w for c in ev.captions.values() if not c.usable for w in c.warnings))
     if unusable:
         parts.append("Kullanılamayan dipnot: " + " ".join(unusable))
     if not ev.has_usable and not exact:
@@ -452,7 +479,7 @@ def _numerator_gelir(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _Numer
     elif not d.exhaustive:
         parts.append(
             "4D dipnotlardan ispatlanabilen kadarıyla düşüldü. Ayrıştırılamayan "
-            "kalemler ihtiyat gereği payda kaldı. 4C tarafı için oran üst sınırdır."
+            "kalemler ihtiyat gereği payın içinde kaldı. 4C tarafı için oran üst sınırdır."
         )
         if notes_adj is None and ev is not None and ev.proven_clean > 0:
             parts.append("Tabloda 4D bloğu bulunduğu için dipnot indirimi ayrıca uygulanmadı.")
@@ -547,10 +574,7 @@ def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _N
     if notes_adj is None and ev is not None and ev.proven_clean > 0 and not j.defaulted:
         note += " Tabloda 6J bloğu bulunduğu için dipnot indirimi ayrıca uygulanmadı."
     if j.defaulted:
-        note += (
-            " (Katılım bankası kredisi / kira sertifikası ayrımı halka açık "
-            "tablodan görünmez; beyan yoksa 0 alınır.)"
-        )
+        note += " " + PARTICIPATION_DEDUCTION_NOTE
     if i_sum == 0:
         # a zero suspect side rests entirely on the parser's completeness claim
         note += (
@@ -561,11 +585,12 @@ def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _N
     comps: dict[str, Any] = {"I_toplam": i_sum, "J_toplam": j.total, "J_dayanak": j.basis}
     if stmt.has_liability_additions:
         bounded = True
-        note = (
-            "Mevcut borç kalemlerine, ana toplamda bulunmadığı bölüm ara toplamıyla "
-            "doğrulanan ayrı finansal yükümlülükler bir kez eklendi. "
-            f"6J indirimi {j.total} olarak korundu. " + _liability_extension_note()
-        )
+        note = EXTENSION_ADDED_NOTE + " "
+        if j.total > 0:
+            # a deduction the notes prove (LKMNH 30.06.2026 note 6, kira
+            # sertifikası) still applies to the extended numerator
+            note += f"6J satırında {format_amount_tr(j.total, stmt.unit)} düşüldü. "
+        note += _liability_extension_note()
         comps.update(_liability_extension_components(stmt))
     # lower bound: the exact side, else the best PROVEN-impure evidence — the
     # notes' faiz rows and/or the hand-transcribed dipnot borrowing breakdown
@@ -598,15 +623,9 @@ def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _N
 
 
 def _liability_extension_note() -> str:
-    return (
-        "[VARSAYIM] Bu ekleme ihtiyatlı sunum normalizasyonudur. Kalemlerin faizli "
-        "veya katılım ilkelerine aykırı olduğu ispatlanmış değildir. Kiralama "
-        "borçları Rehber 6.2'de uygun borçlar arasında sayılır. Bu sınıflama tek "
-        "başına otomatik 6J indirimi üretmez. I'ya dahil tutarın indirimi ayrıca "
-        "kaynakla doğrulanmalıdır (KAFİF 6I/6J, Rehber 6.1 ve 6.2). Ek kalemler "
-        "kullanıldığı için oran üst sınır olarak yayımlanır. Eksiksiz J beyanı "
-        "da bu sunum varsayımını kesin sınıflamaya dönüştürmez."
-    )
+    # plain Turkish, the same content as the English and Arabic texts of
+    # web/lib/i18n/motor.ts (wording review 17.10.2026: no bracketed tag)
+    return EXTENSION_ASSUMPTION_NOTE
 
 
 def _liability_extension_components(stmt: ParsedStatement) -> dict[str, Any]:

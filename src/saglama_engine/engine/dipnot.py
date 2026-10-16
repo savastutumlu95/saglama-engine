@@ -39,7 +39,13 @@ a participation-account profit share flips a ``faiz`` row to ``uygun``);
 declaration phrases (a bare compliance claim by the company) never change the
 class: the claim is written into the row note as a documented question for the
 Committee, because a claim is not evidence and the Rehber's reading of the
-label stands.
+label stands. A rule marked ``match_footnote`` (permissible instruments only:
+the kira sertifikası and the participation banks by name) also decides a row
+whose label names nothing (catch-all words, or the low-priority bare «banka
+kredileri») from that row's own footnote, when the footnote names nothing else
+(LKMNH 30.06.2026 note 6: «Kısa vadeli diğer finansmanlar*», «(*) … kira
+sertifikası (sukuk) …»). The footnote names the instrument; it is not a
+compliance claim.
 
 NOTES_CONTRACT v0.2 (additive) is consumed too:
 
@@ -82,6 +88,7 @@ from .statements import (
     AdjustmentItem,
     ParsedStatement,
     _CAPTION_ALIASES,
+    _IR_PARSER_COMPONENTS,
     _IR_PARSER_MAP,
     _exact_sum,
 )
@@ -104,6 +111,9 @@ ORIGIN_FACE = "bilanco"
 # label words that make a rate cell inconclusive: the company presents the
 # financing as a profit share or a participation-finance instrument
 _RATE_INCONCLUSIVE = ("kâr pay", "kar pay", "katılım", "katılma", "murabaha", "sukuk", "kira sertifika")
+# catch-all words: a label (or footnote) matching only these names no instrument
+_GENERIC_TOKENS = frozenset({"diğer", "çeşitli", "sair"})
+FOOTNOTE_NOTE_TR = "satır adı kalemi adlandırmıyor; satırın dipnot açıklaması adlandırıyor"
 
 # extractor warning classes that never block reconciliation (mirrors
 # saglama_engine.ir.notes.INFO_CLASSES; a test pins the two together)
@@ -116,24 +126,26 @@ NOTE_REASON_TR: dict[str, str] = {
     "heading_not_found": "bu kalem için dipnot bulunamadı",
     "heading_topic_mismatch": "dipnot başlığı kalemi adlandırmıyor",
     "reconciles_blocked": "dipnot başlığı kalemi adlandırmıyor",
-    "sum_mismatch": "dipnot toplamı tablo kalemiyle tutmuyor",
-    "total_mismatch": "dipnot toplamı tablo kalemiyle tutmuyor",
-    "subtotal_mismatch": "dipnot ara toplamı satırlarıyla tutmuyor",
+    # a failed automatic match is Sağlama's reading, not a defect of the
+    # company's note (OZRDN note 5, ZEDUR note 6, GOKNR note 11 reconcile by hand)
+    "sum_mismatch": "dipnot tutarları bu kalemle otomatik eşleştirilemedi",
+    "total_mismatch": "dipnot tutarları bu kalemle otomatik eşleştirilemedi",
+    "subtotal_mismatch": "dipnotun ara toplamı okunan satırlarla otomatik eşleştirilemedi",
     "region_open": "dipnot bölümünün sonu belirlenemedi",
     "table_choice": "dipnotta kalemi açıklayan tablo belirlenemedi",
     "ambiguous_columns": "dipnot tablosunun sütunları güvenle okunamadı",
     "no_table": "dipnotta tablo bulunamadı",
     "no_rows": "dipnotta satır bulunamadı",
     "side_not_found": "dipnotta kalemin tablosu bulunamadı",
-    "blank_current_cell": "dipnot satırında cari dönem tutarı boş",
+    "blank_current_cell": "dipnot satırlarının cari dönem tutarı otomatik okunamadı",
     "unreadable_token": "dipnot satırındaki tutar okunamadı",
     "non_integer_amount": "dipnot tutarı tam sayı değil",
-    "statement_value_suspect": "tablo tutarı ile dipnot sütunu çelişiyor",
+    "statement_value_suspect": "tablo tutarı dipnot sütunuyla otomatik eşleştirilemedi",
     "statement_value_unusable": "tablo tutarı okunamadı",
     "joint_ambiguous": "dipnot tablosu kalemlere tek biçimde bölünemedi",
     "extractor_error": "dipnot okunurken hata oluştu",
 }
-NOTE_REASON_DEFAULT_TR = "dipnot tablo kalemiyle mutabık değil"
+NOTE_REASON_DEFAULT_TR = "dipnot bu kalemle otomatik eşleştirilemedi"
 NOTE_REASON_CONDENSED_TR = " (özet ara dönem raporu)"
 
 # which engine captions feed which screen (KAFİF 4C / 5F / 6I sides)
@@ -146,9 +158,15 @@ _CAPTION_SCREEN: dict[str, str] = {
     cap: kind for kind, caps in SCREEN_CAPTIONS.items() for cap in caps
 }
 
-# notes-file key (IR parser line_items key, engine key or alias) -> engine caption
+# notes-file key (IR parser line_items key, engine key or alias) -> engine caption.
+# The borrowing rows read without a heading (parser >= 0.4.18: «Banka
+# kredileri», «İhraç Edilmiş Borçlanma Araçları», «Finansal Borçlar») have
+# notes under their own codes and feed the caption they sum into.
+COMPONENT_NOTE_KEYS: frozenset[str] = frozenset(
+    code for codes in _IR_PARSER_COMPONENTS.values() for code in codes)
 NOTE_KEY_TO_CAPTION: dict[str, str] = {
     **{code: eng for eng, codes in _IR_PARSER_MAP.items() for code in codes},
+    **{code: eng for eng, codes in _IR_PARSER_COMPONENTS.items() for code in codes},
     **{eng: eng for eng in _IR_PARSER_MAP},
     **_CAPTION_ALIASES,
 }
@@ -254,6 +272,15 @@ class Rule:
     priority: int
     bases: tuple[Basis, ...]
     note: str = ""
+    # the rule may also be read from the row's own footnote when the row label
+    # names nothing (see Lexicon.classify); permissible rules only
+    match_footnote: bool = False
+
+    @property
+    def generic(self) -> bool:
+        """A rule that matches only catch-all words («diğer», «çeşitli», «sair»)
+        says nothing about the instrument."""
+        return set(self.match) <= _GENERIC_TOKENS
 
     def basis_for(self, screen: str) -> Basis:
         for b in self.bases:
@@ -292,23 +319,57 @@ class Lexicon:
                     return basis
         return None
 
+    def _candidates(self, text: str, context: str, screen: str) -> list[tuple[Rule, str, bool]]:
+        """Rules whose match tokens occur in ``text``; ``unless`` tokens are
+        searched in ``context`` (the label and the footnote)."""
+        out: list[tuple[Rule, str, bool]] = []
+        for rule in self.rules:
+            if screen not in rule.screens:
+                continue
+            if not any(tok in text for tok in rule.match):
+                continue
+            category, overridden = rule.category, False
+            if rule.unless and any(tok in context for tok in rule.unless):
+                category, overridden = "uygun", True
+            out.append((rule, category, overridden))
+        return out
+
+    def _footnote_classification(self, foot: str, screen: str,
+                                 matched: tuple[str, ...]) -> Classification | None:
+        """A row whose label names nothing («Kısa vadeli diğer finansmanlar*»)
+        is decided by its own footnote when the footnote names a permissible
+        instrument and nothing else: LKMNH 30.06.2026 note 6, «(*) Şirket'in
+        ihraç ettiği kira sertifikası (sukuk) ve kıst kar payı gideri
+        tutarıdır.» (Rehber 6.2). A footnote that also names a loan, a bank
+        that is not a participation bank or interest decides nothing, and a
+        note heading never decides: it covers every row of the note."""
+        if not foot:
+            return None
+        found = [c for c in self._candidates(foot, foot, screen) if not c[0].generic]
+        eligible = [c for c in found if c[0].match_footnote and c[1] == "uygun"]
+        if not eligible or {category for _, category, _ in found} != {"uygun"}:
+            return None
+        rule = max(eligible, key=lambda c: c[0].priority)[0]
+        basis = rule.basis_for(screen)
+        note = f"{rule.id}: {CATEGORY_LABEL_TR['uygun']} (Rehber {basis.clause}); {FOOTNOTE_NOTE_TR}"
+        return Classification("uygun", rule.id, basis.clause, basis.quote, note,
+                              tuple(dict.fromkeys((*matched, *(r.id for r, _, _ in found)))))
+
     def classify(self, label: Any, footnote: Any, screen: str) -> Classification:
         """Classify one note row for one screen (see module docstring)."""
         if screen not in SCREEN_KINDS:
             raise ValueError(f"unknown screen kind {screen!r}")
         lab = normalise_label(label)
-        both = (lab + " " + normalise_label(footnote)).strip()
-        candidates: list[tuple[Rule, str, bool]] = []
-        for rule in self.rules:
-            if screen not in rule.screens:
-                continue
-            if not any(tok in lab for tok in rule.match):
-                continue
-            category, overridden = rule.category, False
-            if rule.unless and any(tok in both for tok in rule.unless):
-                category, overridden = "uygun", True
-            candidates.append((rule, category, overridden))
+        foot = normalise_label(footnote)
+        both = (lab + " " + foot).strip()
+        candidates = self._candidates(lab, both, screen)
         matched = tuple(r.id for r, _, _ in candidates)
+        if all(r.priority < 0 for r, _, _ in candidates):
+            # the label names nothing a rule of its own decides («diğer …»,
+            # bare «banka kredileri»): the row's footnote may
+            by_footnote = self._footnote_classification(foot, screen, matched)
+            if by_footnote is not None:
+                return by_footnote
         if not candidates:
             return Classification(
                 self.default_category, None, None, None,
@@ -413,10 +474,17 @@ def parse_lexicon(raw: dict[str, Any], source_path: Path) -> Lexicon:
         if not basis_list or basis_raw is None:
             raise RulesetError(f"{rctx}: basis missing; alıntısız kural sözlüğe giremez")
         bases = tuple(_parse_basis(b, sources, f"{rctx} basis") for b in basis_list)
+        match_footnote = r.get("match_footnote", False)
+        if not isinstance(match_footnote, bool):
+            raise RulesetError(f"{rctx}: match_footnote must be a boolean")
+        if match_footnote and category != "uygun":
+            # a footnote may prove a row permissible; it never proves interest
+            raise RulesetError(f"{rctx}: match_footnote is allowed on uygun rules only")
         rules.append(Rule(
             id=rid, category=category, screens=tuple(screens_raw), match=match,
             unless=unless, priority=priority, bases=bases,
             note=" ".join(str(r.get("note", "")).split()),
+            match_footnote=match_footnote,
         ))
     phrases = _tokens(raw.get("declaration_phrases"), f"{ctx} declaration_phrases")
     return Lexicon(
@@ -827,7 +895,12 @@ def _caption_evidence(
     label = "; ".join(dict.fromkeys(n.label for n in shown))
     pages = tuple(sorted({p for n in shown for p in n.pages}))
     covered = _exact_sum((n.statement_value for n in usable_notes), caption)  # type: ignore[misc]
-    single_code = len(_IR_PARSER_MAP.get(caption, (caption,))) == 1
+    # A caption read from one parser code must be covered whole. A caption the
+    # engine sums from several codes (KV and UV halves, or borrowing rows
+    # without a heading: LKMNH «Banka kredileri» + «İhraç Edilmiş Borçlanma
+    # Araçları») may be covered in part: each note covers its own row.
+    single_code = (len(_IR_PARSER_MAP.get(caption, (caption,))) == 1
+                   and not any(n.key in COMPONENT_NOTE_KEYS for n in notes))
     if usable_notes and covered > caption_value:
         warnings.append(
             f"{label} ({name}): dipnot tutarı ({covered}) tablo kalemini "

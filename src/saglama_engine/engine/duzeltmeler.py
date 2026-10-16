@@ -86,6 +86,49 @@ def _verify_evidence(evidence: Any, repo_root: Path, where: str) -> None:
             raise CorrectionIntegrityError(f"{where}.pages: unique positive page integers required")
 
 
+SCREENS = ("gelir", "varlik", "borc")
+
+
+def _verify_published_figure(figure: Any, where: str) -> None:
+    """``yayimlanan``: the measurement a correction announces (screen, period
+    label and upper bound in percent), checked against the export below."""
+    if not isinstance(figure, dict) or set(figure) != {"ekran", "donem", "ust_sinir_pct"}:
+        raise CorrectionIntegrityError(f"{where}: ekran, donem and ust_sinir_pct required")
+    if figure["ekran"] not in SCREENS:
+        raise CorrectionIntegrityError(f"{where}.ekran: unknown screen")
+    _text(figure, "donem", where)
+    value = figure["ust_sinir_pct"]
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 100:
+        raise CorrectionIntegrityError(f"{where}.ust_sinir_pct: percentage required")
+
+
+def published_figure_mismatches(entries: list[dict[str, Any]],
+                                measurements: dict[str, dict[str, Any]]) -> list[str]:
+    """The entries whose announced figure (``yayimlanan``) the export does not
+    publish. A correction note must never go out beside a measurement it does
+    not describe: the 16.10.2026 notes describe parses that live in the
+    git-ignored data folder, and an export run without them (or with the stale
+    16.09 files) would print a dated note about a figure the page does not show.
+    ``measurements``: ticker -> the exported «olcum» block."""
+    out: list[str] = []
+    for e in entries:
+        figure = e.get("yayimlanan")
+        if not isinstance(figure, dict):
+            continue
+        olcum = measurements.get(e["ticker"])
+        if not olcum:
+            out.append(f"{e['ticker']} {e['date']}: the note announces {figure}, the export publishes no measurement")
+            continue
+        ratio = (olcum.get("ratios") or {}).get(figure["ekran"]) or {}
+        upper = ratio.get("upper_pct", ratio.get("value_pct"))
+        if olcum.get("period") != figure["donem"] or upper is None \
+                or round(float(upper), 2) != round(float(figure["ust_sinir_pct"]), 2):
+            out.append(f"{e['ticker']} {e['date']}: the note announces {figure['ekran']} "
+                       f"{figure['ust_sinir_pct']} for {figure['donem']}, the export publishes "
+                       f"{upper} for {olcum.get('period')}")
+    return out
+
+
 def load_corrections(
     curated_dir: Path, *, as_of: date | None = None, repo_root: Path | None = None,
 ) -> list[dict[str, Any]]:
@@ -145,6 +188,8 @@ def load_corrections(
             _text(entry, key, where)
         effective_date = _iso_date(entry.get("date"), f"{where}.date")
         _verify_evidence(entry.get("kanit"), root, f"{where}.kanit")
+        if "yayimlanan" in entry:
+            _verify_published_figure(entry["yayimlanan"], f"{where}.yayimlanan")
         if effective_date <= cutoff:
             out.append(entry)
     return out
