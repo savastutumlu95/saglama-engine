@@ -604,7 +604,7 @@ class _Audit:
             if ticker != path.stem.upper():
                 self.add("HISSE_TICKER_MISMATCH", path, "Filename and row ticker disagree.", ticker)
             peer = by_ticker.get(ticker)
-            shared = ("ticker", "name", "sector", "official", "olcum", "olcum_durum", "beyan")
+            shared = ("ticker", "name", "kap_unvan", "sector", "official", "olcum", "olcum_durum", "beyan")
             if peer is None or any(peer.get(key) != row.get(key) for key in shared):
                 self.add("SITE_MEASUREMENT_MISMATCH", path, "Detail shared fields differ from universe or ticker is absent there.", ticker)
             if row.get("olcum") is None and isinstance(row.get("arindirma"), dict) and row["arindirma"].get("oran_pct") is not None:
@@ -624,6 +624,66 @@ class _Audit:
             claimed = counts.get(key)
             if type(claimed) is not int or claimed != actual:
                 self.add("SITE_COUNT_MISMATCH", directory / "meta.json", f"counts.{key}={claimed!r}; actual file-derived count={actual}.")
+        self.periods(directory, documents, by_ticker)
+
+    def periods(self, directory: Path, documents: dict[Path, Any], by_ticker: dict[str, Any]) -> None:
+        """``donemler.json`` (official index changes per period), when present: each
+        period's announcement PDF resolves to local evidence with its archived fetch,
+        every intra-period row carries a dated https source, every ticker a period
+        names has a company record, and each BIST Katılım Tüm change that has taken
+        effect appears as a dated event on that record."""
+        path = directory / "donemler.json"
+        if not path.is_file():
+            return
+        data = documents.get(path)
+        if data is None:
+            return  # read() already recorded FILE_UNREADABLE
+        periods = data.get("donemler")
+        if not isinstance(periods, list):
+            self.add("DONEMLER_INVALID", path, "donemler must be a list.")
+            return
+        self.report.counts["donem_periods"] = len(periods)
+        for period in periods:
+            if not isinstance(period, dict):
+                self.add("DONEMLER_INVALID", path, "Each period must be an object.")
+                continue
+            code = str(period.get("donem_kodu", ""))
+            source = period.get("kaynak")
+            self.source(source, path, None, code, self.decision)
+            if isinstance(source, dict) and source.get("alternatif") is not None:
+                self.source(source["alternatif"], path, None, code, self.decision)
+            indices = period.get("endeksler")
+            if not isinstance(indices, dict) or not isinstance(indices.get("XKTUM"), dict):
+                self.add("DONEMLER_INVALID", path, "A period requires its XKTUM changes.", None, code)
+                continue
+            named: set[str] = set()
+            for block in indices.values():
+                if isinstance(block, dict):
+                    for key in ("alinan", "cikarilan", "yedek"):
+                        named.update(str(t) for t in block.get(key) or [])
+            for row in period.get("donem_ici") or []:
+                row = row if isinstance(row, dict) else {}
+                named.add(str(row.get("kod", "")))
+                row_source = row.get("kaynak")
+                if (not isinstance(row_source, dict) or not str(row_source.get("url", "")).startswith("https://")
+                        or _period(row_source.get("date")) is None):
+                    self.add("DONEM_ROW_SOURCE_MISSING", path, "An intra-period change needs an https source with its date.",
+                             str(row.get("kod") or "") or None, code)
+            for ticker in sorted(named - set(by_ticker)):
+                self.add("DONEM_TICKER_MISSING", path,
+                         "A ticker named by an official change has no company record (published records must not 404).",
+                         ticker, code)
+            start = _period((period.get("donem") or {}).get("baslangic"))
+            if start is None or start > self.decision.date():
+                continue
+            for key, event in (("alinan", "endekse_alindi"), ("cikarilan", "endeksten_cikarildi")):
+                for ticker in indices["XKTUM"].get(key) or []:
+                    page = documents.get(directory / "hisse" / f"{ticker}.json") or {}
+                    timeline = page.get("timeline") if isinstance(page, dict) else None
+                    if not any(isinstance(e, dict) and e.get("event") == event and e.get("date") == start.isoformat()
+                               for e in timeline or []):
+                        self.add("OFFICIAL_EVENT_MISSING", path,
+                                 f"The record lacks the {event} event dated {start.isoformat()}.", str(ticker), code)
 
 
 def audit_publication(*, parsed_dir: Path, site_dir: Path, rulesets_dir: Path,

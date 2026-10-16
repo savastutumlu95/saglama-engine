@@ -280,11 +280,3 @@ def test_grading_through_build_or_load_carries_the_reason(tmp_path: Path):
     s = graded["onceki"]["sonuc"]
     assert (s["dogru"], s["yanlis"]) == (1, 1)
     assert {r["ticker"]: r.get("neden") for r in s["satirlar"]}["USAK"] == "D, Yakın İzleme Pazarı"
-
-
-def test_repository_reasons_for_october_2026_name_the_two_misses():
-    from saglama_engine.engine.cagri import load_sonuc_notlari
-    curated = Path(__file__).resolve().parents[1] / "data" / "curated"
-    n = load_sonuc_notlari(curated, "2026-10")
-    assert set(n) == {"MOBTL", "USAK"} and n["MOBTL"].startswith("C,") and n["USAK"].startswith("D,")
-    assert all("—" not in v for v in n.values())

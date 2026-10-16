@@ -637,3 +637,94 @@ def test_policy_findings_disclose_but_integrity_findings_block(archive):
     broken = audit_publication(**archive[0])
     assert broken.blocked is True
     assert any(f.blocking for f in broken.findings)
+
+
+# --------------------------------------------------------------------------- #
+# official index changes (site/donemler.json) and the new record fields
+# --------------------------------------------------------------------------- #
+ANNOUNCEMENT = b"%PDF-1.4 synthetic periodic-change announcement"
+ANNOUNCEMENT_SHA = hashlib.sha256(ANNOUNCEMENT).hexdigest()
+
+
+def _period_site(archive, *, event: bool = True) -> dict:
+    """An archived announcement PDF with its manifest, a period naming TEST, and
+    (by default) the matching dated event on TEST's record."""
+    config, paths, _, row, _ = archive
+    rules = config["raw_dirs"][0] / "rules"
+    rules.mkdir()
+    (rules / "duyuru.pdf").write_bytes(ANNOUNCEMENT)
+    _write(rules / "manifest.json", {"documents": [{
+        "file": "duyuru.pdf", "url": "https://www.borsaistanbul.com/files/duyuru.pdf",
+        "fetched_at": "2026-07-17T12:00:00Z", "http_status": 200, "sha256": ANNOUNCEMENT_SHA}]})
+    period = {
+        "donem_kodu": "2026-05",
+        "donem": {"ad": "Mayıs – Eylül 2026", "baslangic": "2026-05-01", "bitis": "2026-09-30"},
+        "ilan": {"tarih": "2026-04-27", "kap_bildirim": "1", "kap_url": "https://www.kap.org.tr/tr/Bildirim/1"},
+        "kaynak": {"label": "Borsa İstanbul duyurusu", "url": "https://www.borsaistanbul.com/files/duyuru.pdf",
+                   "file": "data/raw/rules/duyuru.pdf", "sha256": ANNOUNCEMENT_SHA,
+                   "fetched_at": "2026-07-17T12:00:00Z"},
+        "endeksler": {"XKTUM": {"alinan": ["TEST"], "cikarilan": [], "yedek": []}},
+        "donem_ici": [{"etkin_tarih": "2026-06-01", "kod": "TEST", "olay": "endekse_alindi",
+                       "endeksler": ["XK100"], "neden": None, "aciklama": "Örnek.",
+                       "kaynak": {"label": "KAP bildirimi 2", "url": "https://www.kap.org.tr/tr/Bildirim/2",
+                                  "date": "2026-05-29"}}],
+    }
+    _write(config["site_dir"] / "donemler.json", {"guncel": "2026-05", "donemler": [period]})
+    detail = dict(row)
+    if event:
+        detail["timeline"] = [{"date": "2026-05-01", "event": "endekse_alindi", "detail": "BIST Katılım Tüm",
+                               "source": {"label": "Borsa İstanbul duyurusu",
+                                          "url": "https://www.borsaistanbul.com/files/duyuru.pdf"}}]
+    _write(paths["detail"], detail)
+    return period
+
+
+def _rewrite_period(archive, period: dict) -> None:
+    _write(archive[0]["site_dir"] / "donemler.json", {"guncel": period["donem_kodu"], "donemler": [period]})
+
+
+def test_period_file_with_archived_announcement_passes(archive):
+    _period_site(archive)
+    report = audit_publication(**archive[0])
+    assert report.findings == []
+    assert report.counts["donem_periods"] == 1
+    assert report.counts["site_json_files"] == 5
+
+
+def test_period_file_announcement_must_match_its_archived_bytes_and_fetch(archive):
+    period = _period_site(archive)
+    period["kaynak"]["fetched_at"] = "2026-07-17T12:00:01Z"
+    _rewrite_period(archive, period)
+    assert "SOURCE_FETCH_MANIFEST_MISMATCH" in _codes(archive)
+    period["kaynak"]["fetched_at"] = "2026-07-17T12:00:00Z"
+    period["kaynak"]["sha256"] = "1" * 64
+    _rewrite_period(archive, period)
+    report = audit_publication(**archive[0])
+    assert report.blocked and {"SOURCE_FILE_UNRESOLVED", "SOURCE_HASH_MISMATCH"} & {f.code for f in report.findings}
+
+
+def test_period_names_must_have_records_and_events(archive):
+    period = _period_site(archive, event=False)
+    assert "OFFICIAL_EVENT_MISSING" in _codes(archive)
+    period["endeksler"]["XKTUM"]["cikarilan"] = ["GONE"]
+    _rewrite_period(archive, period)
+    report = audit_publication(**archive[0])
+    missing = [f for f in report.findings if f.code == "DONEM_TICKER_MISSING"]
+    assert [f.ticker for f in missing] == ["GONE"] and missing[0].severity == "STOP-SHIP"
+
+
+def test_intra_period_rows_need_a_dated_https_source(archive):
+    period = _period_site(archive)
+    period["donem_ici"][0]["kaynak"] = {"label": "KAP bildirimi 2", "url": "http://kap.org.tr/2"}
+    _rewrite_period(archive, period)
+    assert "DONEM_ROW_SOURCE_MISSING" in _codes(archive)
+    _write(archive[0]["site_dir"] / "donemler.json", {"donemler": "2026-05"})
+    assert "DONEMLER_INVALID" in _codes(archive)
+
+
+def test_kap_unvan_must_match_between_universe_and_record(archive):
+    _, paths, _, row, _ = archive
+    _row(archive, {**row, "kap_unvan": "TEST SANAYİ A.Ş."})
+    assert audit_publication(**archive[0]).findings == []
+    _write(paths["detail"], {**row, "kap_unvan": "BAŞKA A.Ş."})
+    assert "SITE_MEASUREMENT_MISMATCH" in _codes(archive)

@@ -28,6 +28,7 @@ the published call, not a recomputation, with the announced list.
 from __future__ import annotations
 
 import json
+import re
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
@@ -325,6 +326,29 @@ def build_cagri(companies: list[dict[str, Any]], tkbb: Any, *, as_of: date, done
 # --------------------------------------------------------------------------- #
 def frozen_path(curated_dir: Path, next_change: str) -> Path:
     return curated_dir / "cagri" / f"{next_change[:7]}.json"
+
+
+def frozen_call_members(curated_dir: Path) -> dict[str, str]:
+    """ticker -> name of every member of every frozen call
+    (``curated/cagri/<YYYY-MM>.json``; the ``-sonuc-notlari`` files are not calls).
+    A published call named these companies, so their records stay in the universe."""
+    out: dict[str, str] = {}
+    dizin = Path(curated_dir) / "cagri"
+    if not dizin.is_dir():
+        return out
+    for path in sorted(dizin.glob("*.json")):
+        if not re.fullmatch(r"\d{4}-\d{2}", path.stem):
+            continue
+        data = json.loads(path.read_text(encoding="utf-8"))
+        uyeler = data.get("uyeler") if isinstance(data, dict) else None
+        if not isinstance(uyeler, list):
+            raise ValueError(f"{path.name}: a frozen call needs its «uyeler» list")
+        for row in uyeler:
+            ticker = str((row or {}).get("ticker") or "").upper()
+            if not re.fullmatch(r"[A-Z0-9]{3,6}", ticker):
+                raise ValueError(f"{path.name}: member row without a valid ticker: {row!r}")
+            out.setdefault(ticker, str(row.get("name") or ""))
+    return out
 
 
 def period_start(next_change: str) -> date:
