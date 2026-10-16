@@ -54,4 +54,7 @@ def test_singular_total_label_is_the_balance_total():
 ])
 def test_current_portion_of_lease_liabilities_is_a_lease_row(caption, category):
     assert parser._extra_liability_category(norm(caption)) == category
-    assert parser._is_financial_liability(norm(caption)) is (category is not None)
+    # the bank-loan current portion is no lease row, but it is a financial
+    # liability (0.4.18): a borrowing component in KV, never a non-debt row
+    assert parser._is_financial_liability(norm(caption)) is True
+    assert (parser._borrowing_component_code(norm(caption), "kv") is None) is (category is not None)

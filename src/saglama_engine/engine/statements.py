@@ -407,6 +407,25 @@ _IR_PARSER_MAP: dict[str, tuple[str, ...]] = {
     "ozkaynak_yontemi_kar_zarar": ("ozkaynak_yontemi_kz_paylari",),
     **{key: (f"{key}_kv", f"{key}_uv") for key in EXTRA_LIABILITY_CAPTIONS},
 }
+# Borrowing rows the parser (>= 0.4.18) reads at the top level of a liability
+# section without a «Kısa/Uzun Vadeli Borçlanmalar» heading (bank loans, issued
+# debt, other borrowings; EKSUN/LKMNH 30.06.2026 p5). One parser code per
+# wording, each proven a section sibling; the engine sums them into the
+# borrowing caption the heading would have carried. Kept apart from
+# _IR_PARSER_MAP: the split KV/UV presence rule and the note readers keep
+# their meaning (ir.parse.BORROWING_COMPONENT_BASE is the parser side).
+_IR_PARSER_COMPONENTS: dict[str, tuple[str, ...]] = {
+    "kisa_vadeli_borclanmalar": ("kv_banka_kredileri", "kv_ihrac_edilmis_borclanma_araclari",
+                                 "kv_diger_borclanmalar", "kv_finansal_borclar"),
+    "uv_borclanmalarin_kv_kisimlari": ("uv_banka_kredilerinin_kv_kisimlari",),
+    "uzun_vadeli_borclanmalar": ("uv_banka_kredileri", "uv_ihrac_edilmis_borclanma_araclari",
+                                 "uv_diger_borclanmalar", "uv_finansal_borclar"),
+}
+
+
+def _parser_codes(key: str) -> tuple[str, ...]:
+    """Every parser code the engine caption ``key`` sums (components included)."""
+    return _IR_PARSER_MAP[key] + _IR_PARSER_COMPONENTS.get(key, ())
 
 
 def looks_like_ir_parser_output(data: dict[str, Any]) -> bool:
@@ -479,7 +498,7 @@ def _validate_liability_evidence(stmt: ParsedStatement) -> None:
     # prevents a canonical caller from folding an extra into a parent and also
     # submitting the same amount as an extension.
     for key in BASE_BORC_SUSPECTS + EXTRA_LIABILITY_CAPTIONS:
-        total = _exact_sum((_num(items[c], f"{ctx} {c}") for c in _IR_PARSER_MAP[key]
+        total = _exact_sum((_num(items[c], f"{ctx} {c}") for c in _parser_codes(key)
                             if c in items), f"{ctx} {key}")
         if total != stmt.caption(key):
             raise StatementError(f"{ctx}: evidence sum differs from caption {key}")
@@ -615,6 +634,10 @@ def _validate_liability_evidence(stmt: ParsedStatement) -> None:
                 category = ir_parser._extra_liability_category(normalized_caption)
                 if category is not None:
                     expected_code = f"ek_{category}_{section}"
+                if expected_code is None:
+                    # a top-level borrowing row without a borrowing heading
+                    # (parser 0.4.18, EKSUN p5 «Banka kredileri»)
+                    expected_code = ir_parser._borrowing_component_code(normalized_caption, section)
                 if expected_code is None and ir_parser._is_financial_liability(normalized_caption):
                     raise StatementError(f"{ctx}: unmapped financial sibling is not a nonsuspect row")
                 if "retained_code" not in row or row["retained_code"] != expected_code:
@@ -672,9 +695,10 @@ def _validate_liability_evidence(stmt: ParsedStatement) -> None:
                 raise StatementError(f"{ctx}: inconsistent reconciliation for one section")
             reconciliations[section] = recon
             for base in BASE_BORC_SUSPECTS:
-                for base_code in _IR_PARSER_MAP[base]:
+                for base_code in _parser_codes(base):
                     parent = items.get(base_code)
-                    parent_proof = parent.get("liability_component") if isinstance(parent, dict) else None
+                    parent_proof = ((parent.get("liability_component") or parent.get("borrowing_component"))
+                                    if isinstance(parent, dict) else None)
                     if isinstance(parent, dict) and parent.get("page") == item["page"] \
                             and ((isinstance(parent_proof, dict)
                                   and parent_proof.get("component_id") == component_id)
@@ -800,9 +824,9 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
         raise StatementError(f"{ctx}: 'line_items' must be a mapping")
     captions: dict[str, Any] = {}
     items, note_as_amount = _repair_note_number_amounts(items)
-    for eng_key, g_codes in _IR_PARSER_MAP.items():
+    for eng_key in _IR_PARSER_MAP:
         vals = []
-        for code in g_codes:
+        for code in _parser_codes(eng_key):
             if code not in items:
                 continue
             item = items[code]
@@ -889,7 +913,7 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
     }
     if any(captions[k] > 0 for k in EXTRA_LIABILITY_CAPTIONS):
         retained_codes = {*_LIAB_EVIDENCE_CODES,
-                          *(c for k in BORC_SUSPECTS for c in _IR_PARSER_MAP[k])}
+                          *(c for k in BORC_SUSPECTS for c in _parser_codes(k))}
         out["liability_evidence"] = {"line_items": deepcopy(
             {k: v for k, v in items.items() if k in retained_codes})}
     # non-calendar fiscal years (BORSK family): the parser detected a span not

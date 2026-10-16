@@ -14,7 +14,7 @@ import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal
 
-PARSER_VERSION = "0.4.17"
+PARSER_VERSION = "0.4.18"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -283,9 +283,10 @@ _EXTRA_LIABILITY_CAPTIONS = {
 # else; the family regex accepts the wording, the caption text itself is kept.
 _LEASE_FAMILY = re.compile(
     # «Operasyonel kiralama işlemlerinden borçlar» (SMART 31.03.2026 p4): a
-    # TFRS 16 lease liability like any other
+    # TFRS 16 lease liability like any other; «… kaynaklanan borçlanmalar»
+    # (GOLTS 31.03.2026 p4, SILVR p4) names the same liability
     r"^(?:(?:kisa|uzun) vadeli )?(?:operasyonel )?kiralama islem(?:ler)?inden "
-    r"(?:kaynaklanan |dogan )?(?:(?:kisa|uzun) vadeli )?(?:borclar|yukumlulukler|yukumlukler)$"
+    r"(?:kaynaklanan |dogan )?(?:(?:kisa|uzun) vadeli )?(?:borclar|borclanmalar|yukumlulukler|yukumlukler)$"
     # the current portion printed as a row of its own: «Kiralama işlemlerinden
     # borçların kısa vadeli kısımları» (PGSUS 30.06.2026 p5, KV), worded like
     # «Uzun vadeli borçlanmaların kısa vadeli kısımları»
@@ -321,6 +322,70 @@ def _extra_liability_category(caption_norm: str) -> str | None:
     return None
 
 
+# Borrowing rows printed at the top level of a liability section, without a
+# «Kısa/Uzun Vadeli Borçlanmalar» heading over them: «Banka kredileri»,
+# «Uzun vadeli (banka) kredilerin(in) kısa vadeli kısımları», «İhraç Edilmiş
+# Borçlanma Araçları», «Diğer kısa vadeli borçlanmalar» (EKSUN, LKMNH, KRPLS,
+# GOKNR) and «Finansal Borçlar», the issuers' own label of the borrowings line
+# (ALKIM 30.06.2026 p4 UV: note 11 «Uzun vadeli banka kredileri»; RODRG
+# 31.12.2025 p9). They are the KAP statement format's components of the
+# borrowing captions (the KOTON/OSTIM headings print them as sub-rows), and the
+# companies count them in KAFİF table I. Each wording has a code of its own:
+# one physical row per code, proven a section sibling by the exact section
+# reconciliation, and summed by the engine into the borrowing caption the
+# heading would have carried (BORROWING_COMPONENT_BASE). 0.4.17 read them as
+# non-debt rows and zero-filled the borrowing captions.
+BORROWING_COMPONENT_BASE: dict[str, str] = {
+    "kv_banka_kredileri": "kv_borclanmalar",
+    "kv_ihrac_edilmis_borclanma_araclari": "kv_borclanmalar",
+    "kv_diger_borclanmalar": "kv_borclanmalar",
+    "kv_finansal_borclar": "kv_borclanmalar",
+    "uv_banka_kredilerinin_kv_kisimlari": "uv_borclanmalarin_kv_kisimlari",
+    "uv_banka_kredileri": "uv_borclanmalar",
+    "uv_ihrac_edilmis_borclanma_araclari": "uv_borclanmalar",
+    "uv_diger_borclanmalar": "uv_borclanmalar",
+    "uv_finansal_borclar": "uv_borclanmalar",
+}
+BORROWING_COMPONENT_CODES = tuple(BORROWING_COMPONENT_BASE)
+_ISSUED_DEBT = r"ihrac edil(?:mis|en) (?:borclanma araclari|tahviller|bonolar|tahvil ve bonolar)"
+_BORROWING_COMPONENTS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
+    ("kv", "kv_banka_kredileri", re.compile(r"^(?:kisa vadeli )?banka kredileri$")),
+    ("kv", "kv_ihrac_edilmis_borclanma_araclari", re.compile(rf"^(?:kisa vadeli )?{_ISSUED_DEBT}$")),
+    ("kv", "kv_diger_borclanmalar",
+     re.compile(r"^(?:diger kisa vadeli|kisa vadeli diger|diger) borclanmalar$")),
+    ("kv", "kv_finansal_borclar", re.compile(r"^(?:kisa vadeli )?finansal borclar$")),
+    ("kv", "uv_banka_kredilerinin_kv_kisimlari",
+     re.compile(r"^(?:uzun vadeli )?(?:banka )?kredilerin(?:in)? kisa vadeli (?:kisimlari|kismi)$")),
+    ("uv", "uv_banka_kredileri", re.compile(r"^(?:uzun vadeli )?banka kredileri$")),
+    ("uv", "uv_ihrac_edilmis_borclanma_araclari", re.compile(rf"^(?:uzun vadeli )?{_ISSUED_DEBT}$")),
+    ("uv", "uv_diger_borclanmalar",
+     re.compile(r"^(?:diger uzun vadeli|uzun vadeli diger|diger) borclanmalar$")),
+    ("uv", "uv_finansal_borclar", re.compile(r"^(?:uzun vadeli )?finansal borclar$")),
+)
+
+
+def _borrowing_component_code(caption_norm: str, section: str | None) -> str | None:
+    """The borrowing-component code of a normalised caption in its section, or None."""
+    clean = _financial_liability_caption(caption_norm)
+    for component_section, code, pattern in _BORROWING_COMPONENTS:
+        if component_section == section and pattern.match(clean):
+            return code
+    return None
+
+
+# Any wording that names a borrowing (0.4.18). A row printing one is a
+# financial liability: mapped above, covered by a retained parent, or the
+# statement is refused; it is never read as a non-debt row (the 0.4.17 silent
+# zero-fill of EKSUN/LKMNH/KRPLS/GOKNR bank loans and issued bonds).
+_BORROWING_WORDING = re.compile(
+    r"\bborclanma"                                  # «… borçlanmalar», «borçlanma araçları»
+    r"|\bbanka kredi"                               # «Banka kredileri», «… banka kredilerinin …»
+    r"|\bkredilerin(?:in)? kisa vadeli"             # «Uzun vadeli kredilerin kısa vadeli kısımları»
+    r"|^(?:(?:kisa|uzun) vadeli )?krediler$"
+    r"|\bihrac edil(?:mis|en)\b|\bcikarilmis (?:tahvil|bono)"
+    r"|^(?:(?:kisa|uzun) vadeli )?(?:tahvil|bono)"
+    r"|^(?:(?:kisa|uzun) vadeli )?finansal borc"
+    r"|\bfaktoring borc")
 _EXTRA_LIABILITY_CATEGORIES = (*dict.fromkeys(_EXTRA_LIABILITY_CAPTIONS.values()), "finansal_kiralama_borclari")
 EXTRA_LIABILITY_CODES = tuple(f"ek_{category}_{section}"
                               for category in _EXTRA_LIABILITY_CATEGORIES
@@ -344,7 +409,27 @@ def _is_financial_liability(caption_norm: str) -> bool:
                     and any(word in caption_norm for word in ("borclar", "yukumlulukler")))
                 or _LEASE_FAMILY.match(caption_norm) is not None
                 or _FINANCE_LEASE_FAMILY.match(caption_norm) is not None
-                or _OTHER_FINANCIAL_FAMILY.match(caption_norm) is not None)
+                or _OTHER_FINANCIAL_FAMILY.match(caption_norm) is not None
+                or _BORROWING_WORDING.search(caption_norm) is not None)
+
+
+# The KAFİF 6I wordings the dictionary reads by exact match. A KV/UV row that
+# starts with one of them but carries more text («Diğer Borçlar 7 b», «Diğer
+# Borçlar 7.b», «Diğer Borçlar (7b)»: lettered note references the note rule
+# does not strip, or a longer caption) is a debt row the parser cannot place.
+# It refuses the statement (0.4.18); classed as a non-debt row it was silently
+# zero-filled, as HEKTS's «Diğer Borçlar 7b» rows were under 0.4.17.
+_DEBT_CAPTION_PREFIXES = ("diger borclar", "kisa vadeli borclanmalar", "uzun vadeli borclanmalar",
+                          "turev araclar", "turev finansal", "finans sektoru faaliyetlerinden borclar",
+                          "finans sektoru faaliyetleri borclari")
+
+
+def _unplaced_debt_caption(caption_norm: str, section: str | None) -> bool:
+    """True when a liability caption starts with a 6I debt wording but matches
+    no caption of the dictionary exactly in its section."""
+    clean = _financial_liability_caption(caption_norm)
+    return (section in ("kv", "uv") and clean.startswith(_DEBT_CAPTION_PREFIXES)
+            and _match_caption(clean, "bilanco", section, set()) is None)
 
 
 # the SPK statement format's own top-level liability captions (KAP «Finansal

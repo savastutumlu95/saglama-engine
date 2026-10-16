@@ -16,20 +16,23 @@ from saglama_engine.ir.parse import norm
 # --------------------------------------------------------------------------- #
 # captions, markers and rows                                                   #
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("caption, category", [
-    ("Kiralama İşlemlerinden Kaynaklanan Yükümlülükler", "kiralama_borclari"),
-    ("Kısa Vadeli Kiralama İşlemlerinden Doğan Yükümlülükler", "kiralama_borclari"),
-    ("Kira Yükümlülükleri", "kiralama_borclari"),
-    ("Kullanım Hakkı Yükümlülükleri", "kiralama_borclari"),
-    ("Operasyonel Kiralama İşlemlerinden Borçlar", "kiralama_borclari"),
-    ("Finansal Kiralama İşlemlerinden Borçlar", "finansal_kiralama_borclari"),
-    ("Uzun Vadeli Diğer Finansal Yükümlülükler", "diger_finansal_yukumlulukler"),
-    ("Banka Kredileri", None),
-    ("Kredi Kartı Borçları", None),
+@pytest.mark.parametrize("caption, category, financial", [
+    ("Kiralama İşlemlerinden Kaynaklanan Yükümlülükler", "kiralama_borclari", True),
+    ("Kısa Vadeli Kiralama İşlemlerinden Doğan Yükümlülükler", "kiralama_borclari", True),
+    ("Kira Yükümlülükleri", "kiralama_borclari", True),
+    ("Kullanım Hakkı Yükümlülükleri", "kiralama_borclari", True),
+    ("Operasyonel Kiralama İşlemlerinden Borçlar", "kiralama_borclari", True),
+    ("Kiralama İşlemlerinden Kaynaklanan Borçlanmalar", "kiralama_borclari", True),   # GOLTS 31.03.2026 p4
+    ("Finansal Kiralama İşlemlerinden Borçlar", "finansal_kiralama_borclari", True),
+    ("Uzun Vadeli Diğer Finansal Yükümlülükler", "diger_finansal_yukumlulukler", True),
+    # a bank loan is no lease, but it is a financial liability (0.4.18): a
+    # borrowing row, never read as a non-debt row
+    ("Banka Kredileri", None, True),
+    ("Kredi Kartı Borçları", None, False),
 ])
-def test_lease_wording_families(caption, category):
+def test_lease_wording_families(caption, category, financial):
     assert parser._extra_liability_category(norm(caption)) == category
-    assert parser._is_financial_liability(norm(caption)) is (category is not None)
+    assert parser._is_financial_liability(norm(caption)) is financial
 
 
 def test_finance_lease_code_exists_in_parser_and_engine():
