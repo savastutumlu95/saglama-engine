@@ -406,11 +406,16 @@ DECLARED_EXTENSION_NOTE = (
 )
 # when the balance-sheet leases are deducted and no note proves a deduction,
 # the company's own declared deductions are still not used (they cannot be
-# confirmed); the 0 of the plain sentence would no longer be true of 6J
+# confirmed); the 0 of the plain sentence would no longer be true of 6J. The
+# sentence states the rule: it does not presuppose that the company declares
+# other deductions (ZEDUR's form declares none besides leases, EDATA's only its
+# leases) nor blame the documents (EBEBK note 11 lists its murabaha financing;
+# fix round 17.10.2026)
 OTHER_DECLARED_DEDUCTIONS_SENTENCE = (
-    "Şirketin beyanındaki diğer indirimler (6J) ölçüme alınmaz; mali tablo ve "
-    "dipnotlardan doğrulanamadıkları için düşülmedi."
+    "Şirket beyanındaki 6J indirimleri ancak mali tablo veya dipnotla doğrulandığında düşülür."
 )
+# the lexicon rule that proves a note row to be a lease liability (Rehber 6.2)
+LEASE_RULE_IDS = frozenset({"kiralama_borcu"})
 # lexicon rules that name the instrument a footnote-decided row is (LKMNH
 # 30.06.2026 note 6: the row «Kısa vadeli diğer finansmanlar*» is the company's
 # own kira sertifikası; recheck 17.10.2026, finding 10)
@@ -652,23 +657,42 @@ def _instrument_sentences(ev: ScreenEvidence | None, unit: str | None) -> list[s
 class FaceLeases:
     """The lease liabilities the reader took from the balance sheet that the
     engine deducts under 6J (method version 3, Rehber 6.2): the standalone lease
-    rows and the confirmed lease sub-rows of a borrowing caption whose note does
-    not decompose that row (where it does, the note's own rows decide and
-    nothing is counted twice)."""
+    rows and the confirmed lease sub-rows of a borrowing caption, except a row
+    whose usable note itself proves the caption's lease rows (then the note's
+    own rows decide and nothing is counted twice)."""
 
     total: Decimal = Decimal(0)
     standalone: Decimal = Decimal(0)
     sub_rows: Decimal = Decimal(0)
     pages: tuple[int, ...] = ()
     rows: tuple[dict[str, Any], ...] = ()
-    # sub-rows left inside their caption: the note decomposes the row, or the
-    # printed cell does not confirm the amount
+    # rows left in the numerator for this deduction: the note proves the lease
+    # itself («dipnot»), or the printed cell does not confirm the amount («hucre»)
     kept: tuple[dict[str, Any], ...] = ()
+
+    def kept_total(self, neden: str) -> Decimal:
+        return _exact_sum((Decimal(str(r["value"])) for r in self.kept if r.get("neden") == neden),
+                          f"kiralama {neden}")
+
+
+def note_decides_lease(caption_ev: Any, code: str) -> bool:
+    """The caption's usable notes decompose the statement row read under
+    ``code`` AND themselves prove a lease row permissible (lexicon rule
+    ``kiralama_borcu``, Rehber 6.2): the note's own rows then decide the lease
+    and the balance-sheet row is not deducted a second time (BIMAS 30.06.2026
+    Dipnot 6, USAK Dipnot 4, TEZOL Dipnot 5). A note that covers the row with a
+    lump total, maturity buckets or loan rows only decides nothing about the
+    lease: the confirmed balance-sheet lease row is deducted (decision 2; KLSER
+    30.06.2026 Dipnot 11, AYEN Dipnot 5, SELEC Dipnot 6; fix round 17.10.2026)."""
+    if caption_ev is None or not caption_ev.covers(code):
+        return False
+    return any(r.category == "uygun" and r.rule_id in LEASE_RULE_IDS for r in caption_ev.rows)
 
 
 def face_leases(stmt: ParsedStatement, ev: ScreenEvidence | None) -> FaceLeases:
     rows: list[dict[str, Any]] = []
     kept: list[dict[str, Any]] = []
+    standalone_read = Decimal(0)
     standalone = Decimal(0)
     evidence = (stmt.liability_evidence or {}).get("line_items") or {}
     for key in LEASE_EXTRA_CAPTIONS:
@@ -678,13 +702,20 @@ def face_leases(stmt: ParsedStatement, ev: ScreenEvidence | None) -> FaceLeases:
             value = Decimal(str(item.get("value"))) if isinstance(item, dict) and item.get("value") is not None else None
             if value is None or value <= 0:
                 continue
+            standalone_read += value
+            row = {"code": code, "caption_text": str(item.get("caption_text") or ""),
+                   "value": value, "page": item.get("page"), "kind": "ayri_satir"}
+            # a note keyed to the standalone caption that proves the lease has
+            # already put it into the note-proven 6J: never deducted twice
+            if note_decides_lease(ev.captions.get(key) if ev is not None else None, code):
+                kept.append({**row, "neden": "dipnot"})
+                continue
             standalone += value
-            rows.append({"code": code, "caption_text": str(item.get("caption_text") or ""),
-                         "value": value, "page": item.get("page"), "kind": "ayri_satir"})
+            rows.append(row)
     # the standalone captions are what 6I sums; the evidence rows must account for them
-    if standalone != _sum(stmt, LEASE_EXTRA_CAPTIONS):
+    if standalone_read != _sum(stmt, LEASE_EXTRA_CAPTIONS):
         raise InconsistentAdjustmentError(
-            f"{stmt.ticker}: bilanço kiralama satırları ({standalone}) ek kalemlerle "
+            f"{stmt.ticker}: bilanço kiralama satırları ({standalone_read}) ek kalemlerle "
             f"({_sum(stmt, LEASE_EXTRA_CAPTIONS)}) tutmuyor; indirim yapılmadı, hesap reddedildi.")
     sub_rows = Decimal(0)
     for row in stmt.covered_leases:
@@ -692,7 +723,7 @@ def face_leases(stmt: ParsedStatement, ev: ScreenEvidence | None) -> FaceLeases:
         if value <= 0:
             continue
         caption_ev = ev.captions.get(str(row.get("caption"))) if ev is not None else None
-        if caption_ev is not None and caption_ev.covers(str(row.get("parent_code"))):
+        if note_decides_lease(caption_ev, str(row.get("parent_code"))):
             kept.append({**row, "neden": "dipnot"})
             continue
         if not row.get("confirmed"):
@@ -707,9 +738,25 @@ def face_leases(stmt: ParsedStatement, ev: ScreenEvidence | None) -> FaceLeases:
 
 
 def _face_lease_sentence(face: FaceLeases, unit: str | None) -> str:
-    where = f", sayfa {', '.join(str(p) for p in face.pages)}" if face.pages else ""
-    return (f"Bilançoda gösterilen kiralama yükümlülükleri ({format_amount_tr(face.total, unit)}) "
-            f"Rehber 6.2 gereği uygun borçtur ve borç payından düşüldü (6J; kaynak: bilanço{where}).")
+    """The balance-sheet lease deduction, named as the rows deducted: «… kiralama
+    satırlarından X …» is true whether X is every lease row the balance sheet
+    prints or a part of them (a read not proven complete can miss one, PETKM
+    30.06.2026 p5), and the rows a note decides or a cell does not confirm are
+    named apart (wording review 17.10.2026: BIMAS, KLSER, PETKM, TEZOL, USAK)."""
+    parts: list[str] = []
+    if face.total > 0:
+        where = f", sayfa {', '.join(str(p) for p in face.pages)}" if face.pages else ""
+        parts.append(f"Bilançodaki kiralama satırlarından {format_amount_tr(face.total, unit)} "
+                     f"Rehber 6.2 gereği uygun borçtur ve borç payından düşüldü (6J; kaynak: bilanço{where}).")
+        by_note = face.kept_total("dipnot")
+        if by_note > 0:
+            parts.append(f"Bilançodaki öteki kiralama satırları ({format_amount_tr(by_note, unit)}) "
+                         "için dipnottaki döküm esas alındı.")
+    by_cell = face.kept_total("hucre")
+    if by_cell > 0:
+        parts.append(f"Tutarı tablodaki hücreyle doğrulanamayan kiralama satırları "
+                     f"({format_amount_tr(by_cell, unit)}) ihtiyaten payda kaldı.")
+    return " ".join(parts)
 
 
 def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool = True) -> _Numerator:
@@ -738,8 +785,9 @@ def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: 
         if note_j > 0:
             parts.append(_proven_deduction_sentence(note_j, ev, stmt.unit))
         parts.extend(_instrument_sentences(ev, stmt.unit))
-        if face.total > 0:
-            parts.append(_face_lease_sentence(face, stmt.unit))
+        lease_sentence = _face_lease_sentence(face, stmt.unit)
+        if lease_sentence:
+            parts.append(lease_sentence)
         parts.append(EXTENSION_ADDED_NOTE + " " + _liability_extension_note(tam))
         note = " ".join(parts)
     elif declared and stmt.has_liability_additions:
@@ -757,8 +805,9 @@ def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: 
             parts.append("Düzeltme(ler) 6J dipnotlardan ispatlanabilen kadarıyla düşüldü; ayrıştırılamayan "
                          "kalemler ihtiyat gereği payın içinde bırakıldı.")
             parts.extend(_instrument_sentences(ev, stmt.unit))
-        if face.total > 0:
-            parts.append(_face_lease_sentence(face, stmt.unit))
+        lease_sentence = _face_lease_sentence(face, stmt.unit)
+        if lease_sentence:
+            parts.append(lease_sentence)
         if note_j == 0:
             parts.append(OTHER_DECLARED_DEDUCTIONS_SENTENCE if face.total > 0 else
                          "Şirketin beyanındaki indirimler (6J) ölçüme alınmaz; mali tablo ve dipnotlardan "
@@ -1043,7 +1092,9 @@ def compute_screen(
                 f" Eşik aşımı kesindir; aşımın bant içinde (≤ %{limit_tr}) kalıp "
                 "kalmadığı şirket beyanına bağlıdır."
             ) if tam else (
-                f" Okunan kalemlerle alt sınır da eşiğin üstünde; oranın bant içinde (≤ %{limit_tr}) "
+                # a read not proven complete names no bound: the share proven on
+                # the items read (wording review 17.10.2026, finding 10)
+                f" Okunan kalemlerle ispatlanan pay da eşiğin üstünde; oranın bant içinde (≤ %{limit_tr}) "
                 "kalıp kalmadığı şirket beyanına bağlıdır."
             )
     note += " " + _interval_sentence(lower_pct, value_pct, certainty, tam, band_state)
@@ -1076,12 +1127,18 @@ def compute_screen(
 
 def rollup_certainty(status: str, screens: Mapping[str, ScreenResult]) -> str:
     """The record's certainty. ``beyana_bagli`` when the roll-up is undecided;
-    ``kesin`` when the worst status rests on proven reads: a certain breach on a
-    screen whose read is proven complete settles «Eşik aşımı var» whatever the
-    other screens show, and any other status needs every screen proven and
-    certain; otherwise ``okuma_bekliyor`` (a pending read could change it)."""
+    ``okuma_bekliyor`` whenever the read of any screen is not proven complete:
+    the owner's decision of 17.10.2026 («no page says kesin about a record whose
+    statement read is not proven complete, until it has been fully re-read»)
+    is read per record, so a breach proven on a fully read screen does not make
+    the record certain while another screen of the same statement waits for its
+    re-read (BINHO 30.06.2026; fix round 17.10.2026, finding KESIN-ON-PENDING).
+    Otherwise ``kesin`` when every screen is certain, or when a certain breach
+    settles «Eşik aşımı var»."""
     if status == "beyana_bagli":
         return CERTAINTY_BEYAN
+    if any(not s.okuma_tam for s in screens.values()):
+        return CERTAINTY_OKUMA
     if status == "degil" and any(s.status == "degil" and s.certainty == CERTAINTY_KESIN for s in screens.values()):
         return CERTAINTY_KESIN
     if all(s.certainty == CERTAINTY_KESIN for s in screens.values()):
@@ -1111,10 +1168,18 @@ def compute_olcum(
             "Aşım bandın da üstündedir. Bekleme süresi işlemez, uygunluk derhal "
             "kaybedilir (Standart 3.5 Gerekçe; Kural Seti 6.8.f)."
         )
-    if beyana:
+    straddle = tuple(s.screen_id for s in screens.values() if s.band_state == "beyana_bagli")
+    band = tuple(s.screen_id for s in screens.values() if s.band_state == "asim_kesin_bant_belirsiz")
+    if straddle:
         notes.append(
-            "Ölçüm aralığı eşiği iki yanından kapsıyor (" + ", ".join(beyana) + "); "
+            "Ölçüm aralığı eşiği iki yanından kapsıyor (" + ", ".join(straddle) + "); "
             "karar şirketin KAP'taki KAFİF beyanına bağlıdır."
+        )
+    if band:
+        # the proven share is above the threshold: only the band is open
+        notes.append(
+            "İspatlı pay eşiğin üstünde (" + ", ".join(band) + "); aşımın bant içinde kalıp "
+            "kalmadığı şirketin KAP'taki KAFİF beyanına bağlıdır."
         )
     if dipnot is not None:
         notes.extend(dipnot.warnings)

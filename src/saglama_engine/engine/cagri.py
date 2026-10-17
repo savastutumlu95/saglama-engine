@@ -146,6 +146,9 @@ def _olcum_block(olcum: dict[str, Any] | None) -> dict[str, Any] | None:
             "upper_pct": r.get("upper_pct", r.get("value_pct")),
             "threshold_pct": r.get("threshold_pct"),
             "status": r.get("status"),
+            # additive (17.10.2026): the read of this screen is proven complete; the
+            # call page says «on the items read» otherwise (engine/okuma.py)
+            "okuma_tam": r.get("okuma_tam", True),
         }
     return {"period": olcum.get("period"), "status": olcum.get("status"),
             "certainty": olcum.get("certainty"), "ekranlar": ekranlar}

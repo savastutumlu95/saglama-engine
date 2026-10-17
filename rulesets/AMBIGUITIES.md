@@ -95,8 +95,10 @@ sayar. Şirket bu indirimi KAFİF beyanındaki J tablosunda gösterir. Karar (17
 kural seti sürüm 3): bilançoda ayrı satırda ya da borçlanma kaleminin alt satırında
 gösterilen kiralama yükümlülükleri, dipnotun ispatladığı kiralama borçları gibi 6J'de
 düşülür. Önceki sürümde ayrı satırdaki kiralama yükümlülükleri ihtiyaten borç payına
-ekleniyordu. Borçlanma kaleminin dipnotu kalemi ayrıştırıyorsa alt satırlar dipnottan
-sınıflanır; aynı tutar iki kez düşülmez. Şirketin beyanındaki öteki indirimler ölçüme
+ekleniyordu. Borçlanma kaleminin dipnotu kiralamayı kendi satırında gösteriyorsa
+kiralama o satırla düşülür ve bilançodaki alt satır ayrıca düşülmez; dipnot kiralamayı
+ayrıca göstermiyorsa (yalnız toplam ya da vade dilimleri) bilançodaki kiralama satırı
+düşülür. Aynı tutar iki kez düşülmez. Şirketin beyanındaki öteki indirimler ölçüme
 alınmaz; beyan kayıtta ölçümün yanında gösterilir. Ana toplam ile alt satır hiçbir
 zaman birlikte sayılmaz.
 

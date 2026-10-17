@@ -32,9 +32,11 @@ A screen's read counts as proven complete when all of these hold:
   names the statement (ticker and source SHA-256) and the screen. Each row
   gives the statement page, the rows the read left out and their amounts:
   wordings outside the reader's families (parser review 17.10.2026, F1), a
-  wrapped caption (EGPRO), asset captions (BUCIM, BASGZ, DOFER, KARSN) and
-  BASGZ's equity-method income. A round that re-reads such a statement
-  removes its row.
+  wrapped caption (EGPRO), asset captions (BUCIM, BASGZ, DOFER, KARSN),
+  BASGZ's equity-method income, net-only income lines (YUNSA, CELHA, ARENA),
+  a misspelt lease row (KOCMT) and borrowings that a note prices with interest
+  rates the read did not take (HEKTS, SASA, KLSER, KMPUR; fix round
+  17.10.2026). A round that re-reads such a statement removes its row.
 
 A hand-built statement (no reader version) is outside the computed checks.
 Nothing here changes a ratio, a bound or a status. On a pending screen the

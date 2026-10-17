@@ -21,8 +21,8 @@ the statement because the statement's consolidation basis is not read), so
 «mali tablodaki kalemlere göre üst sınırdır» could be false. Otherwise the note
 says only that the declaration is above this measurement (wording review
 17.10.2026, W1). A screen whose read is not proven complete (engine/okuma.py)
-prints no bound at all; the declaration is then named after its neutral
-sentence, again as above this measurement.
+prints no bound at all and its note names no declaration: the record's
+declaration line shows both figures (fix round 17.10.2026).
 
 Form line amounts are not printed on the record (wording review W10 and W13:
 the record links to the company's own form instead of repeating it, and a form
@@ -41,7 +41,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from .dipnot import format_pct_tr
-from .screens import BOUND_SENTENCE, EXTENSION_BOUND_SENTENCE, READ_PENDING_SENTENCE, OlcumResult
+from .screens import BOUND_SENTENCE, EXTENSION_BOUND_SENTENCE, OlcumResult
 from .statements import EXTRA_LIABILITY_CAPTIONS, ParsedStatement
 
 # the sentences that claim the bound (screens.py); kept for the old exports' tests
@@ -170,19 +170,18 @@ def note_declaration_above_bound(olcum: OlcumResult, declaration: Mapping[str, A
         except (InvalidOperation, TypeError, ValueError):
             continue
         claim = next((c for c in BOUND_CLAIMS if screen is not None and c in screen.numerator_note), None)
-        # a read not proven complete prints no bound (engine/okuma.py); the
-        # declaration is then named after its neutral sentence
-        pending = screen is not None and claim is None and READ_PENDING_SENTENCE in screen.numerator_note
-        if screen is None or (claim is None and not pending) or not declared.is_finite() \
+        # a read not proven complete prints no bound (engine/okuma.py) and no
+        # sentence about the declaration either: the record's declaration line
+        # already sets the declared ratio beside the measurement on the items
+        # read, and a missed caption of the read can be the whole gap (BASGZ,
+        # BUCIM, DOFER varlık; fix round 17.10.2026)
+        if screen is None or claim is None or not screen.okuma_tam or not declared.is_finite() \
                 or declared <= Decimal(str(screen.value_pct)):
             continue
         lines = gaps.get(kind) if isinstance(gaps, Mapping) else None
         unread = lines is None or any(statement == 0 for _code, _label, _declared, statement in lines)
         pct = format_pct_tr(declared)
-        if pending:
-            claim = READ_PENDING_SENTENCE
-            text = f"{claim} Şirketin aynı döneme ait KAFİF beyanındaki oran (yüzde {pct}) bu ölçümün üstündedir."
-        elif unread:
+        if unread:
             text = f"Şirketin aynı döneme ait KAFİF beyanındaki oran (yüzde {pct}) bu ölçümün üstündedir."
         else:
             text = f"{claim} Şirketin aynı döneme ait KAFİF beyanındaki oran (yüzde {pct}) bu sınırın üstündedir."

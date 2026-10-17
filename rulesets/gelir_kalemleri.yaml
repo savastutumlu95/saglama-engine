@@ -18,7 +18,9 @@
 #   match     : satır etiketinde aranan parçalar (küçük harf, Türkçe karakter korunur)
 #   unless    : etiket veya dipnot açıklamasında bulunursa kuralı "uygun" sınıfına
 #               çeviren parçalar (ör. faiz yazan satırın katılım hesabı kâr payı olduğunu
-#               söyleyen açıklama)
+#               söyleyen açıklama). Etiket iki kalemi birlikte adlandırıyorsa («vadeli
+#               mevduat ile katılım hesabı») ya da açıklama tutarı katılım bankaları ile
+#               başka bankalar arasında bölüyorsa satır belirsiz kalır.
 #   match_footnote : yalnız "uygun" kurallarda; satır adı bir kalem adlandırmıyorsa
 #               (yalnız "diğer" gibi genel sözcükler ya da çıplak "banka kredileri"),
 #               satırın kendi dipnot açıklaması bu kuralın parçasını taşıyor ve başka
@@ -33,10 +35,11 @@
 # üzerinde parça araması ile yapılır. Türkçe büyük İ küçük i, büyük I küçük ı olur.
 
 sozluk_id: gelir_kalemleri
-version: "2026-10.v2"
+version: "2026-10.v3"
 status: active
 
 changelog:
+  - "17.10.2026, sürüm 3: katılım ifadesi bir satırı yalnız satırın tamamını kapsıyorsa uygun sınıfına çevirir. Etiketi iki kalemi birlikte adlandıran satır (ör. «vadeli mevduat ile katılım hesabı») ve açıklaması tutarı katılım bankaları ile başka bankalar arasında bölen satır belirsiz kalır: üst sınırda tutulur, alt sınıra girmez. Aynı dipnot kaleminde eksi tutarla gösterilen uygun satır (ör. ertelenmiş finansal kiralama borçları) aynı kalemin uygun satırlarından düşülür."
   - "17.10.2026, sürüm 2: kira sertifikası ve katılım bankası kuralları, adı bir kalem adlandırmayan satırı (ör. «Kısa vadeli diğer finansmanlar*») satırın kendi dipnot açıklamasından da tanır; açıklama başka bir kalem adlandırıyorsa satır belirsiz kalır."
   - "15.09.2026, sürüm 1: ilk sürüm. 55 kural; her kural TKBB Rehberi 4.1, 4.2, 5.1, 5.2, 6.1 veya 6.2 maddesinden aynen alıntıya dayanır. Yalnız «banka kredileri» yazan satır belirsizdir; krediyi veren bankanın adı veya faiz tahakkuku yazıyorsa karar verilir. Şirketin dipnotundaki uygunluk iddiası sınıfı değiştirmez, satır notuna yazılır."
 

@@ -35,7 +35,9 @@ Label matching is substring search over a Turkish-aware normalised form
 (:func:`normalise_label`): ``İ`` becomes ``i`` and ``I`` becomes ``ı`` before
 case folding, diacritics are kept, whitespace is collapsed. ``unless`` tokens are
 searched in the label AND the row's footnote (a footnote saying the interest is
-a participation-account profit share flips a ``faiz`` row to ``uygun``);
+a participation-account profit share flips a ``faiz`` row to ``uygun``), but a
+row the label or footnote splits between a participation product and another
+product or bank stays ``belirsiz`` (FONET and DAPGM 30.06.2026, note 5 and 4);
 declaration phrases (a bare compliance claim by the company) never change the
 class: the claim is written into the row note as a documented question for the
 Committee, because a claim is not evidence and the Rehber's reading of the
@@ -113,6 +115,32 @@ ORIGIN_FACE = "bilanco"
 _RATE_INCONCLUSIVE = ("kâr pay", "kar pay", "katılım", "katılma", "murabaha", "sukuk", "kira sertifika")
 # catch-all words: a label (or footnote) matching only these names no instrument
 _GENERIC_TOKENS = frozenset({"diğer", "çeşitli", "sair"})
+# A participation wording decides a row only when it covers the whole row. A
+# footnote that splits the row between participation banks and other banks
+# (FONET 30.06.2026 note 5: «vadeli mevduatlarının 14.974.298 TL'si katılım
+# bankalarında 31.363.022 TL'si diğer bankalarda») or a label that names two
+# products (DAPGM 30.06.2026 note 4: «Banka - vadeli mevduat ile katılım
+# hesabı», all of it time deposits that day) leaves the row undecided: it stays
+# in the upper bound and out of the lower bound (fix round 17.10.2026).
+_OTHER_BANK_TOKENS = ("diğer banka", "mevduat banka", "ticari banka", "konvansiyonel",
+                      "katılım bankası dışı", "katılım bankaları dışı")
+# « / » is the notes reader's own parent / child separator («Bankalar / - Vadeli
+# mevduat», «Vadeli Mevduatlar / Katılım Bankası Katılım Hesabı - TL»), not a conjunction
+_CONJUNCTION = re.compile(r"\s(?:ile|ve|veya)\s|,")
+MIXED_ROW_NOTE_TR = ("satır ya da açıklaması tutarı katılım esaslı kalem ile başka kalem veya bankalar "
+                     "arasında bölüyor; karışık satır belirsiz sayıldı")
+
+
+def _two_products(text: str, first: str, second: str) -> bool:
+    """``first`` and ``second`` occur in ``text`` joined as two items («X ile Y»,
+    «X ve Y», «X, Y»), not as one instrument («katılım bankalarındaki vadeli
+    mevduat»)."""
+    i, j = text.find(first), text.find(second)
+    if i < 0 or j < 0:
+        return False
+    (a, a_tok), (b, _b_tok) = sorted(((i, first), (j, second)))
+    between = text[a + len(a_tok):b]
+    return bool(_CONJUNCTION.search(f" {between} "))
 FOOTNOTE_NOTE_TR = "satır adı kalemi adlandırmıyor; satırın dipnot açıklaması adlandırıyor"
 
 # extractor warning classes that never block reconciliation (mirrors
@@ -319,19 +347,32 @@ class Lexicon:
                     return basis
         return None
 
-    def _candidates(self, text: str, context: str, screen: str) -> list[tuple[Rule, str, bool]]:
+    def _candidates(self, text: str, context: str, screen: str,
+                    foot: str = "") -> list[tuple[Rule, str, bool, bool]]:
         """Rules whose match tokens occur in ``text``; ``unless`` tokens are
-        searched in ``context`` (the label and the footnote)."""
-        out: list[tuple[Rule, str, bool]] = []
+        searched in ``context`` (the label and the footnote ``foot``). Each
+        candidate is (rule, category, overridden, mixed): an ``unless`` token
+        flips the row to ``uygun`` unless the row is mixed (see
+        :data:`_OTHER_BANK_TOKENS`), which leaves it ``belirsiz``."""
+        out: list[tuple[Rule, str, bool, bool]] = []
         for rule in self.rules:
             if screen not in rule.screens:
                 continue
             if not any(tok in text for tok in rule.match):
                 continue
-            category, overridden = rule.category, False
-            if rule.unless and any(tok in context for tok in rule.unless):
-                category, overridden = "uygun", True
-            out.append((rule, category, overridden))
+            category, overridden, mixed = rule.category, False, False
+            hits = [tok for tok in rule.unless if tok in context]
+            if hits:
+                in_text = [tok for tok in hits if tok in text]
+                if in_text:
+                    mixed = any(_two_products(text, m, u) for m in rule.match if m in text for u in in_text)
+                else:
+                    mixed = bool(foot) and any(tok in foot for tok in _OTHER_BANK_TOKENS)
+                if mixed:
+                    category = "belirsiz"
+                else:
+                    category, overridden = "uygun", True
+            out.append((rule, category, overridden, mixed))
         return out
 
     def _footnote_classification(self, foot: str, screen: str,
@@ -347,13 +388,13 @@ class Lexicon:
             return None
         found = [c for c in self._candidates(foot, foot, screen) if not c[0].generic]
         eligible = [c for c in found if c[0].match_footnote and c[1] == "uygun"]
-        if not eligible or {category for _, category, _ in found} != {"uygun"}:
+        if not eligible or {c[1] for c in found} != {"uygun"}:
             return None
         rule = max(eligible, key=lambda c: c[0].priority)[0]
         basis = rule.basis_for(screen)
         note = f"{rule.id}: {CATEGORY_LABEL_TR['uygun']} (Rehber {basis.clause}); {FOOTNOTE_NOTE_TR}"
         return Classification("uygun", rule.id, basis.clause, basis.quote, note,
-                              tuple(dict.fromkeys((*matched, *(r.id for r, _, _ in found)))))
+                              tuple(dict.fromkeys((*matched, *(c[0].id for c in found)))))
 
     def classify(self, label: Any, footnote: Any, screen: str) -> Classification:
         """Classify one note row for one screen (see module docstring)."""
@@ -362,9 +403,9 @@ class Lexicon:
         lab = normalise_label(label)
         foot = normalise_label(footnote)
         both = (lab + " " + foot).strip()
-        candidates = self._candidates(lab, both, screen)
-        matched = tuple(r.id for r, _, _ in candidates)
-        if all(r.priority < 0 for r, _, _ in candidates):
+        candidates = self._candidates(lab, both, screen, foot)
+        matched = tuple(c[0].id for c in candidates)
+        if all(c[0].priority < 0 for c in candidates):
             # the label names nothing a rule of its own decides («diğer …»,
             # bare «banka kredileri»): the row's footnote may
             by_footnote = self._footnote_classification(foot, screen, matched)
@@ -375,20 +416,22 @@ class Lexicon:
                 self.default_category, None, None, None,
                 "Sözlükte karşılığı bulunmadı; belirsiz sayıldı.", matched,
             )
-        top = max(r.priority for r, _, _ in candidates)
+        top = max(c[0].priority for c in candidates)
         winners = [c for c in candidates if c[0].priority == top]
         categories = {c[1] for c in winners}
         if len(categories) > 1:
-            ids = ", ".join(sorted(r.id for r, _, _ in winners))
+            ids = ", ".join(sorted(c[0].id for c in winners))
             return Classification(
                 "belirsiz", MIXED_RULE_ID, None, None,
                 f"Satır birden fazla sınıfla eşleşti ({ids}); karışık satır belirsiz sayıldı.",
                 matched,
             )
-        rule, category, overridden = winners[0]
+        rule, category, overridden, mixed = winners[0]
         basis = rule.basis_for(screen)
         note = f"{rule.id}: {CATEGORY_LABEL_TR[category]} (Rehber {basis.clause})"
-        if overridden:
+        if mixed:
+            note += f"; {MIXED_ROW_NOTE_TR}"
+        elif overridden:
             note += "; açıklama kalemin katılım esaslı olduğunu söylüyor"
         elif category == "faiz" and any(p in both for p in self.declaration_phrases):
             # A bare compliance claim by the company is recorded, never counted:
@@ -778,14 +821,16 @@ class ScreenEvidence:
         return bool(self.usable_captions)
 
     def clean_items(self) -> tuple[AdjustmentItem, ...]:
-        """Positive ``uygun`` rows as partial-adjustment items (basis dipnot)."""
+        """The ``uygun`` rows (a negative row nets its caption, see
+        :func:`_caption_evidence`) of the captions that prove a deduction, as
+        partial-adjustment items (basis dipnot); they add up to ``proven_clean``."""
         return tuple(
             AdjustmentItem(
                 label=r.label, value=r.value,
                 note=f"{c.label}: {r.rule_id}, Rehber {r.basis_clause}",
             )
-            for c in self.usable_captions for r in c.rows
-            if r.category == "uygun" and r.value > 0
+            for c in self.usable_captions if c.proven_clean > 0 for r in c.rows
+            if r.category == "uygun" and r.value != 0
         )
 
     def to_contract(self, undecided: Decimal, unit: str | None) -> dict[str, Any]:
@@ -853,6 +898,17 @@ def _row_evidence(row: NoteRow, kind: str, lexicon: Lexicon) -> RowEvidence:
     )
 
 
+def is_total_label(label: Any) -> bool:
+    """A total line: «Toplam», «Genel toplam» … or a label that opens with
+    «Toplam» (KLSER 30.06.2026 Dipnot 11: «Toplam uzun vadeli borçlanmaların
+    kısa vadeli kısımları», read as the only row of the note; fix round
+    17.10.2026). A note of several «Toplam …» rows can still decompose its
+    caption (one subtotal per instrument), so the prefix decides a note of one
+    row only."""
+    text = normalise_label(label)
+    return text in TOTAL_ROW_LABELS or text.startswith(("toplam ", "genel toplam "))
+
+
 def _usable_notes(notes: list[Note], name: str, warnings: list[str], condensed: bool) -> list[Note]:
     """The notes of one caption that pass the gate, each refusal explained in Turkish."""
     usable: list[Note] = []
@@ -865,7 +921,8 @@ def _usable_notes(notes: list[Note], name: str, warnings: list[str], condensed: 
         if n.statement_value is None:
             warnings.append(f"{tag}: tablo tutarı yazılmamış; kullanılmadı.")
             continue
-        if n.rows and all(normalise_label(r.label) in TOTAL_ROW_LABELS for r in n.rows):
+        if n.rows and (all(normalise_label(r.label) in TOTAL_ROW_LABELS for r in n.rows)
+                       or (len(n.rows) == 1 and is_total_label(n.rows[0].label))):
             # A note whose only rows are total lines decomposes nothing; using it
             # would print "Toplam" as an undecided item on the page.
             warnings.append(f"{tag}: dipnot yalnız toplam satırı taşıyor, ayrıştırma yok; kullanılmadı.")
@@ -924,7 +981,13 @@ def _caption_evidence(
         usable_notes = []
     rows = tuple(_row_evidence(r, kind, lexicon) for n in usable_notes for r in n.rows)
     impure = _exact_sum((r.value for r in rows if r.category == "faiz" and r.value > 0), caption)
-    clean = _exact_sum((r.value for r in rows if r.category == "uygun" and r.value > 0), caption)
+    # A negative «uygun» row is the contra of a permissible row of the same
+    # caption («Ertelenmiş finansal kiralama borçları (-)»): it is netted, so the
+    # proven-clean amount never exceeds what the statement counts (USAK
+    # 30.06.2026 Dipnot 4: lease 33.668.663 less 1.695.316 = the balance-sheet
+    # lease row 31.973.347; fix round 17.10.2026). Netting only lowers the
+    # deduction; a caption whose permissible rows net below 0 proves nothing.
+    clean = max(_exact_sum((r.value for r in rows if r.category == "uygun"), caption), Decimal(0))
     usable = bool(usable_notes)
     if usable and (clean > caption_value or impure > caption_value - clean):
         warnings.append(

@@ -126,7 +126,7 @@ def test_a_standalone_lease_row_is_deducted_like_a_note_proven_lease(tmp_path, t
     assert borc.components["J_bilanco_kiralama"] == 250 and borc.components["J_dayanak"] == "bilanço"
     assert borc.numerator == 700 and borc.value_pct == Decimal("7.00")
     note = borc.numerator_note
-    assert ("Bilançoda gösterilen kiralama yükümlülükleri (250 bin TL) Rehber 6.2 gereği uygun borçtur ve "
+    assert ("Bilançodaki kiralama satırlarından 250 bin TL Rehber 6.2 gereği uygun borçtur ve "
             "borç payından düşüldü (6J; kaynak: bilanço, sayfa 3).") in note
     # no precautionary extension remains when every standalone row is a lease
     assert "ihtiyaten bir kez eklendi" not in note and "Bu bir varsayımdır" not in note
@@ -140,7 +140,7 @@ def test_other_standalone_rows_stay_added_as_a_precaution(tmp_path, tkbb):
     assert borc.components["J_bilanco_kiralama"] == 250
     assert borc.numerator == 750                     # 300 + 400 + 50 (the other row stays) + 250 - 250
     note = borc.numerator_note
-    assert note.index("Bilançoda gösterilen kiralama yükümlülükleri") < note.index(EXTENSION_ADDED_NOTE)
+    assert note.index("Bilançodaki kiralama satırlarından") < note.index(EXTENSION_ADDED_NOTE)
     assert "Bu bir varsayımdır: bu kalemlerin faizli olduğu ispatlanmış değildir." in note
     assert "Rehber 6.2 kiralama borçlarını uygun borçlar arasında sayar; ancak" not in note
 
@@ -152,7 +152,7 @@ def test_a_lease_sub_row_of_a_borrowing_caption_is_deducted(tmp_path, tkbb):
     assert row["caption"] == "kisa_vadeli_borclanmalar" and row["confirmed"] is True
     borc = compute_olcum(stmt, tkbb).screens["borc"]
     assert borc.components["J_bilanco_kiralama"] == 120 and borc.numerator == 580   # 300 + 400 - 120
-    assert "Bilançoda gösterilen kiralama yükümlülükleri (120 bin TL)" in borc.numerator_note
+    assert "Bilançodaki kiralama satırlarından 120 bin TL" in borc.numerator_note
 
 
 def test_a_sub_row_whose_cell_does_not_confirm_the_amount_stays_in(tmp_path, tkbb):
@@ -162,7 +162,10 @@ def test_a_sub_row_whose_cell_does_not_confirm_the_amount_stays_in(tmp_path, tkb
     borc = compute_olcum(stmt, tkbb).screens["borc"]
     assert borc.components["J_bilanco_kiralama"] == 0 and borc.numerator == 700
     assert borc.components["J_bilanco_kiralama_dusulmeyen"][0]["neden"] == "hucre"
-    assert "Bilançoda gösterilen kiralama yükümlülükleri" not in borc.numerator_note
+    assert "Bilançodaki kiralama satırlarından" not in borc.numerator_note
+    # the row kept for its cell is named, so the note never calls a deducted part the whole
+    assert ("Tutarı tablodaki hücreyle doğrulanamayan kiralama satırları (90 bin TL) ihtiyaten payda kaldı."
+            in borc.numerator_note)
 
 
 def test_a_sub_row_the_notes_already_decompose_is_not_deducted_twice(tmp_path, tkbb):
@@ -225,7 +228,7 @@ def test_a_pending_screen_is_never_certain_and_its_figures_stay(tmp_path, tkbb):
     assert "aynı sonucu verir" not in note and "Alt ve üst sınır" not in note
 
 
-def test_a_proven_breach_settles_the_record_beside_a_pending_screen(tmp_path, tkbb):
+def test_a_proven_breach_does_not_settle_the_record_beside_a_pending_screen(tmp_path, tkbb):
     data = _ir(tmp_path)
     data["line_items"]["uv_borclanmalar"]["value"] = 5000          # borç upper (300 + 5000) / 10000 = 53 %
     data["line_items"]["toplam_uv_yukumlulukler"]["value"] = 6000
@@ -239,7 +242,11 @@ def test_a_proven_breach_settles_the_record_beside_a_pending_screen(tmp_path, tk
     borc = proven_breach.screens["borc"]
     assert (borc.status, borc.band_state, borc.certainty) == ("degil", "asim_bant_ustu", CERTAINTY_KESIN)
     assert proven_breach.screens["gelir"].certainty == CERTAINTY_OKUMA
-    assert proven_breach.status == "degil" and proven_breach.certainty == CERTAINTY_KESIN
+    # decision 3 read per record (fix round 17.10.2026, BINHO): the breach proven on the fully read
+    # screen stays «kesin» on that screen, but the record is not certain while a screen waits
+    assert proven_breach.status == "degil" and proven_breach.certainty == CERTAINTY_OKUMA
+    every_read = compute_olcum(stmt, tkbb, dipnot=evidence)
+    assert every_read.status == "degil" and every_read.certainty == CERTAINTY_KESIN
     pending_breach = compute_olcum(stmt, tkbb, dipnot=evidence,
                                    okuma_tam={"gelir": True, "varlik": True, "borc": False})
     assert pending_breach.status == "degil" and pending_breach.certainty == CERTAINTY_OKUMA
@@ -254,9 +261,13 @@ def test_rollup_certainty_rules(tmp_path, tkbb):
 
     def screen(kind, status, certainty):
         return replace(base[kind], status=status, certainty=certainty)
-    degil = {"gelir": screen("gelir", "degil", CERTAINTY_KESIN), "varlik": screen("varlik", "uygun", CERTAINTY_OKUMA),
+    degil = {"gelir": screen("gelir", "degil", CERTAINTY_KESIN),
+             "varlik": replace(screen("varlik", "uygun", CERTAINTY_OKUMA), okuma_tam=False),
              "borc": screen("borc", "uygun", CERTAINTY_KESIN)}
-    assert rollup_certainty("degil", degil) == CERTAINTY_KESIN        # a proven breach settles the record
+    # a pending read anywhere keeps the record uncertain (decision 3, read per record)
+    assert rollup_certainty("degil", degil) == CERTAINTY_OKUMA
+    every_read = {**degil, "varlik": screen("varlik", "uygun", CERTAINTY_KESIN)}
+    assert rollup_certainty("degil", every_read) == CERTAINTY_KESIN
     pending_degil = {**degil, "gelir": screen("gelir", "degil", CERTAINTY_OKUMA)}
     assert rollup_certainty("degil", pending_degil) == CERTAINTY_OKUMA
     uygun = {k: screen(k, "uygun", CERTAINTY_KESIN) for k in base}

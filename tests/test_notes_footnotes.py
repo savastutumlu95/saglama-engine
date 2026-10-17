@@ -80,7 +80,7 @@ def test_only_permissible_rules_may_be_read_from_a_footnote(lexicon):
 
 def test_the_lexicon_marks_exactly_the_two_permissible_instrument_rules(lexicon):
     assert sorted(r.id for r in lexicon.rules if r.match_footnote) == ["katilim_bankasi", "kira_sertifikasi"]
-    assert lexicon.version == "2026-10.v2"
+    assert lexicon.version == "2026-10.v3"
 
 
 def test_failure_reasons_speak_for_the_reading_not_for_the_company():
