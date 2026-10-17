@@ -466,17 +466,24 @@ def _bound_note(kind: str, uses: dict[str, _AdjUse], tam: bool = True) -> tuple[
 # --------------------------------------------------------------------------- #
 # dipnot evidence -> Turkish sentences
 # --------------------------------------------------------------------------- #
-def _dipnot_sentences(ev: ScreenEvidence | None, unit: str | None, exact: bool) -> str:
+def _dipnot_sentences(ev: ScreenEvidence | None, unit: str | None, exact: bool, tam: bool = True) -> str:
     """What the notes proved, dipnot by dipnot; or the honest absence.
 
     ``exact``: the lower bound is already settled elsewhere (an exhaustive
     declaration, or the hand-transcribed dipnot breakdown) — then the absence of
     note rows is not worth a "lower bound is 0" sentence.
+    ``tam``: the read is proven complete (engine/okuma.py). A pending read names
+    no bound: the proven amount is 0, without «alt sınır yüzde 0» (recheck
+    17.10.2026, nit 6; the API says a pending ratio is not a bound). Without
+    any note evidence it says that the notes were not part of the read, not
+    that the notes prove nothing: HEKTS and SASA 30.06.2026 have no notes read,
+    while their notes price the loans at interest (Not 5, Not 4).
     """
+    zero = "ispatlı mahzurlu tutar 0 alındı, alt sınır yüzde 0." if tam else "ispatlı mahzurlu tutar 0 alındı."
     if ev is None:
         if exact:
             return ""
-        return "Dipnot kanıtı yok; ispatlı mahzurlu tutar 0 alındı, alt sınır yüzde 0."
+        return ("Dipnot kanıtı yok; " if tam else "Dipnotlar bu okumaya alınmadı; ") + zero
     parts: list[str] = []
     for c in ev.captions.values():
         if not c.usable or not c.rows:
@@ -495,7 +502,7 @@ def _dipnot_sentences(ev: ScreenEvidence | None, unit: str | None, exact: bool) 
     if unusable:
         parts.append("Kullanılamayan dipnot: " + " ".join(unusable))
     if not ev.has_usable and not exact:
-        parts.append("Kullanılabilir dipnot kanıtı yok; ispatlı mahzurlu tutar 0 alındı, alt sınır yüzde 0.")
+        parts.append("Kullanılabilir dipnot kanıtı yok; " + zero)
     return " ".join(parts)
 
 
@@ -567,7 +574,7 @@ def _numerator_gelir(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool
     else:
         lower_c = Decimal(0)
     lower = min(b_known + lower_c, upper)
-    sentence = _dipnot_sentences(ev, stmt.unit, exact=d.exhaustive)
+    sentence = _dipnot_sentences(ev, stmt.unit, exact=d.exhaustive, tam=tam)
     if sentence:
         parts.append(sentence)
     bounded = (not d.exhaustive) or (not b.exhaustive)
@@ -607,7 +614,7 @@ def _numerator_varlik_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam
         lower = upper
     else:
         lower = min(max(lower_ev, lower_bd), upper)
-    sentence = _dipnot_sentences(ev, stmt.unit, exact=g.exhaustive or lower_bd > 0)
+    sentence = _dipnot_sentences(ev, stmt.unit, exact=g.exhaustive or lower_bd > 0, tam=tam)
     if sentence:
         note += " " + sentence
     if not g.exhaustive and lower_bd > 0 and lower_bd >= lower_ev:
@@ -839,7 +846,7 @@ def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: 
         lower = upper
     else:
         lower = min(max(lower_ev, lower_bd), upper)
-    sentence = _dipnot_sentences(ev, stmt.unit, exact=lower == upper or lower_bd > 0)
+    sentence = _dipnot_sentences(ev, stmt.unit, exact=lower == upper or lower_bd > 0, tam=tam)
     if sentence:
         note += " " + sentence
     if lower != upper and lower_bd > 0 and lower_bd >= lower_ev:
@@ -1026,23 +1033,21 @@ def _decide(value_pct: Decimal, screen: Screen, ruleset: Ruleset) -> tuple[str, 
     return status, band_state
 
 
-def _interval_sentence(lower_pct: Decimal, upper_pct: Decimal, certainty: str, tam: bool = True,
-                       band_state: str = "") -> str:
+def _interval_sentence(lower_pct: Decimal, upper_pct: Decimal, certainty: str, tam: bool = True) -> str:
     """The measured interval in words. On a screen whose read is not proven
     complete (engine/okuma.py) the sentence speaks of the items read only and
-    claims neither a bound nor a certain result: the interval is that of the
-    read, not a claim about every item the statement prints (BASGZ 30.06.2026
-    varlık beside a 5F caption the read left out; recheck 17.10.2026, finding
-    A), and no page says «kesin» before the statement is read again (owner's
-    decision, 17.10.2026)."""
+    claims neither a bound nor a result: the interval is that of the read, not
+    a claim about every item the statement prints (BASGZ 30.06.2026 varlık
+    beside a 5F caption the read left out; recheck 17.10.2026, finding A). It
+    sets the interval beside neither the threshold nor the band: on such a
+    screen the page prints the figures read and the re-read, no verdict
+    (owner's decision 3, 17.10.2026; HEKTS, SASA, KLSER and KMPUR, whose notes
+    price their loans at interest, read «eşik bu aralığın içinde» before)."""
     if not tam:
         if lower_pct == upper_pct:
             return f"Okunan kalemlerle ölçülen oran yüzde {format_pct_tr(upper_pct)}."
-        sentence = (f"Okunan kalemlerle ölçülen aralık yüzde {format_pct_tr(lower_pct)} ile "
-                    f"{format_pct_tr(upper_pct)} arasında")
-        if band_state == "asim_kesin_bant_belirsiz":
-            return sentence + "; bant sınırı bu aralığın içinde."
-        return sentence + ("; eşik bu aralığın içinde." if certainty == CERTAINTY_BEYAN else ".")
+        return (f"Okunan kalemlerle ölçülen aralık yüzde {format_pct_tr(lower_pct)} ile "
+                f"{format_pct_tr(upper_pct)} arasında.")
     if lower_pct == upper_pct:
         return f"Alt ve üst sınır aynıdır: yüzde {format_pct_tr(upper_pct)}."
     head = f"Oran aralığı yüzde {format_pct_tr(lower_pct)} ile {format_pct_tr(upper_pct)} arasında"
@@ -1075,29 +1080,23 @@ def compute_screen(
         certainty = CERTAINTY_OKUMA
     grace_limit = ruleset.grace_limit_pct(screen)
     note = num.note
-    if grace_limit is not None:
+    # the band sentences are verdicts: a screen whose read is not proven complete
+    # prints none (owner's decision 3, 17.10.2026; GENKM gelir read «Okunan
+    # kalemlerle ispatlanan pay da eşiğin üstünde; … şirket beyanına bağlıdır»)
+    if grace_limit is not None and tam:
         # gösterim: sondaki sıfırlar atılır (36.3000 → "36,3"), üs biçimi engellenir
         limit_tr = format(grace_limit.normalize(), "f").replace(".", ",")
         if band_state == "asim_bant_ici":
             note += (
                 f" Eşik aşıldı ancak bant içinde (≤ %{limit_tr}): bir sonraki "
                 "dönemsel değerlemeye kadar beklenir (Standart 3.5 / Kural Seti 6.8.f)."
-            ) if tam else (
-                f" Okunan kalemlerle eşik aşılıyor ancak oran bant içinde (≤ %{limit_tr}); "
-                "kural bir sonraki dönemsel değerlemeye kadar beklemeyi öngörür (Standart 3.5 / "
-                "Kural Seti 6.8.f)."
             )
         elif band_state == "asim_kesin_bant_belirsiz":
             note += (
                 f" Eşik aşımı kesindir; aşımın bant içinde (≤ %{limit_tr}) kalıp "
                 "kalmadığı şirket beyanına bağlıdır."
-            ) if tam else (
-                # a read not proven complete names no bound: the share proven on
-                # the items read (wording review 17.10.2026, finding 10)
-                f" Okunan kalemlerle ispatlanan pay da eşiğin üstünde; oranın bant içinde (≤ %{limit_tr}) "
-                "kalıp kalmadığı şirket beyanına bağlıdır."
             )
-    note += " " + _interval_sentence(lower_pct, value_pct, certainty, tam, band_state)
+    note += " " + _interval_sentence(lower_pct, value_pct, certainty, tam)
     comps = dict(num.comps)
     comps["payda"] = den_info
     return ScreenResult(
@@ -1163,13 +1162,18 @@ def compute_olcum(
     failing = tuple(s.screen_id for s in screens.values() if s.status == "degil")
     beyana = tuple(s.screen_id for s in screens.values() if s.status == "beyana_bagli")
     notes: list[str] = []
-    if any(s.band_state == "asim_bant_ustu" for s in screens.values()):
+    # the record notes (kept in the PIT log) state a verdict only for screens
+    # whose read is proven complete: a pending screen has none (owner's decision
+    # 3, 17.10.2026; GENKM 30.06.2026 gelir stored «İspatlı pay eşiğin üstünde»
+    # on a pending read, recheck 17.10.2026, nit 7)
+    proven = [s for s in screens.values() if s.okuma_tam]
+    if any(s.band_state == "asim_bant_ustu" for s in proven):
         notes.append(
             "Aşım bandın da üstündedir. Bekleme süresi işlemez, uygunluk derhal "
             "kaybedilir (Standart 3.5 Gerekçe; Kural Seti 6.8.f)."
         )
-    straddle = tuple(s.screen_id for s in screens.values() if s.band_state == "beyana_bagli")
-    band = tuple(s.screen_id for s in screens.values() if s.band_state == "asim_kesin_bant_belirsiz")
+    straddle = tuple(s.screen_id for s in proven if s.band_state == "beyana_bagli")
+    band = tuple(s.screen_id for s in proven if s.band_state == "asim_kesin_bant_belirsiz")
     if straddle:
         notes.append(
             "Ölçüm aralığı eşiği iki yanından kapsıyor (" + ", ".join(straddle) + "); "

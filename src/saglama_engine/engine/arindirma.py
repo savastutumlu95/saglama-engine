@@ -47,9 +47,15 @@ def _aralik_note(gelir: Any) -> str:
     if lower == gelir.value_pct:
         return ""
     if not getattr(gelir, "okuma_tam", True):
+        # on a pending read the upper end of the items read is no bound and the
+        # amount is not conservative: YUNSA 30.06.2026 reads 2,11 % against
+        # about 3,57 % with note 22, MOBTL 2,52 % against about 5,26 % (recheck
+        # 17.10.2026, finding 2). The note says what the amount is computed
+        # from; _OKUMA_NOTE before it says the statement will be read again.
         return (
             f"Okunan kalemlerle ölçülen aralık yüzde {format_pct_tr(lower)} ile "
-            f"{format_pct_tr(gelir.value_pct)} arasında; arındırma tutarı ihtiyaten üst uçla hesaplanır."
+            f"{format_pct_tr(gelir.value_pct)} arasında; arındırma tutarı okunan kalemlerden "
+            f"bulunan yüzde {format_pct_tr(gelir.value_pct)} ile hesaplanır."
         )
     return (
         f"Oran, ölçümün üst sınırıdır (alt sınır yüzde {format_pct_tr(lower)}); "
