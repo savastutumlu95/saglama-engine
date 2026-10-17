@@ -17,7 +17,13 @@ A screen's read counts as proven complete when all of these hold:
   (44 published records on 17.10.2026; a fresh read of the same documents
   moved 12 of them). Applies to all three screens.
 * computed, the balance sheet reconciles: the read found TOPLAM KAYNAKLAR equal
-  to TOPLAM VARLIKLAR, and found both liability subtotals (varlık and borç).
+  to TOPLAM VARLIKLAR (varlık and borç), and found both liability subtotals
+  and each one can be the printed section total: it is at least the debt rows
+  the read placed in its section (borç). PETKM 30.06.2026 p5: the read took 278.822 bin TL from a wrapped line
+  for a section that prints 70.382.383 (recheck 17.10.2026, finding 9). The
+  stored read keeps no printed total to compare with, so the census of
+  17.10.2026 read every current statement's printed totals and lists any other
+  mismatch in the curated file.
 * computed, the stored section proofs: every row printed beside the debt rows
   in a stored section proof whose wording names a financial liability («…
   kiralama …», «finansal yükümlülük», «kredi», «borçlanma» …) was counted
@@ -31,8 +37,11 @@ A screen's read counts as proven complete when all of these hold:
   removes its row.
 
 A hand-built statement (no reader version) is outside the computed checks.
-Nothing here changes a ratio, a bound, a status or a certainty: only the
-note text, which the publication audit leaves out of its comparison.
+Nothing here changes a ratio, a bound or a status. On a pending screen the
+note says the ratio rests on the items read, and the certainty is
+``okuma_bekliyor`` instead of ``kesin`` (owner's decision, 17.10.2026: no page
+says «kesin» before the statement is read again); the publication audit
+recomputes both with the same curated file.
 """
 
 from __future__ import annotations
@@ -197,6 +206,27 @@ def _uncounted_financial_rows(stmt: ParsedStatement) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+_SECTION_TR = {"kv": "kısa vadeli", "uv": "uzun vadeli"}
+
+
+def _subtotal_mismatches(stmt: ParsedStatement) -> list[str]:
+    """A liability subtotal counts as the printed section total only when it
+    can be one: it is at least the debt rows the read placed in its own
+    section. PETKM 30.06.2026 p5: the read took 278.822 bin TL from the wrapped line
+    «Diğer Kısa Vadeli Yükümlülükler», while the section prints TOPLAM KISA
+    VADELİ YÜKÜMLÜLÜKLER 70.382.383 and its debt rows alone are 36.381.277
+    (recheck 17.10.2026, finding 9)."""
+    out: list[str] = []
+    for section, subtotal in sorted(stmt.section_subtotals.items()):
+        debt = stmt.section_debt.get(section)
+        if debt is not None and subtotal < debt:
+            out.append(f"{_SECTION_TR[section]} yükümlülük ara toplamı ({subtotal}) bölümün okunan borç "
+                       f"satırlarından ({debt}) küçük; tablodaki toplamla eşleşmiyor")
+    # (the two subtotals may exceed TOPLAM KAYNAKLAR: equity can be negative,
+    # TKNSA and NETAS 30.06.2026 print theirs as printed)
+    return out
+
+
 def okuma_durumu(stmt: ParsedStatement, eksikler: Sequence[OkumaEksigi] = ()) -> OkumaDurumu:
     """Which screens of ``stmt`` rest on a read not proven complete, and why."""
     reasons: dict[str, list[str]] = {kind: [] for kind in SCREEN_KINDS}
@@ -210,6 +240,8 @@ def okuma_durumu(stmt: ParsedStatement, eksikler: Sequence[OkumaEksigi] = ()) ->
                 reasons[kind].append("bilanço denkliği okumada doğrulanmadı (toplam kaynaklar bulunamadı ya da tutmadı)")
         if stmt.liability_subtotals is not True:
             reasons["borc"].append("kısa ve uzun vadeli yükümlülük ara toplamları okunmadı")
+        for reason in _subtotal_mismatches(stmt):
+            reasons["borc"].append(reason)
         for row in _uncounted_financial_rows(stmt):
             reasons["borc"].append(f"bölüm kanıtında sayılmayan finansal yükümlülük satırı: {row}")
     sha = str((stmt.sources[0] if stmt.sources else {}).get("sha256") or "")

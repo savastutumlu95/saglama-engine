@@ -42,7 +42,7 @@ def test_record_statement_and_olcum(store, olcum):
     row = store.conn.execute("SELECT * FROM olcum_runs").fetchone()
     assert row["ticker"] == "OTKAR"
     assert row["status"] == "degil"
-    assert row["method_version"] == "tkbb_current@2025-08.v2"
+    assert row["method_version"] == "tkbb_current@2025-08.v3"
     assert row["gelir_pct"] == 4.37
     assert row["varlik_pct"] == 5.69
     assert row["borc_pct"] == 52.75

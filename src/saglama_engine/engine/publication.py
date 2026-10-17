@@ -30,6 +30,7 @@ import yaml
 
 from .dipnot import Lexicon, build_evidence, is_lexicon_file, load_notes, notes_path_for, parse_lexicon
 from .errors import EngineError
+from .okuma import load_okuma_eksikleri, okuma_durumu
 from .rulesets import parse_ruleset
 from .screens import STATUS_ORDER, compute_olcum
 from .statements import parse_statement
@@ -156,8 +157,11 @@ class PublicationAudit:
 
 class _Audit:
     def __init__(self, repo_root: Path, raw_dirs: Sequence[Path], decision: datetime,
-                 notes_dir: Path | None = None):
+                 notes_dir: Path | None = None, curated_dir: Path | None = None):
         self.root = repo_root.resolve()
+        # the curated list of incomplete reads (engine/okuma.py): the recomputation
+        # derives each screen's read state, and so its certainty, as the exporter did
+        self.okuma_eksikleri = load_okuma_eksikleri(Path(curated_dir)) if curated_dir is not None else []
         self.decision = decision
         self.report = PublicationAudit(decision.isoformat())
         self.hashes: dict[Path, str] = {}
@@ -544,7 +548,8 @@ class _Audit:
                 if notes_path.is_file():
                     self.digest(notes_path)
                     evidence = build_evidence(statement["statement"], load_notes(notes_path), self.lexicon)
-            expected = compute_olcum(statement["statement"], rule, dipnot=evidence)
+            okuma = okuma_durumu(statement["statement"], self.okuma_eksikleri)
+            expected = compute_olcum(statement["statement"], rule, dipnot=evidence, okuma_tam=okuma.okuma_tam)
             expected_contract = expected.to_contract_olcum()
         except (EngineError, ValueError, TypeError, KeyError, ArithmeticError, AttributeError) as exc:
             self.add("MEASUREMENT_ENGINE_REJECTED", path, str(exc), ticker, period)
@@ -755,7 +760,7 @@ class _Audit:
 def audit_publication(*, parsed_dir: Path, site_dir: Path, rulesets_dir: Path,
                       raw_dirs: Sequence[Path], repo_root: Path,
                       decision_at: str | datetime, strict: bool = False,
-                      notes_dir: Path | None = None) -> PublicationAudit:
+                      notes_dir: Path | None = None, curated_dir: Path | None = None) -> PublicationAudit:
     """Return findings without changing any input; invalid cutoff raises ValueError.
 
     All top-level ruleset YAMLs are executable candidates, including historical
@@ -764,12 +769,14 @@ def audit_publication(*, parsed_dir: Path, site_dir: Path, rulesets_dir: Path,
     parses are inventoried but may not be published. Full/canonical candidates
     must pass the input checks. Manifests may resolve source bytes by SHA; they
     never supply missing clocks. ``notes_dir`` is the note-evidence directory the
-    exporter used; the recomputation consumes the same files.
+    exporter used; the recomputation consumes the same files. ``curated_dir``
+    holds the curated list of incomplete reads (engine/okuma.py) the exporter
+    used; without it every read counts as proven complete.
     """
     decision = _timestamp(decision_at)
     if decision is None:
         raise ValueError("decision_at must be an exact timezone-aware timestamp with seconds")
-    audit = _Audit(Path(repo_root), raw_dirs, decision, notes_dir=notes_dir)
+    audit = _Audit(Path(repo_root), raw_dirs, decision, notes_dir=notes_dir, curated_dir=curated_dir)
     audit.report.strict = strict
     statements = audit.parsed(Path(parsed_dir).resolve())
     versions = audit.rules(Path(rulesets_dir).resolve())
@@ -789,6 +796,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--raw-dir", type=Path, action="append", dest="raw_dirs")
     parser.add_argument("--notes-dir", type=Path, default=_PIPELINE / "data/parsed/notes",
                         help="dipnot kanıt dizini (data/parsed/notes); yoksa notsuz yeniden hesap")
+    parser.add_argument("--curated-dir", type=Path, default=_PIPELINE / "data/curated",
+                        help="küratörlü veri dizini (okuma_eksikleri.json); okuma durumu buradan")
     parser.add_argument("--decision-at", required=True, help="Exact ISO timestamp with timezone, e.g. 2026-09-05T00:00:00Z")
     parser.add_argument("--strict", action="store_true",
                         help="research mode: every finding blocks (policy findings included)")
@@ -799,6 +808,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             raw_dirs=args.raw_dirs if args.raw_dirs is not None else [_PIPELINE / "data/raw"],
             repo_root=args.repo_root, decision_at=args.decision_at, strict=args.strict,
             notes_dir=args.notes_dir if args.notes_dir.is_dir() else None,
+            curated_dir=args.curated_dir if args.curated_dir.is_dir() else None,
         )
     except ValueError as exc:
         parser.error(str(exc))

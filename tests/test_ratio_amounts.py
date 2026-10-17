@@ -24,6 +24,7 @@ CONTRACT_RATIO_KEYS = {
     "numerator_try", "denominator_try", "denominator_kind",                  # additive
     "lower_pct", "upper_pct", "lower_numerator_try", "certainty",            # interval (v0.2)
     "status", "band_state", "dipnot",
+    "okuma_tam",                                                             # read proven complete (17.10.2026)
 }
 
 

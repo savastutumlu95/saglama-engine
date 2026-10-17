@@ -154,8 +154,18 @@ def test_an_older_read_states_no_claim_on_any_screen_and_changes_no_figure(tmp_p
         # the interval is that of the items read, not of every item the statement prints
         assert "Okunan kalemlerle " in note and not note.startswith("Okunan")
         assert "Oran aralığı" not in note and "Alt ve üst sınır aynıdır" not in note
-    # the figures, statuses, certainties and the bounded flags are those of the proven read
-    assert _without_notes(olcum) == _without_notes(compute_olcum(stmt, tkbb))
+        # no certainty either (owner's decision 17.10.2026): neither the interval clause nor «kesin»
+        assert "aynı sonucu verir" not in note and "kesin" not in note
+        assert olcum.screens[kind].certainty != "kesin" and olcum.screens[kind].okuma_tam is False
+    # the figures, statuses, bands and bounded flags are those of the proven read; only the
+    # certainty (kesin -> okuma_bekliyor) and the read flag differ
+    pending, proven = _without_notes(olcum), _without_notes(compute_olcum(stmt, tkbb))
+    assert pending["certainty"] == "okuma_bekliyor" and pending["okuma_tam"] is False
+    for contract in (pending, proven):
+        contract.pop("certainty"), contract.pop("okuma_tam")
+        for ratio in contract["ratios"].values():
+            ratio.pop("certainty"), ratio.pop("okuma_tam")
+    assert pending == proven
 
 
 def test_the_minimum_reader_is_0_4_17(tmp_path):
@@ -211,8 +221,10 @@ def test_a_stored_proof_with_an_uncounted_lease_row_withholds_the_borc_claim(tmp
     assert durum.okuma_tam == {"gelir": True, "varlik": True, "borc": False}
     assert "Kısa Vadeli Kiralama Borçları" in durum.to_report()["borc"][0]
     note = compute_olcum(parse_statement(data), tkbb, okuma_tam=durum.okuma_tam).screens["borc"].numerator_note
-    # the extension keeps its assumption but not its bound claim
-    assert "Bu bir varsayımdır" in note and EXTENSION_BOUND_SENTENCE not in note
+    # method version 3: the standalone lease row is deducted (Rehber 6.2); the note keeps
+    # no bound claim and says once that the statement will be read again
+    assert "Bilançoda gösterilen kiralama yükümlülükleri (250 bin TL)" in note
+    assert EXTENSION_BOUND_SENTENCE not in note and BOUND_SENTENCE not in note
     assert note.count(READ_PENDING_SENTENCE) == 1
 
 

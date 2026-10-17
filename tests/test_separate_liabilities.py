@@ -121,11 +121,13 @@ def test_lease_addition_stays_gross_and_bounded_even_with_exhaustive_j(ir_extra,
     assert debt.components["I_ek_toplam"] == 250
     assert debt.components["J_toplam"] == 0
     assert debt.bounded and result.bounded
-    # the assumption is stated in plain Turkish (17.10.2026 wording review: no bracketed tag)
-    assert "Bu bir varsayımdır" in debt.numerator_note and "[VARSAYIM]" not in debt.numerator_note
-    assert "Rehber 6.2" in debt.numerator_note
+    # method version 3 (17.10.2026): a declared 6J block governs, so the balance-sheet lease row
+    # is not deducted again; it stays gross, and the note says why in plain Turkish
+    assert "tablodaki 6J bloğunun bunları kapsadığı gösterilmediği için ayrıca düşülmedi" in debt.numerator_note
+    assert "[VARSAYIM]" not in debt.numerator_note
     assert "Ek kalemler kullanıldığı için oran mali tablodaki kalemlere göre üst sınırdır." in debt.numerator_note
     assert "bire bir hesaptır" not in debt.numerator_note
+    assert debt.components["J_bilanco_kiralama"] == 0
     assert debt.to_contract_ratio()["numerator_try"] == 350000
     assert "J" not in parse_statement(ir_extra).adjustments
 

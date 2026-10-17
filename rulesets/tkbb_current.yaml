@@ -4,7 +4,7 @@
 # Her alıntı birincil metinden AYNEN alınmıştır.
 
 ruleset_id: tkbb_current
-version: "2025-08.v2"        # rejim: Standart 2024-07-18 + Kural Seti Ağustos 2025; v2 = aralıklı ölçüm (15.09.2026)
+version: "2025-08.v3"        # rejim: Standart 2024-07-18 + Kural Seti Ağustos 2025; v2 = aralıklı ölçüm (15.09.2026); v3 = bilançodaki kiralama yükümlülükleri 6J (17.10.2026)
 status: active
 effective:
   from: "2024-08-29"         # Kural Seti'nin yeni Standart/Rehber'e uyum tarihi (duyuru-23384)
@@ -182,7 +182,20 @@ screens:
         source: kural_seti
         clause: "6.8.e.iii"
         pdf_page: 19
+      - text: "Katılım finansı ilkelerine uygun olarak değerlendirilen başlıca borçlar kiralama işlemlerinden borçlar, finansal kiralama işlemlerinden borçlar, katılım bankalarından alınmış krediler ve kira sertifikası, sukuk vb. faizsiz finansal araçlarda yapılmış ihraçlar gibi içinde faiz unsuru barındırmayan borçlardır."
+        source: rehber
+        clause: "6.2"
+        pdf_page: "11-12"
     numerator:
+      definition: >
+        (6I) şüpheli borç kalemleri: kısa ve uzun vadeli borçlanmalar, türev araçlar,
+        finans sektörü faaliyetlerinden borçlar ve diğer borçlar; ana borç toplamının
+        dışında ayrı satırda gösterilen finansal yükümlülükler de bu tarafa eklenir.
+        (6J) uygun borçlar: Rehber 6.2'nin saydığı kiralama ve finansal kiralama
+        işlemlerinden borçlar, katılım bankalarından alınmış krediler, kira sertifikası
+        ve sukuk ihraçları. Bilançoda ayrı satırda ya da borçlanma kaleminin alt
+        satırında gösterilen kiralama yükümlülükleri 6J'de düşülür; öteki uygun borçlar
+        dipnotta ayrıca gösterildiğinde düşülür.
       suspect_line_items:   # Rehber 6.1 + KAFİF I tablosu
         - "Kısa Vadeli Borçlanmalar"
         - "Uzun Vadeli Borçlanmaların Kısa Vadeli Kısımları"
@@ -382,11 +395,15 @@ versions:
   - id: "Ağustos 2025, sürüm 1"
     status: superseded
     note: "Ağustos 2025 Kural Seti: dönemler Mayıs ile Eylül ve Ekim ile Nisan. Takvim geçişini ilan eden duyuru aranmaktadır (açık sorular, madde 3). Ölçüm yöntemi 15.09.2026'da aralıklı ölçüme geçti; kural metni aynıdır."
-  - id: "Ağustos 2025, sürüm 2 (bu dosya)"
+  - id: "Ağustos 2025, sürüm 2"
+    status: superseded
+    note: "Kural metni ve eşikler sürüm 1 ile aynıdır. Ölçüm yöntemi aralıklı hâle geldi: her oran için tablodan ve dipnotlardan ispatlanan alt sınır ile ihtiyatlı üst sınır hesaplanır; eşik aralığın içindeyse karar şirketin beyanına bağlıdır ve kayıt sapma sayılmaz (açık sorular, madde 18). Bu sürümde bilançoda gösterilen kiralama yükümlülükleri yalnız dipnot ayrıca gösterdiğinde düşülüyordu."
+  - id: "Ağustos 2025, sürüm 3 (bu dosya)"
     status: active
-    note: "Kural metni ve eşikler sürüm 1 ile aynıdır. Ölçüm yöntemi aralıklı hâle geldi: her oran için tablodan ve dipnotlardan ispatlanan alt sınır ile ihtiyatlı üst sınır hesaplanır; eşik aralığın içindeyse karar şirketin beyanına bağlıdır ve kayıt sapma sayılmaz (açık sorular, madde 18)."
+    note: "Kural metni ve eşikler sürüm 2 ile aynıdır. Bilançoda ayrı satırda ya da borçlanma kaleminin alt satırında gösterilen kiralama ve finansal kiralama yükümlülükleri, Rehber 6.2 uyarınca uygun borç olarak 6J'de düşülür; dipnotun ispatladığı kiralama borçları da aynı biçimde düşülmeye devam eder. Borç payına ihtiyaten eklenen ayrı satırlar artık yalnız kiralama dışındaki finansal yükümlülüklerdir (açık sorular, madde 14)."
 
 changelog:
   - "17.07.2026: İlk sürüm. Standart (18.07.2024), Rehber, Kural Seti (Ağustos 2025), KAFİF formu ve 23384 sayılı duyurudan birebir alıntılarla oluşturuldu."
   - "17.07.2026: Bant toleransı (eşiğin yüzde 10'u) kural dosyasına sayısal alan olarak eklendi; Standart 3.5 ve Kural Seti 6.8.f alıntılarının birebir karşılığıdır. Hesap motoru bu değeri dosyadan okur; kodda gömülü eşik yoktur. Kural değişikliği değildir."
   - "15.09.2026, sürüm 2: dipnot ayrıştırması ve aralıklı ölçüm. Her oran için ispatlı alt sınır ve ihtiyatlı üst sınır hesaplanır; eşik aralığın içindeyse karar beyana bağlıdır ve kayıt sapma sayılmaz. Gelir, varlık ve borç kalemleri için sınıflandırma sözlüğü Rehber 4.1, 4.2, 5.1, 5.2, 6.1 ve 6.2 alıntılarıyla eklendi. Eşikler ve kural metni değişmedi."
+  - "17.10.2026, sürüm 3: bilançoda gösterilen kiralama yükümlülükleri (ayrı satırda ya da borçlanma kaleminin alt satırında) Rehber 6.2 gereği uygun borç sayılır ve 6J'de düşülür; önceki sürümde ayrı satırdakiler borç payına ihtiyaten ekleniyor, alt satırdakiler yalnız dipnot ayrıca gösterdiğinde düşülüyordu. Bu değişiklik kiralama yükümlülüğü gösteren kayıtlarda borç oranını düşürür. Eşikler ve kural metni değişmedi."

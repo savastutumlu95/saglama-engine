@@ -66,7 +66,7 @@ def test_missing_kafif_is_conservative_degil(rulesets):
     assert v.ticker == "XYZ"
     assert "muhafazakâr" in v.quote            # the primary text travels with it
     assert "hesaplanmadı" in v.note            # no fabricated ratios
-    assert v.method_version == "tkbb_current@2025-08.v2"
+    assert v.method_version == "tkbb_current@2025-08.v3"
 
 
 # --------------------------------------------------------------------------- #

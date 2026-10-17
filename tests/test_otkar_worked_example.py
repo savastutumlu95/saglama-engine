@@ -155,7 +155,7 @@ def test_tkbb_verdict_matches_fixture(stmt, rulesets, fx_tkbb):
     assert o.failing_screens == (fx_tkbb["verdict"]["failing_screen"],)
     assert o.bounded is True
     assert o.period_label == "2024/6A"               # badge "TKBB · 2024/6A"
-    assert o.method_version == "tkbb_current@2025-08.v2"
+    assert o.method_version == "tkbb_current@2025-08.v3"
 
 
 def test_tkbb_gelir_pay_cross_check(stmt, rulesets):

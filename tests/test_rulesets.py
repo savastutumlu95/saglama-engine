@@ -29,7 +29,7 @@ def test_loads_all_three_regimes(rulesets):
 
 
 def test_method_versions_are_ruleset_version_ids(rulesets):
-    assert rulesets["tkbb_current"].method_version == "tkbb_current@2025-08.v2"
+    assert rulesets["tkbb_current"].method_version == "tkbb_current@2025-08.v3"
     assert rulesets["bmd_legacy"].method_version == "bmd_legacy@2014-07.v1"
     assert rulesets["aaoifi_ss21"].method_version == "aaoifi_ss21@2004-05.v1"
 

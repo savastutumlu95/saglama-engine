@@ -35,6 +35,10 @@ _BASE_NOTE = (
     "indirimi yöntem sayfasında anlatılır."
 )
 _IHTIYAT_NOTE = "İhtiyatlı hesaptır. Tutar gerçeğin biraz üzerinde çıkabilir."
+# a gelir read not proven complete (engine/okuma.py): the ratio rests on the items
+# read, so neither the bound nor the direction of the amount is claimed (owner's
+# decision, 17.10.2026: no certainty before the statement is read again)
+_OKUMA_NOTE = "Oran okunan kalemlere dayanır; tablo yeniden okunacağı için oran ve tutar değişebilir."
 
 
 def _aralik_note(gelir: Any) -> str:
@@ -42,6 +46,11 @@ def _aralik_note(gelir: Any) -> str:
     lower = gelir.lower_pct_effective
     if lower == gelir.value_pct:
         return ""
+    if not getattr(gelir, "okuma_tam", True):
+        return (
+            f"Okunan kalemlerle ölçülen aralık yüzde {format_pct_tr(lower)} ile "
+            f"{format_pct_tr(gelir.value_pct)} arasında; arındırma tutarı ihtiyaten üst uçla hesaplanır."
+        )
     return (
         f"Oran, ölçümün üst sınırıdır (alt sınır yüzde {format_pct_tr(lower)}); "
         "arındırma tutarı ihtiyaten üst sınırla hesaplanır. Şirket beyanı geldiğinde "
@@ -64,7 +73,9 @@ def arindirma_block(olcum: OlcumResult | None) -> dict[str, Any]:
         }
     gelir = olcum.screens["gelir"]
     note = _BASE_NOTE
-    if gelir.bounded:
+    if not getattr(gelir, "okuma_tam", True):
+        note += " " + _OKUMA_NOTE
+    elif gelir.bounded:
         note += " " + _IHTIYAT_NOTE
     aralik = _aralik_note(gelir)
     if aralik:

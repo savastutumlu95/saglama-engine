@@ -64,6 +64,7 @@ from typing import Any
 
 from .dipnot import (
     CATEGORY_LABEL_TR,
+    FOOTNOTE_NOTE_TR,
     DipnotEvidence,
     ScreenEvidence,
     empty_dipnot_block,
@@ -80,7 +81,9 @@ from .statements import (
     BORC_SUSPECTS,
     EXTRA_LIABILITY_CAPTIONS,
     GELIR_SUSPECTS,
+    LEASE_EXTRA_CAPTIONS,
     LIABILITY_PRIMARY_BASIS,
+    OTHER_EXTRA_LIABILITY_CAPTIONS,
     VARLIK_SUSPECTS,
     Adjustment,
     MarketCap,
@@ -98,6 +101,12 @@ INTERVAL_STATES = ("beyana_bagli", "asim_kesin_bant_belirsiz")
 BAND_STATES = ("uygun", "yaklasiyor") + BREACH_STATES + INTERVAL_STATES
 CERTAINTY_KESIN = "kesin"
 CERTAINTY_BEYAN = "beyana_bagli"
+# The verdict would be certain on the items read, but the read of the screen's
+# statement is not proven complete (engine/okuma.py): no certainty is claimed
+# until the statement is read again (owner's decision, 17.10.2026). The status
+# is shown as computed; ``beyana_bagli`` stays as it is (it claims no certainty).
+CERTAINTY_OKUMA = "okuma_bekliyor"
+CERTAINTIES = (CERTAINTY_KESIN, CERTAINTY_BEYAN, CERTAINTY_OKUMA)
 
 _MAX_NOTE_ROWS = 8   # rows quoted per dipnot in numerator_note before "ve N satır daha"
 
@@ -139,6 +148,8 @@ class ScreenResult:
     lower_pct: Decimal | None = None
     certainty: str = CERTAINTY_KESIN
     dipnot: dict[str, Any] = field(default_factory=dict)
+    # the read of this screen's statement items is proven complete (engine/okuma.py)
+    okuma_tam: bool = True
 
     @property
     def breached(self) -> bool:
@@ -179,8 +190,12 @@ class ScreenResult:
 
         Interval fields (additive, v0.2): ``lower_pct`` / ``upper_pct`` (the
         judged pair; ``upper_pct == value_pct``), ``lower_numerator_try``,
-        ``certainty`` (``kesin`` | ``beyana_bagli``), the per-screen ``status`` and
-        ``band_state``, and ``dipnot`` — the note evidence behind the bounds.
+        ``certainty`` (``kesin`` | ``beyana_bagli`` | ``okuma_bekliyor``), the
+        per-screen ``status`` and ``band_state``, and ``dipnot`` — the note
+        evidence behind the bounds. ``okuma_tam`` (additive, 17.10.2026): the
+        read of the screen's statement items is proven complete; when it is
+        false the ratio rests on the items read, ``value_pct`` is not claimed as
+        a bound of the statement and ``certainty`` is never ``kesin``.
 
         Unit handling: ``numerator`` and ``denominator`` are in the statement's
         own unit ("TL" | "bin TL" | "milyon TL", the IR parser's closed
@@ -211,6 +226,7 @@ class ScreenResult:
             "status": self.status,
             "band_state": self.band_state,
             "dipnot": dict(self.dipnot),
+            "okuma_tam": self.okuma_tam,
         }
 
 
@@ -242,6 +258,8 @@ class OlcumResult:
             "bounded": self.bounded,
             "certainty": self.certainty,
             "beyana_bagli_screens": list(self.beyana_bagli_screens),
+            # every screen's read is proven complete (engine/okuma.py, 17.10.2026)
+            "okuma_tam": all(s.okuma_tam for s in self.screens.values()),
             "ratios": {k: s.to_contract_ratio() for k, s in self.screens.items()},
             "sources": [dict(s) for s in self.sources],
         }
@@ -363,17 +381,43 @@ PARTICIPATION_DEDUCTION_NOTE = (
     "(Katılım bankası kredileri ve kira sertifikaları ancak dipnotta ayrıca "
     "gösterildiğinde düşülür; bu ölçümde düşülen tutar yoktur.)"
 )
+# the same, when balance-sheet leases were deducted (method version 3): the
+# participation-bank loans and lease certificates are still not deducted
+PARTICIPATION_DEDUCTION_NOTE_AFTER_LEASES = (
+    "(Katılım bankası kredileri ve kira sertifikaları ancak dipnotta ayrıca "
+    "gösterildiğinde düşülür; bu ölçümde bunlardan düşülen tutar yoktur.)"
+)
+# Method version 3 (17.10.2026): only the standalone rows that are not leases
+# («Finansal Borçlanmalar», «Diğer Finansal Yükümlülükler») are still added as a
+# precaution; standalone lease rows are deducted under 6J (Rehber 6.2).
 EXTENSION_ADDED_NOTE = (
-    "Ana borç toplamının dışında ayrı satırda gösterilen finansal yükümlülükler, "
-    "bölüm toplamıyla doğrulandıktan sonra ihtiyaten bir kez eklendi."
+    "Ana borç toplamının dışında ayrı satırda gösterilen, kiralama dışındaki finansal "
+    "yükümlülükler bölüm toplamıyla doğrulandıktan sonra ihtiyaten bir kez eklendi."
 )
 EXTENSION_BOUND_SENTENCE = "Ek kalemler kullanıldığı için oran mali tablodaki kalemlere göre üst sınırdır."
-EXTENSION_ASSUMPTION_SENTENCES = (
-    "Bu bir varsayımdır: bu kalemlerin faizli olduğu ispatlanmış değildir. Rehber 6.2 "
-    "kiralama borçlarını uygun borçlar arasında sayar; ancak bu tek başına 6J indirimi "
-    "için yeterli değildir, her indirim kendi kaynağıyla gösterilir."
-)
+EXTENSION_ASSUMPTION_SENTENCES = "Bu bir varsayımdır: bu kalemlerin faizli olduğu ispatlanmış değildir."
 EXTENSION_ASSUMPTION_NOTE = EXTENSION_ASSUMPTION_SENTENCES + " " + EXTENSION_BOUND_SENTENCE
+# a statement with its own 6J block (hand-built) and standalone rows: the block is
+# not shown to cover the rows, so they stay gross and nothing is deducted twice
+DECLARED_EXTENSION_NOTE = (
+    "Ana borç toplamının dışında ayrı satırda gösterilen finansal yükümlülükler bölüm "
+    "toplamıyla doğrulandıktan sonra bir kez eklendi; tablodaki 6J bloğunun bunları kapsadığı "
+    "gösterilmediği için ayrıca düşülmedi."
+)
+# when the balance-sheet leases are deducted and no note proves a deduction,
+# the company's own declared deductions are still not used (they cannot be
+# confirmed); the 0 of the plain sentence would no longer be true of 6J
+OTHER_DECLARED_DEDUCTIONS_SENTENCE = (
+    "Şirketin beyanındaki diğer indirimler (6J) ölçüme alınmaz; mali tablo ve "
+    "dipnotlardan doğrulanamadıkları için düşülmedi."
+)
+# lexicon rules that name the instrument a footnote-decided row is (LKMNH
+# 30.06.2026 note 6: the row «Kısa vadeli diğer finansmanlar*» is the company's
+# own kira sertifikası; recheck 17.10.2026, finding 10)
+INSTRUMENT_NAME_TR = {
+    "kira_sertifikasi": "kira sertifikasıdır (sukuk)",
+    "katilim_bankasi": "katılım bankasından kullanılan kredidir",
+}
 
 
 def _bound_note(kind: str, uses: dict[str, _AdjUse], tam: bool = True) -> tuple[bool, str]:
@@ -575,50 +619,163 @@ def _numerator_varlik_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam
     )
 
 
-def _proven_deduction_sentence(j: _AdjUse, ev: ScreenEvidence | None, unit: str | None) -> str:
-    """The 6J deduction of an extended borç numerator, stated as proven and named
-    by its sources («Dipnot 6»): it comes first, apart from the assumption the
-    added rows rest on (LKMNH 30.06.2026: note 6 shows the 918.836.900 TL is the
-    company's own kira sertifikası; recheck 17.10.2026, finding E)."""
+def _proven_deduction_sentence(total: Decimal, ev: ScreenEvidence | None, unit: str | None) -> str:
+    """The note-proven part of the 6J deduction of an extended borç numerator,
+    named by its sources («Dipnot 6»): it comes first, apart from the
+    assumption the added rows rest on (recheck 17.10.2026, finding E)."""
     labels: list[str] = []
-    if j.basis == "dipnot" and ev is not None:
+    if ev is not None:
         labels = list(dict.fromkeys(
             c.label for c in ev.usable_captions
             if c.label and any(r.category == "uygun" and r.value > 0 for r in c.rows)))
     source = f"; kaynak: {'; '.join(labels)}" if labels else ""
-    return f"Uygun olduğu ispatlanan {format_amount_tr(j.total, unit)} borç payından düşüldü (6J{source})."
+    return f"Uygun olduğu ispatlanan {format_amount_tr(total, unit)} borç payından düşüldü (6J{source})."
+
+
+def _instrument_sentences(ev: ScreenEvidence | None, unit: str | None) -> list[str]:
+    """A row the lexicon decided from its own footnote names nothing on the
+    page; the note says what the deducted amount is (LKMNH 30.06.2026 note 6:
+    «Kısa vadeli diğer finansmanlar*» is the company's kira sertifikası)."""
+    out: list[str] = []
+    for c in ev.usable_captions if ev is not None else ():
+        for r in c.rows:
+            name = INSTRUMENT_NAME_TR.get(r.rule_id or "")
+            if r.category != "uygun" or r.value <= 0 or name is None or FOOTNOTE_NOTE_TR not in r.note:
+                continue
+            source = f" (kaynak: {c.label})" if c.label else ""
+            out.append(f"«{r.label}» satırı ({format_amount_tr(r.value, unit)}) dipnot açıklamasına göre "
+                       f"{name}; Rehber 6.2 gereği borç payından düşüldü{source}.")
+    return out
+
+
+@dataclass(frozen=True)
+class FaceLeases:
+    """The lease liabilities the reader took from the balance sheet that the
+    engine deducts under 6J (method version 3, Rehber 6.2): the standalone lease
+    rows and the confirmed lease sub-rows of a borrowing caption whose note does
+    not decompose that row (where it does, the note's own rows decide and
+    nothing is counted twice)."""
+
+    total: Decimal = Decimal(0)
+    standalone: Decimal = Decimal(0)
+    sub_rows: Decimal = Decimal(0)
+    pages: tuple[int, ...] = ()
+    rows: tuple[dict[str, Any], ...] = ()
+    # sub-rows left inside their caption: the note decomposes the row, or the
+    # printed cell does not confirm the amount
+    kept: tuple[dict[str, Any], ...] = ()
+
+
+def face_leases(stmt: ParsedStatement, ev: ScreenEvidence | None) -> FaceLeases:
+    rows: list[dict[str, Any]] = []
+    kept: list[dict[str, Any]] = []
+    standalone = Decimal(0)
+    evidence = (stmt.liability_evidence or {}).get("line_items") or {}
+    for key in LEASE_EXTRA_CAPTIONS:
+        for section in ("kv", "uv"):
+            code = f"{key}_{section}"
+            item = evidence.get(code)
+            value = Decimal(str(item.get("value"))) if isinstance(item, dict) and item.get("value") is not None else None
+            if value is None or value <= 0:
+                continue
+            standalone += value
+            rows.append({"code": code, "caption_text": str(item.get("caption_text") or ""),
+                         "value": value, "page": item.get("page"), "kind": "ayri_satir"})
+    # the standalone captions are what 6I sums; the evidence rows must account for them
+    if standalone != _sum(stmt, LEASE_EXTRA_CAPTIONS):
+        raise InconsistentAdjustmentError(
+            f"{stmt.ticker}: bilanço kiralama satırları ({standalone}) ek kalemlerle "
+            f"({_sum(stmt, LEASE_EXTRA_CAPTIONS)}) tutmuyor; indirim yapılmadı, hesap reddedildi.")
+    sub_rows = Decimal(0)
+    for row in stmt.covered_leases:
+        value = Decimal(str(row.get("value")))
+        if value <= 0:
+            continue
+        caption_ev = ev.captions.get(str(row.get("caption"))) if ev is not None else None
+        if caption_ev is not None and caption_ev.covers(str(row.get("parent_code"))):
+            kept.append({**row, "neden": "dipnot"})
+            continue
+        if not row.get("confirmed"):
+            kept.append({**row, "neden": "hucre"})
+            continue
+        sub_rows += value
+        rows.append({"code": row.get("parent_code"), "caption_text": row.get("caption_text"),
+                     "value": value, "page": row.get("page"), "kind": "alt_satir"})
+    pages = tuple(sorted({int(r["page"]) for r in rows if isinstance(r.get("page"), int)}))
+    return FaceLeases(total=standalone + sub_rows, standalone=standalone, sub_rows=sub_rows,
+                      pages=pages, rows=tuple(rows), kept=tuple(kept))
+
+
+def _face_lease_sentence(face: FaceLeases, unit: str | None) -> str:
+    where = f", sayfa {', '.join(str(p) for p in face.pages)}" if face.pages else ""
+    return (f"Bilançoda gösterilen kiralama yükümlülükleri ({format_amount_tr(face.total, unit)}) "
+            f"Rehber 6.2 gereği uygun borçtur ve borç payından düşüldü (6J; kaynak: bilanço{where}).")
 
 
 def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool = True) -> _Numerator:
     j = _use_adjustment(stmt, "J")
     i_sum = borc_i_sum(stmt)
-    notes_adj = _dipnot_adjustment("J", ev) if j.defaulted else None
-    if notes_adj is not None:
-        j = _AdjUse(total=notes_adj.total, defaulted=False, exhaustive=False, basis="dipnot")
+    declared = not j.defaulted
+    notes_adj = _dipnot_adjustment("J", ev) if not declared else None
+    note_j = notes_adj.total if notes_adj is not None else Decimal(0)
+    # method version 3: the balance-sheet leases are deducted like the leases
+    # the notes prove (Rehber 6.2); a declared 6J block of the statement governs
+    face = face_leases(stmt, ev) if not declared else FaceLeases()
+    if not declared and note_j + face.total > 0:
+        basis = " + ".join(b for b, v in (("dipnot", note_j), ("bilanço", face.total)) if v > 0)
+        j = _AdjUse(total=note_j + face.total, defaulted=False, exhaustive=False, basis=basis)
     _check_within("6J", j.total, i_sum, "6I")
     upper = i_sum - j.total
-    bounded, note = _bound_note("borc", {"6J": j}, tam)
-    if notes_adj is None and ev is not None and ev.proven_clean > 0 and not j.defaulted:
-        note += " Tabloda 6J bloğu bulunduğu için dipnot indirimi ayrıca uygulanmadı."
-    if j.defaulted:
-        note += " " + PARTICIPATION_DEDUCTION_NOTE
-    if i_sum == 0:
+    other_extras = _sum(stmt, OTHER_EXTRA_LIABILITY_CAPTIONS)
+    comps: dict[str, Any] = {"I_toplam": i_sum, "J_toplam": j.total, "J_dayanak": j.basis,
+                             "J_dipnot": note_j, "J_bilanco_kiralama": face.total,
+                             "J_bilanco_kiralama_satirlari": [dict(r) for r in face.rows],
+                             "J_bilanco_kiralama_dusulmeyen": [dict(r) for r in face.kept]}
+    if other_extras > 0:
+        # the standalone rows that are not leases stay inside 6I as a precaution
+        bounded = True
+        parts: list[str] = []
+        if note_j > 0:
+            parts.append(_proven_deduction_sentence(note_j, ev, stmt.unit))
+        parts.extend(_instrument_sentences(ev, stmt.unit))
+        if face.total > 0:
+            parts.append(_face_lease_sentence(face, stmt.unit))
+        parts.append(EXTENSION_ADDED_NOTE + " " + _liability_extension_note(tam))
+        note = " ".join(parts)
+    elif declared and stmt.has_liability_additions:
+        bounded = True
+        note = DECLARED_EXTENSION_NOTE + " " + (EXTENSION_BOUND_SENTENCE if tam else READ_PENDING_SENTENCE)
+        if ev is not None and ev.proven_clean > 0:
+            note += " Tabloda 6J bloğu bulunduğu için dipnot indirimi ayrıca uygulanmadı."
+    elif declared:
+        bounded, note = _bound_note("borc", {"6J": j}, tam)
+        if ev is not None and ev.proven_clean > 0:
+            note += " Tabloda 6J bloğu bulunduğu için dipnot indirimi ayrıca uygulanmadı."
+    else:
+        parts = ["Şüpheli borç kalemleri (6I) kamuya açık tablodan tam alındı."] if tam else []
+        if note_j > 0:
+            parts.append("Düzeltme(ler) 6J dipnotlardan ispatlanabilen kadarıyla düşüldü; ayrıştırılamayan "
+                         "kalemler ihtiyat gereği payın içinde bırakıldı.")
+            parts.extend(_instrument_sentences(ev, stmt.unit))
+        if face.total > 0:
+            parts.append(_face_lease_sentence(face, stmt.unit))
+        if note_j == 0:
+            parts.append(OTHER_DECLARED_DEDUCTIONS_SENTENCE if face.total > 0 else
+                         "Şirketin beyanındaki indirimler (6J) ölçüme alınmaz; mali tablo ve dipnotlardan "
+                         "doğrulanamadıkları için 0 alındı.")
+        parts.append(BOUND_SENTENCE if tam else READ_PENDING_SENTENCE)
+        if note_j == 0:
+            parts.append(PARTICIPATION_DEDUCTION_NOTE_AFTER_LEASES if face.total > 0 else PARTICIPATION_DEDUCTION_NOTE)
+        bounded, note = True, " ".join(parts)
+    if i_sum == 0 and other_extras == 0:
         # a zero suspect side rests entirely on the parser's completeness claim
         note += (
             " Dikkat: 6I şüpheli borç toplamı 0. Raporda borçlanma kalemi "
             "bulunamadı. Sıfır faizli borçlanma nadirdir ve yayın öncesi manuel "
             "doğrulama gerekir."
         )
-    comps: dict[str, Any] = {"I_toplam": i_sum, "J_toplam": j.total, "J_dayanak": j.basis}
     if stmt.has_liability_additions:
         bounded = True
-        note = ""
-        if j.total > 0:
-            # a deduction the notes prove (LKMNH 30.06.2026 note 6, kira
-            # sertifikası) still applies to the extended numerator; it is proven,
-            # so it is stated first and apart from the assumption sentence
-            note += _proven_deduction_sentence(j, ev, stmt.unit) + " "
-        note += EXTENSION_ADDED_NOTE + " " + _liability_extension_note(tam)
         comps.update(_liability_extension_components(stmt))
     # lower bound: the exact side, else the best PROVEN-impure evidence — the
     # notes' faiz rows and/or the hand-transcribed dipnot borrowing breakdown
@@ -820,21 +977,29 @@ def _decide(value_pct: Decimal, screen: Screen, ruleset: Ruleset) -> tuple[str, 
     return status, band_state
 
 
-def _interval_sentence(lower_pct: Decimal, upper_pct: Decimal, certainty: str, tam: bool = True) -> str:
+def _interval_sentence(lower_pct: Decimal, upper_pct: Decimal, certainty: str, tam: bool = True,
+                       band_state: str = "") -> str:
     """The measured interval in words. On a screen whose read is not proven
-    complete (engine/okuma.py) the sentence speaks of the items read only: the
-    interval is that of the read, not a claim about every item the statement
-    prints (BASGZ 30.06.2026 varlık: «Alt ve üst sınır aynıdır: yüzde 5,86»
-    beside a 5F caption the read left out; recheck 17.10.2026, finding A)."""
+    complete (engine/okuma.py) the sentence speaks of the items read only and
+    claims neither a bound nor a certain result: the interval is that of the
+    read, not a claim about every item the statement prints (BASGZ 30.06.2026
+    varlık beside a 5F caption the read left out; recheck 17.10.2026, finding
+    A), and no page says «kesin» before the statement is read again (owner's
+    decision, 17.10.2026)."""
+    if not tam:
+        if lower_pct == upper_pct:
+            return f"Okunan kalemlerle ölçülen oran yüzde {format_pct_tr(upper_pct)}."
+        sentence = (f"Okunan kalemlerle ölçülen aralık yüzde {format_pct_tr(lower_pct)} ile "
+                    f"{format_pct_tr(upper_pct)} arasında")
+        if band_state == "asim_kesin_bant_belirsiz":
+            return sentence + "; bant sınırı bu aralığın içinde."
+        return sentence + ("; eşik bu aralığın içinde." if certainty == CERTAINTY_BEYAN else ".")
     if lower_pct == upper_pct:
-        sentence = f"Alt ve üst sınır aynıdır: yüzde {format_pct_tr(upper_pct)}."
-    else:
-        head = f"Oran aralığı yüzde {format_pct_tr(lower_pct)} ile {format_pct_tr(upper_pct)} arasında"
-        if certainty == CERTAINTY_BEYAN:
-            sentence = head + "; karar şirket beyanına bağlı."
-        else:
-            sentence = head + "; alt ve üst sınır aynı sonucu verir."
-    return sentence if tam else "Okunan kalemlerle " + sentence[0].lower() + sentence[1:]
+        return f"Alt ve üst sınır aynıdır: yüzde {format_pct_tr(upper_pct)}."
+    head = f"Oran aralığı yüzde {format_pct_tr(lower_pct)} ile {format_pct_tr(upper_pct)} arasında"
+    if certainty == CERTAINTY_BEYAN:
+        return head + "; karar şirket beyanına bağlı."
+    return head + "; alt ve üst sınır aynı sonucu verir."
 
 
 def compute_screen(
@@ -856,6 +1021,9 @@ def compute_screen(
     value_pct = round_pct(num.upper, den)
     lower_pct = round_pct(num.lower, den)
     status, band_state, certainty = decide_interval(lower_pct, value_pct, screen, ruleset)
+    if not tam and certainty == CERTAINTY_KESIN:
+        # the status is that of the items read; it is not claimed as certain
+        certainty = CERTAINTY_OKUMA
     grace_limit = ruleset.grace_limit_pct(screen)
     note = num.note
     if grace_limit is not None:
@@ -865,13 +1033,20 @@ def compute_screen(
             note += (
                 f" Eşik aşıldı ancak bant içinde (≤ %{limit_tr}): bir sonraki "
                 "dönemsel değerlemeye kadar beklenir (Standart 3.5 / Kural Seti 6.8.f)."
+            ) if tam else (
+                f" Okunan kalemlerle eşik aşılıyor ancak oran bant içinde (≤ %{limit_tr}); "
+                "kural bir sonraki dönemsel değerlemeye kadar beklemeyi öngörür (Standart 3.5 / "
+                "Kural Seti 6.8.f)."
             )
         elif band_state == "asim_kesin_bant_belirsiz":
             note += (
                 f" Eşik aşımı kesindir; aşımın bant içinde (≤ %{limit_tr}) kalıp "
                 "kalmadığı şirket beyanına bağlıdır."
+            ) if tam else (
+                f" Okunan kalemlerle alt sınır da eşiğin üstünde; oranın bant içinde (≤ %{limit_tr}) "
+                "kalıp kalmadığı şirket beyanına bağlıdır."
             )
-    note += " " + _interval_sentence(lower_pct, value_pct, certainty, tam)
+    note += " " + _interval_sentence(lower_pct, value_pct, certainty, tam, band_state)
     comps = dict(num.comps)
     comps["payda"] = den_info
     return ScreenResult(
@@ -895,7 +1070,23 @@ def compute_screen(
         lower_pct=lower_pct,
         certainty=certainty,
         dipnot=num.dipnot,
+        okuma_tam=tam,
     )
+
+
+def rollup_certainty(status: str, screens: Mapping[str, ScreenResult]) -> str:
+    """The record's certainty. ``beyana_bagli`` when the roll-up is undecided;
+    ``kesin`` when the worst status rests on proven reads: a certain breach on a
+    screen whose read is proven complete settles «Eşik aşımı var» whatever the
+    other screens show, and any other status needs every screen proven and
+    certain; otherwise ``okuma_bekliyor`` (a pending read could change it)."""
+    if status == "beyana_bagli":
+        return CERTAINTY_BEYAN
+    if status == "degil" and any(s.status == "degil" and s.certainty == CERTAINTY_KESIN for s in screens.values()):
+        return CERTAINTY_KESIN
+    if all(s.certainty == CERTAINTY_KESIN for s in screens.values()):
+        return CERTAINTY_KESIN
+    return CERTAINTY_OKUMA
 
 
 def compute_olcum(
@@ -940,7 +1131,7 @@ def compute_olcum(
         failing_screens=failing,
         notes=tuple(notes),
         sources=stmt.sources,
-        certainty=CERTAINTY_BEYAN if status == "beyana_bagli" else CERTAINTY_KESIN,
+        certainty=rollup_certainty(status, screens),
         beyana_bagli_screens=beyana,
     )
 

@@ -120,6 +120,19 @@ EXTRA_LIABILITY_CAPTIONS = (
     "ek_finansal_kiralama_borclari",
 )
 BORC_SUSPECTS = BASE_BORC_SUSPECTS + EXTRA_LIABILITY_CAPTIONS
+# Lease liabilities the reader takes from the balance sheet (method version 3,
+# 17.10.2026, owner's decision): TKBB Rehber 6.2 counts «kiralama işlemlerinden
+# borçlar, finansal kiralama işlemlerinden borçlar» among the permissible debts,
+# so the engine deducts them under 6J like a lease the notes prove. Two kinds:
+# the standalone lease rows (these ek_ captions, each proven a section sibling)
+# and the lease sub-rows inside a retained borrowing caption
+# (``ParsedStatement.covered_leases``). The other standalone rows stay inside 6I
+# as a precaution.
+LEASE_EXTRA_CAPTIONS = ("ek_kiralama_borclari", "ek_finansal_kiralama_borclari")
+OTHER_EXTRA_LIABILITY_CAPTIONS = tuple(k for k in EXTRA_LIABILITY_CAPTIONS if k not in LEASE_EXTRA_CAPTIONS)
+# the borrowing captions a lease sub-row may sit inside (KAP's statement format
+# prints «Kiralama işlemlerinden borçlar» as a component of these)
+BORROWING_CAPTIONS = ("kisa_vadeli_borclanmalar", "uv_borclanmalarin_kv_kisimlari", "uzun_vadeli_borclanmalar")
 
 # VERIFIED primary wording; the extension is [VARSAYIM] conservative presentation
 # normalization, NOT a determination that every lease/financial liability bears
@@ -343,9 +356,22 @@ class ParsedStatement:
     parser_version: str = ""
     balance_identity: bool | None = None
     liability_subtotals: bool | None = None
+    # Lease sub-rows the reader found inside a retained borrowing caption
+    # (the parser's ``covered_financial_liabilities`` with a lease wording; PETKM
+    # 30.06.2026 p5 «- Kiralama İşlemlerinden Borçlar» under «Kısa Vadeli
+    # Borçlanmalar»). Each: parent parser code, the engine caption, caption text,
+    # value, page, row index and ``confirmed`` (the value equals the current-period
+    # cell of its printed row). Method version 3 deducts the confirmed ones.
+    covered_leases: tuple[dict[str, Any], ...] = ()
+    # The debt rows the read placed in each liability section and the section
+    # subtotals it found (engine/okuma.py: a subtotal smaller than the debt rows
+    # of its own section is not the printed total, PETKM 30.06.2026 p5).
+    section_debt: dict[str, Decimal] = field(default_factory=dict)
+    section_subtotals: dict[str, Decimal] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         _validate_liability_evidence(self)
+        _validate_covered_leases(self)
 
     def caption(self, key: str) -> Decimal:
         if key in EXTRA_LIABILITY_CAPTIONS:
@@ -456,6 +482,94 @@ def _caption_key(text: str) -> str:
     # a note reference the caption itself carries («Ticari Borçlar Not.10»,
     # YEOTK 30.06.2026 p5) names no row
     return ir_parser.strip_not_ref(key)[0]
+
+
+def is_lease_caption(text: str) -> bool:
+    """A balance-sheet caption that names a lease liability and nothing else:
+    the reader's own lease families (``ir.parse._extra_liability_category``:
+    «Kiralama İşlemlerinden Borçlar», «… Kaynaklanan Yükümlülükler»,
+    «Finansal Kiralama …», «Kullanım hakkı yükümlülükleri») or a caption that
+    opens with the lease word and names a debt (EFOR and EGEPO 30.06.2026 print
+    «Kiralama İşlemlerimden Kaynaklanan Yükümlülükler»)."""
+    from saglama_engine.ir import parse as ir_parser
+
+    caption = ir_parser.norm(str(text).replace("…", " ").replace("...", " "))
+    if ir_parser._extra_liability_category(caption) in ("kiralama_borclari", "finansal_kiralama_borclari"):
+        return True
+    clean = ir_parser._financial_liability_caption(caption).strip()
+    return (clean.startswith(("kiralama ", "finansal kiralama ", "operasyonel kiralama "))
+            and any(w in clean for w in ("borclar", "borclanmalar", "yukumlulukler", "yukumlukler")))
+
+
+# a note reference printed before the amounts («8», «14», «5.1», «7 b»)
+_NOTE_REF_CELL = re.compile(r"^\d{1,2}(?:[.,]\d{1,2})?(?:\s?[a-zA-Z])?$")
+_AMOUNT_CELL = re.compile(r"^\d{1,3}(?:\.\d{3})*$")
+_NIL_CELLS = frozenset({"-", "--", "—", "–", "−", "0"})
+
+
+def _cell_amount(cell: str) -> Decimal | None:
+    s = str(cell).strip()
+    if s in _NIL_CELLS:
+        return Decimal(0)
+    return Decimal(s.replace(".", "")) if _AMOUNT_CELL.fullmatch(s) else None
+
+
+def current_cell_confirms(value: Any, raw_values: Any, column: Any) -> bool:
+    """The row's value is the amount printed in the current-period column of its
+    own row: the raw cells (after a leading note reference) number exactly the
+    page's amount columns, and the cell at the proven current index reads as
+    the value. Pages without a column proof (older reads) are taken as two
+    columns, current first."""
+    if not isinstance(raw_values, list) or not raw_values:
+        return False
+    cells = [str(c).strip() for c in raw_values]
+    columns, index = 2, 0
+    if isinstance(column, dict):
+        if isinstance(column.get("columns"), int) and not isinstance(column.get("columns"), bool):
+            columns = column["columns"]
+        if isinstance(column.get("index"), int) and not isinstance(column.get("index"), bool):
+            index = column["index"]
+    if len(cells) == columns + 1 and _NOTE_REF_CELL.fullmatch(cells[0]):
+        cells = cells[1:]
+    if len(cells) != columns or not 0 <= index < columns:
+        return False
+    amount = _cell_amount(cells[index])
+    try:
+        return amount is not None and amount == Decimal(str(value))
+    except InvalidOperation:
+        return False
+
+
+def _validate_covered_leases(stmt: ParsedStatement) -> None:
+    """Each lease sub-row names a borrowing caption, is a lease wording, has a
+    finite non-negative amount, and the sub-rows of one caption fit inside it."""
+    ctx = f"{stmt.ticker} covered lease"
+    per_parent: dict[str, Decimal] = {}
+    parent_values: dict[str, Decimal] = {}
+    seen: set[tuple[Any, ...]] = set()
+    for row in stmt.covered_leases:
+        if not isinstance(row, dict):
+            raise StatementError(f"{ctx}: each row must be a mapping")
+        caption = row.get("caption")
+        parent = str(row.get("parent_code") or "")
+        if caption not in BORROWING_CAPTIONS or parent not in _parser_codes(caption):
+            raise StatementError(f"{ctx}: {parent!r} is not a parser code of a borrowing caption")
+        if not is_lease_caption(str(row.get("caption_text") or "")):
+            raise StatementError(f"{ctx}: {row.get('caption_text')!r} is not a lease wording")
+        value = _num(row.get("value"), f"{ctx} {row.get('caption_text')!r}")
+        parent_value = _num(row.get("parent_value"), f"{ctx} parent {parent}")
+        if parent_values.setdefault(parent, parent_value) != parent_value:
+            raise StatementError(f"{ctx}: {parent} carries two amounts")
+        key = (row.get("page"), row.get("row_index"), parent)
+        if key in seen:
+            raise StatementError(f"{ctx}: row {key} listed twice")
+        seen.add(key)
+        if not isinstance(row.get("confirmed"), bool):
+            raise StatementError(f"{ctx}: 'confirmed' must be a boolean")
+        per_parent[parent] = per_parent.get(parent, Decimal(0)) + value
+    for parent, total in per_parent.items():
+        if total > parent_values[parent]:
+            raise StatementError(f"{ctx}: lease sub-rows ({total}) exceed their caption {parent} ({parent_values[parent]})")
 
 
 def _validate_liability_evidence(stmt: ParsedStatement) -> None:
@@ -931,6 +1045,47 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
     balance_identity = (isinstance(total_assets, dict) and isinstance(total_sources, dict)
                         and total_assets.get("value") is not None
                         and total_assets.get("value") == total_sources.get("value"))
+    # lease sub-rows the reader found inside a retained borrowing caption: the
+    # parser's covered rows with a lease wording (method version 3 deducts the
+    # confirmed ones under 6J, Rehber 6.2)
+    covered_leases: list[dict[str, Any]] = []
+    seen_leases: set[tuple[Any, ...]] = set()
+    for cap in BORROWING_CAPTIONS:
+        for code in _parser_codes(cap):
+            parent = items.get(code)
+            if not isinstance(parent, dict) or parent.get("value") is None:
+                continue
+            for row in parent.get("covered_financial_liabilities") or []:
+                if not isinstance(row, dict) or not is_lease_caption(str(row.get("caption_text") or "")):
+                    continue
+                key = (row.get("page"), row.get("row_index"), code)
+                if key in seen_leases:
+                    continue
+                seen_leases.add(key)
+                covered_leases.append({
+                    "caption": cap, "parent_code": code, "parent_value": parent.get("value"),
+                    "caption_text": str(row.get("caption_text") or "").strip(),
+                    "value": row.get("value"), "page": row.get("page"), "row_index": row.get("row_index"),
+                    "basis": str(row.get("basis") or "child_row"),
+                    "confirmed": current_cell_confirms(row.get("value"), row.get("raw_values"),
+                                                       parent.get("period_column")),
+                })
+    # the debt rows the read placed in each liability section, and the section
+    # subtotals it found (engine/okuma.py checks one against the other)
+    section_debt: dict[str, Decimal] = {}
+    for code in {c for k in BORC_SUSPECTS for c in _parser_codes(k)}:
+        item = items.get(code)
+        if not isinstance(item, dict) or item.get("value") is None:
+            continue
+        section = item.get("section")
+        if section not in ("kv", "uv"):
+            section = ("kv" if code.endswith("_kv") or code.startswith("kv_") or "_kv_kisim" in code
+                       else "uv" if code.endswith("_uv") or code.startswith("uv_") else None)
+        if section is not None:
+            section_debt[section] = section_debt.get(section, Decimal(0)) + _num(item, f"{ctx} {code}")
+    section_subtotals = {section: _num(items[code], f"{ctx} {code}")
+                         for section, code in (("kv", "toplam_kv_yukumlulukler"), ("uv", "toplam_uv_yukumlulukler"))
+                         if isinstance(items.get(code), dict) and items[code].get("value") is not None}
     out = {
         "ticker": ticker,
         "name": str(data.get("name", "")),
@@ -946,6 +1101,9 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
         "parser_version": str(data.get("parser_version") or "?"),
         "balance_identity": bool(balance_identity),
         "liability_subtotals": liab_evidence,
+        "covered_leases": covered_leases,
+        "section_debt": {k: str(v) for k, v in section_debt.items()},
+        "section_subtotals": {k: str(v) for k, v in section_subtotals.items()},
     }
     component_rows = any(code in items and isinstance(items[code], dict)
                          and items[code].get("value") not in (None, 0)
@@ -1104,7 +1262,26 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
         parser_version=str(data.get("parser_version") or ""),
         balance_identity=_optional_flag(data.get("balance_identity"), ctx, "balance_identity"),
         liability_subtotals=_optional_flag(data.get("liability_subtotals"), ctx, "liability_subtotals"),
+        covered_leases=_covered_leases(data.get("covered_leases"), ctx),
+        section_debt=_section_amounts(data.get("section_debt"), ctx, "section_debt"),
+        section_subtotals=_section_amounts(data.get("section_subtotals"), ctx, "section_subtotals"),
     )
+
+
+def _covered_leases(value: Any, ctx: str) -> tuple[dict[str, Any], ...]:
+    if value is None:
+        return ()
+    if not isinstance(value, list) or any(not isinstance(r, dict) for r in value):
+        raise StatementError(f"{ctx}: 'covered_leases' must be a list of mappings")
+    return tuple(deepcopy(r) for r in value)
+
+
+def _section_amounts(value: Any, ctx: str, key: str) -> dict[str, Decimal]:
+    if value is None:
+        return {}
+    if not isinstance(value, dict) or any(k not in ("kv", "uv") for k in value):
+        raise StatementError(f"{ctx}: {key!r} must map kv/uv to amounts")
+    return {k: _num(v, f"{ctx} {key}.{k}") for k, v in value.items()}
 
 
 def _optional_flag(value: Any, ctx: str, key: str) -> bool | None:

@@ -727,6 +727,15 @@ class CaptionEvidence:
     origin: str = ORIGIN_NOTE         # dipnot | bilanco: where the usable rows come from
     label: str = ""                   # Turkish display label of the evidence ("Dipnot 11")
     joint_captions: tuple[str, ...] = ()
+    # the parser codes the usable notes cover (a note keyed by the engine caption
+    # or an alias covers every code of that caption)
+    codes: tuple[str, ...] = ()
+
+    def covers(self, code: str) -> bool:
+        """The usable notes decompose the statement row read under ``code``:
+        its lease rows, if any, are then classified from the note itself and a
+        balance-sheet lease sub-row of that row is not deducted again."""
+        return self.usable and code in self.codes
 
     def to_contract(self) -> dict[str, Any]:
         return {
@@ -924,6 +933,14 @@ def _caption_evidence(
         )
         usable, rows, impure, clean = False, (), Decimal(0), Decimal(0)
     joint = tuple(dict.fromkeys(j for n in usable_notes for j in n.joint_captions))
+    codes: list[str] = []
+    for n in usable_notes if usable else ():
+        if n.key in _IR_PARSER_MAP or n.key in _CAPTION_ALIASES:
+            # a note keyed by the engine caption (or an alias) covers the whole caption
+            engine_key = _CAPTION_ALIASES.get(n.key, n.key)
+            codes.extend(_IR_PARSER_MAP.get(engine_key, ()) + _IR_PARSER_COMPONENTS.get(engine_key, ()))
+        else:
+            codes.append(n.key)
     return CaptionEvidence(
         caption=caption, dipnot_ref=refs, pages=pages,
         reconciles=all(n.reconciles for n in (real or face)), usable=usable,
@@ -934,6 +951,7 @@ def _caption_evidence(
         origin=origin if usable else ORIGIN_NOTE,
         label=label,
         joint_captions=joint,
+        codes=tuple(dict.fromkeys(codes)),
     )
 
 
