@@ -56,6 +56,7 @@ bounds are rounded the same way.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
@@ -352,6 +353,12 @@ def _check_within(code: str, adj_total: Decimal, cap_sum: Decimal, cap_label: st
 # makes no claim about the company's own KAFİF figures, which can count more on
 # a line than the statement prints (engine/beyan_siniri.py, SASA 2026/6A).
 BOUND_SENTENCE = "Oran bu nedenle mali tablodaki kalemlere göre üst sınırdır."
+# Printed instead of the bound claims (and of «… kamuya açık tablodan tam
+# alındı») on a screen whose read is not proven complete (engine/okuma.py): an
+# older reader, a balance identity the read did not prove, or a statement row
+# the read is known to have left out. It names no direction: a new read can
+# move the ratio either way.
+READ_PENDING_SENTENCE = "Oran, mali tablodan okunan kalemlere dayanır; tablo yeniden okunacaktır."
 PARTICIPATION_DEDUCTION_NOTE = (
     "(Katılım bankası kredileri ve kira sertifikaları ancak dipnotta ayrıca "
     "gösterildiğinde düşülür; bu ölçümde düşülen tutar yoktur.)"
@@ -361,25 +368,27 @@ EXTENSION_ADDED_NOTE = (
     "bölüm toplamıyla doğrulandıktan sonra ihtiyaten bir kez eklendi."
 )
 EXTENSION_BOUND_SENTENCE = "Ek kalemler kullanıldığı için oran mali tablodaki kalemlere göre üst sınırdır."
-EXTENSION_ASSUMPTION_NOTE = (
+EXTENSION_ASSUMPTION_SENTENCES = (
     "Bu bir varsayımdır: bu kalemlerin faizli olduğu ispatlanmış değildir. Rehber 6.2 "
     "kiralama borçlarını uygun borçlar arasında sayar; ancak bu tek başına 6J indirimi "
-    "için yeterli değildir, her indirim kendi kaynağıyla gösterilir. "
-    + EXTENSION_BOUND_SENTENCE
+    "için yeterli değildir, her indirim kendi kaynağıyla gösterilir."
 )
+EXTENSION_ASSUMPTION_NOTE = EXTENSION_ASSUMPTION_SENTENCES + " " + EXTENSION_BOUND_SENTENCE
 
 
-def _bound_note(kind: str, uses: dict[str, _AdjUse]) -> tuple[bool, str]:
+def _bound_note(kind: str, uses: dict[str, _AdjUse], tam: bool = True) -> tuple[bool, str]:
     """Bounded flag + honest Turkish note for the SUBTRACTIVE adjustments
     (5G / 6J — and their screens only; gelir builds its own note because 4B's
-    direction differs)."""
+    direction differs). ``tam``: the read of the screen's statement items is
+    proven complete (engine/okuma.py); otherwise neither «… tam alındı» nor a
+    bound claim is printed, only :data:`READ_PENDING_SENTENCE`."""
     defaulted = sorted(c for c, u in uses.items() if u.defaulted)
     partial = sorted(c for c, u in uses.items() if not u.defaulted and not u.exhaustive)
     exact = not defaulted and not partial
     parts: list[str] = []
-    if kind == "varlik":
+    if kind == "varlik" and tam:
         parts.append("Şüpheli varlık kalemleri (5F) kamuya açık tablodan tam alındı.")
-    elif kind == "borc":
+    elif kind == "borc" and tam:
         parts.append("Şüpheli borç kalemleri (6I) kamuya açık tablodan tam alındı.")
     if defaulted:
         # the engine never takes a deduction from the company's KAFİF form (the
@@ -394,9 +403,13 @@ def _bound_note(kind: str, uses: dict[str, _AdjUse]) -> tuple[bool, str]:
             f"Düzeltme(ler) {', '.join(partial)} dipnotlardan ispatlanabilen kadarıyla "
             "düşüldü; ayrıştırılamayan kalemler ihtiyat gereği payın içinde bırakıldı."
         )
-    if exact:
+    if exact and tam:
         parts.append("Düzeltmeler eksiksiz beyan edildi; oran bire bir hesaptır.")
-    else:
+    elif exact:
+        parts.append("Düzeltmeler eksiksiz beyan edildi.")
+    if not tam:
+        parts.append(READ_PENDING_SENTENCE)
+    elif not exact:
         parts.append(BOUND_SENTENCE)
     return (not exact, " ".join(parts))
 
@@ -461,30 +474,30 @@ _NO_NOTES = "Dipnot kanıtı yok."
 _NO_NOTES_MCAP = "Dipnot kanıtı piyasa değeri paydalı rejimlerde kullanılmaz; kesinlik dipnot dökümüne bağlıdır."
 
 
-def _numerator_gelir(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _Numerator:
+def _numerator_gelir(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool = True) -> _Numerator:
     b = _use_adjustment(stmt, "B")
     d = _use_adjustment(stmt, "D")
     c_sum = gelir_c_sum(stmt)
-    parts = ["Şüpheli gelir kalemleri (4C) kamuya açık tablodan tam alındı."]
+    # «tam alındı» and «4C tarafı için oran üst sınırdır» claim a complete read
+    # of the income statement; an unproven read says only READ_PENDING_SENTENCE
+    parts = ["Şüpheli gelir kalemleri (4C) kamuya açık tablodan tam alındı."] if tam else []
+    bound_4c = " 4C tarafı için oran üst sınırdır." if tam else " " + READ_PENDING_SENTENCE
     notes_adj = _dipnot_adjustment("D", ev) if d.defaulted else None
     if notes_adj is not None:
         d = _AdjUse(total=notes_adj.total, defaulted=False, exhaustive=False, basis="dipnot")
     _check_within("4D", d.total, c_sum, "4C")
     upper = b.total + c_sum - d.total
     if d.defaulted:
-        parts.append(
-            "İspat edilebilir uygun gelir indirimi (4D) bilinmiyor ve 0 alındı. "
-            "4C tarafı için oran üst sınırdır."
-        )
+        parts.append("İspat edilebilir uygun gelir indirimi (4D) bilinmiyor ve 0 alındı." + bound_4c)
     elif not d.exhaustive:
         parts.append(
             "4D dipnotlardan ispatlanabilen kadarıyla düşüldü. Ayrıştırılamayan "
-            "kalemler ihtiyat gereği payın içinde kaldı. 4C tarafı için oran üst sınırdır."
+            "kalemler ihtiyat gereği payın içinde kaldı." + bound_4c
         )
         if notes_adj is None and ev is not None and ev.proven_clean > 0:
             parts.append("Tabloda 4D bloğu bulunduğu için dipnot indirimi ayrıca uygulanmadı.")
     else:
-        parts.append("4D eksiksiz beyan edildi.")
+        parts.append("4D eksiksiz beyan edildi." + ("" if tam else " " + READ_PENDING_SENTENCE))
     if b.defaulted:
         parts.append(
             "Faaliyet bazlı mahzurlu gelirler (4B) finansal tablolarda yer almaz; "
@@ -520,7 +533,7 @@ def _numerator_gelir(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _Numer
     )
 
 
-def _numerator_varlik_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _Numerator:
+def _numerator_varlik_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool = True) -> _Numerator:
     g = _use_adjustment(stmt, "G")
     f_sum = varlik_f_sum(stmt)
     notes_adj = _dipnot_adjustment("G", ev) if g.defaulted else None
@@ -528,7 +541,7 @@ def _numerator_varlik_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None) -> 
         g = _AdjUse(total=notes_adj.total, defaulted=False, exhaustive=False, basis="dipnot")
     _check_within("5G", g.total, f_sum, "5F")
     upper = f_sum - g.total
-    bounded, note = _bound_note("varlik", {"5G": g})
+    bounded, note = _bound_note("varlik", {"5G": g}, tam)
     if notes_adj is None and ev is not None and ev.proven_clean > 0 and not g.defaulted:
         note += " Tabloda 5G bloğu bulunduğu için dipnot indirimi ayrıca uygulanmadı."
     # lower bound: the exact side, else the best PROVEN-impure evidence — the
@@ -562,7 +575,21 @@ def _numerator_varlik_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None) -> 
     )
 
 
-def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _Numerator:
+def _proven_deduction_sentence(j: _AdjUse, ev: ScreenEvidence | None, unit: str | None) -> str:
+    """The 6J deduction of an extended borç numerator, stated as proven and named
+    by its sources («Dipnot 6»): it comes first, apart from the assumption the
+    added rows rest on (LKMNH 30.06.2026: note 6 shows the 918.836.900 TL is the
+    company's own kira sertifikası; recheck 17.10.2026, finding E)."""
+    labels: list[str] = []
+    if j.basis == "dipnot" and ev is not None:
+        labels = list(dict.fromkeys(
+            c.label for c in ev.usable_captions
+            if c.label and any(r.category == "uygun" and r.value > 0 for r in c.rows)))
+    source = f"; kaynak: {'; '.join(labels)}" if labels else ""
+    return f"Uygun olduğu ispatlanan {format_amount_tr(j.total, unit)} borç payından düşüldü (6J{source})."
+
+
+def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool = True) -> _Numerator:
     j = _use_adjustment(stmt, "J")
     i_sum = borc_i_sum(stmt)
     notes_adj = _dipnot_adjustment("J", ev) if j.defaulted else None
@@ -570,7 +597,7 @@ def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _N
         j = _AdjUse(total=notes_adj.total, defaulted=False, exhaustive=False, basis="dipnot")
     _check_within("6J", j.total, i_sum, "6I")
     upper = i_sum - j.total
-    bounded, note = _bound_note("borc", {"6J": j})
+    bounded, note = _bound_note("borc", {"6J": j}, tam)
     if notes_adj is None and ev is not None and ev.proven_clean > 0 and not j.defaulted:
         note += " Tabloda 6J bloğu bulunduğu için dipnot indirimi ayrıca uygulanmadı."
     if j.defaulted:
@@ -585,12 +612,13 @@ def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _N
     comps: dict[str, Any] = {"I_toplam": i_sum, "J_toplam": j.total, "J_dayanak": j.basis}
     if stmt.has_liability_additions:
         bounded = True
-        note = EXTENSION_ADDED_NOTE + " "
+        note = ""
         if j.total > 0:
             # a deduction the notes prove (LKMNH 30.06.2026 note 6, kira
-            # sertifikası) still applies to the extended numerator
-            note += f"6J satırında {format_amount_tr(j.total, stmt.unit)} düşüldü. "
-        note += _liability_extension_note()
+            # sertifikası) still applies to the extended numerator; it is proven,
+            # so it is stated first and apart from the assumption sentence
+            note += _proven_deduction_sentence(j, ev, stmt.unit) + " "
+        note += EXTENSION_ADDED_NOTE + " " + _liability_extension_note(tam)
         comps.update(_liability_extension_components(stmt))
     # lower bound: the exact side, else the best PROVEN-impure evidence — the
     # notes' faiz rows and/or the hand-transcribed dipnot borrowing breakdown
@@ -622,10 +650,11 @@ def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _N
     )
 
 
-def _liability_extension_note() -> str:
+def _liability_extension_note(tam: bool = True) -> str:
     # plain Turkish, the same content as the English and Arabic texts of
-    # web/lib/i18n/motor.ts (wording review 17.10.2026: no bracketed tag)
-    return EXTENSION_ASSUMPTION_NOTE
+    # web/lib/i18n/motor.ts (wording review 17.10.2026: no bracketed tag); an
+    # unproven read keeps the assumption but drops the bound claim
+    return EXTENSION_ASSUMPTION_NOTE if tam else EXTENSION_ASSUMPTION_SENTENCES + " " + READ_PENDING_SENTENCE
 
 
 def _liability_extension_components(stmt: ParsedStatement) -> dict[str, Any]:
@@ -638,7 +667,7 @@ def _liability_extension_components(stmt: ParsedStatement) -> dict[str, Any]:
     }
 
 
-def _numerator_borc_mcap(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _Numerator:
+def _numerator_borc_mcap(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool = True) -> _Numerator:
     """Faizli KREDİ+tahvil numerator (BMD 6.1-b-i-A / AAOIFI 3/4/2): leasing
     excluded per each ruleset's own v0 implementation note. Dipnot-row evidence is
     not consumed here: exactness comes from the ``breakdowns`` block; a fallback
@@ -679,7 +708,7 @@ def _numerator_borc_mcap(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _N
                       empty_dipnot_block(pay, stmt.unit, _NO_NOTES_MCAP))
 
 
-def _numerator_varlik_mcap(stmt: ParsedStatement, ev: ScreenEvidence | None) -> _Numerator:
+def _numerator_varlik_mcap(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool = True) -> _Numerator:
     """Faiz getirili nakit + menkul kıymetler (BMD 6.1-b-i-B / AAOIFI 3/4/3)."""
     bd = stmt.breakdowns
     if bd.has_nakit:
@@ -791,13 +820,21 @@ def _decide(value_pct: Decimal, screen: Screen, ruleset: Ruleset) -> tuple[str, 
     return status, band_state
 
 
-def _interval_sentence(lower_pct: Decimal, upper_pct: Decimal, certainty: str) -> str:
+def _interval_sentence(lower_pct: Decimal, upper_pct: Decimal, certainty: str, tam: bool = True) -> str:
+    """The measured interval in words. On a screen whose read is not proven
+    complete (engine/okuma.py) the sentence speaks of the items read only: the
+    interval is that of the read, not a claim about every item the statement
+    prints (BASGZ 30.06.2026 varlık: «Alt ve üst sınır aynıdır: yüzde 5,86»
+    beside a 5F caption the read left out; recheck 17.10.2026, finding A)."""
     if lower_pct == upper_pct:
-        return f"Alt ve üst sınır aynıdır: yüzde {format_pct_tr(upper_pct)}."
-    head = f"Oran aralığı yüzde {format_pct_tr(lower_pct)} ile {format_pct_tr(upper_pct)} arasında"
-    if certainty == CERTAINTY_BEYAN:
-        return head + "; karar şirket beyanına bağlı."
-    return head + "; alt ve üst sınır aynı sonucu verir."
+        sentence = f"Alt ve üst sınır aynıdır: yüzde {format_pct_tr(upper_pct)}."
+    else:
+        head = f"Oran aralığı yüzde {format_pct_tr(lower_pct)} ile {format_pct_tr(upper_pct)} arasında"
+        if certainty == CERTAINTY_BEYAN:
+            sentence = head + "; karar şirket beyanına bağlı."
+        else:
+            sentence = head + "; alt ve üst sınır aynı sonucu verir."
+    return sentence if tam else "Okunan kalemlerle " + sentence[0].lower() + sentence[1:]
 
 
 def compute_screen(
@@ -806,13 +843,15 @@ def compute_screen(
     kind: str,
     market_cap: MarketCap | None = None,
     dipnot: DipnotEvidence | None = None,
+    *,
+    tam: bool = True,
 ) -> ScreenResult:
     screen = ruleset.screens[kind]
     key = (kind, screen.denominator_kind)
     if key not in _NUMERATORS:  # pragma: no cover — loader constrains kinds
         raise MarketCapError(f"no numerator rule for {key}")
     ev = dipnot.for_screen(kind) if dipnot is not None else None
-    num = _NUMERATORS[key](stmt, ev)
+    num = _NUMERATORS[key](stmt, ev, tam)
     den, den_info = _denominator(stmt, screen, market_cap)
     value_pct = round_pct(num.upper, den)
     lower_pct = round_pct(num.lower, den)
@@ -832,7 +871,7 @@ def compute_screen(
                 f" Eşik aşımı kesindir; aşımın bant içinde (≤ %{limit_tr}) kalıp "
                 "kalmadığı şirket beyanına bağlıdır."
             )
-    note += " " + _interval_sentence(lower_pct, value_pct, certainty)
+    note += " " + _interval_sentence(lower_pct, value_pct, certainty, tam)
     comps = dict(num.comps)
     comps["payda"] = den_info
     return ScreenResult(
@@ -864,9 +903,12 @@ def compute_olcum(
     ruleset: Ruleset,
     market_cap: MarketCap | None = None,
     dipnot: DipnotEvidence | None = None,
+    *,
+    okuma_tam: Mapping[str, bool] | None = None,
 ) -> OlcumResult:
     screens = {
-        kind: compute_screen(stmt, ruleset, kind, market_cap, dipnot)
+        kind: compute_screen(stmt, ruleset, kind, market_cap, dipnot,
+                             tam=True if okuma_tam is None else okuma_tam.get(kind, True))
         for kind in ("gelir", "varlik", "borc")
     }
     status = max((s.status for s in screens.values()), key=STATUS_ORDER.__getitem__)

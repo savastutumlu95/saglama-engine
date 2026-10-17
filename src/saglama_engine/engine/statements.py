@@ -334,6 +334,15 @@ class ParsedStatement:
     # valid, TL amounts do not (see :attr:`tl_multiplier`).
     unit_conflict: bool = False
     liability_evidence: dict[str, Any] = field(default_factory=dict)
+    # What the statement reader proved about its own read (engine/okuma.py).
+    # ``parser_version`` is "" for a hand-built statement (not a reader's
+    # output), "?" when an IR read carries no version. ``balance_identity``:
+    # the read found TOPLAM KAYNAKLAR and it equals TOPLAM VARLIKLAR (None for
+    # a hand-built statement). ``liability_subtotals``: the read found both
+    # KV/UV liability subtotals (None for a hand-built statement).
+    parser_version: str = ""
+    balance_identity: bool | None = None
+    liability_subtotals: bool | None = None
 
     def __post_init__(self) -> None:
         _validate_liability_evidence(self)
@@ -914,6 +923,14 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
             "(yükümlülük sayfası tarandı) — kanıtlı gerçek sıfır olarak "
             "yayımlanıyor, el doğrulaması yine de önerilir"
         )
+    # the read's own reconciliation of the balance sheet (engine/okuma.py): the
+    # reader checks TOPLAM VARLIKLAR against TOPLAM KAYNAKLAR only when it found
+    # the latter; a missing or different total leaves the identity unproven
+    total_assets = items.get("toplam_varliklar")
+    total_sources = items.get("toplam_kaynaklar")
+    balance_identity = (isinstance(total_assets, dict) and isinstance(total_sources, dict)
+                        and total_assets.get("value") is not None
+                        and total_assets.get("value") == total_sources.get("value"))
     out = {
         "ticker": ticker,
         "name": str(data.get("name", "")),
@@ -926,6 +943,9 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
         "consolidated": data.get("konsolide"),
         "note": " · ".join(note_bits),
         "unit_conflict": unit_conflict,
+        "parser_version": str(data.get("parser_version") or "?"),
+        "balance_identity": bool(balance_identity),
+        "liability_subtotals": liab_evidence,
     }
     component_rows = any(code in items and isinstance(items[code], dict)
                          and items[code].get("value") not in (None, 0)
@@ -1081,7 +1101,16 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
         note=str(data.get("note", "")),
         unit_conflict=bool(data.get("unit_conflict", False)),
         liability_evidence=deepcopy(data.get("liability_evidence", {})),
+        parser_version=str(data.get("parser_version") or ""),
+        balance_identity=_optional_flag(data.get("balance_identity"), ctx, "balance_identity"),
+        liability_subtotals=_optional_flag(data.get("liability_subtotals"), ctx, "liability_subtotals"),
     )
+
+
+def _optional_flag(value: Any, ctx: str, key: str) -> bool | None:
+    if value is None or isinstance(value, bool):
+        return value
+    raise StatementError(f"{ctx}: {key!r} must be true, false or absent")
 
 
 def load_statement(path: Path) -> ParsedStatement:
