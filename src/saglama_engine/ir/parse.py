@@ -14,7 +14,7 @@ import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal
 
-PARSER_VERSION = "0.4.18"
+PARSER_VERSION = "0.4.18.2"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -132,7 +132,10 @@ class CaptionSpec:
 CAPTIONS: tuple[CaptionSpec, ...] = (
     # ---- bilanço / varlıklar (5F + 5H) ----
     CaptionSpec("nakit_ve_nakit_benzerleri", "bilanco", None,
-                ("nakit ve nakit benzerleri",)),
+                ("nakit ve nakit benzerleri",
+                 # BESTE 30.09.2026 (KAP 1689906) PDF p3 prints «Nakit ve
+                 # Benzerleri»; unread, the cash anchor was missing (partial)
+                 "nakit ve benzerleri")),
     CaptionSpec("finansal_yatirimlar_donen", "bilanco", "donen",
                 ("finansal yatirimlar",)),
     CaptionSpec("finansal_yatirimlar_duran", "bilanco", "duran",
@@ -185,7 +188,12 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
                  # singular «TOPLAM ÖZKAYNAK VE YÜKÜMLÜLÜKLER»; unread, the
                  # balance-sheet window stayed open into the notes (p8)
                  "toplam ozkaynak ve yukumlulukler",
-                 "toplam yukumlulukler ve ozsermaye")),
+                 "toplam yukumlulukler ve ozsermaye",
+                 # BESTE 30.09.2026 p4, MERKO 30.09.2026 p4 and DOGUB
+                 # 30.06.2026 p5 close the side with the singular «TOPLAM
+                 # YÜKÜMLÜLÜK VE ÖZKAYNAKLAR»; unread, the balance identity
+                 # was never checked (toplam_kaynaklar not found)
+                 "toplam yukumluluk ve ozkaynaklar")),
     # ---- gelir tablosu (4C + 4E) ----
     CaptionSpec("hasilat", "gelir", None, ("hasilat", "satis gelirleri", "hasilat, net",
                                           "net satislar", "net satis gelirleri", "satis gelirleri (net)",
