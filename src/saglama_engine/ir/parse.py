@@ -14,7 +14,7 @@ import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal
 
-PARSER_VERSION = "0.4.18"
+PARSER_VERSION = "0.4.18.2"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -145,7 +145,12 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
                 ("finans sektoru faaliyetlerinden alacaklar",
                  "finans sektoru faaliyetleri alacaklari")),
     CaptionSpec("ozkaynak_yontemi_yatirimlar", "bilanco", None,
-                ("ozkaynak yontemiyle degerlenen yatirimlar",)),
+                ("ozkaynak yontemiyle degerlenen yatirimlar",
+                 # AKFIS 30.09.2026 p3 prints «Özkaynak yönetimiyle değerlenen
+                 # yatırımlar» (sic: «yönetimiyle»; the same report's income
+                 # statement p5 spells «yöntemiyle»); unread, the 5F row
+                 # (187.287 bin TL) was missing from the varlık sum
+                 "ozkaynak yonetimiyle degerlenen yatirimlar")),
     CaptionSpec("istirakler_yatirimlar", "bilanco", None,
                 ("istirakler, is ortakliklari ve bagli ortakliklardaki yatirimlar",
                  "istirakler is ortakliklari ve bagli ortakliklardaki yatirimlar",
