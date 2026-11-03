@@ -14,7 +14,7 @@ import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal
 
-PARSER_VERSION = "0.4.19"
+PARSER_VERSION = "0.4.20"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -135,10 +135,12 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
     # ---- bilanço / varlıklar (5F + 5H) ----
     CaptionSpec("nakit_ve_nakit_benzerleri", "bilanco", None,
                 ("nakit ve nakit benzerleri",)),
+    # «Finansal varlıklar» is the same template line in some issuers' wording
+    # (SEGMN 30.06.2026 p5, dönen: note 5 «Finansal varlıklar»; 0.4.20)
     CaptionSpec("finansal_yatirimlar_donen", "bilanco", "donen",
-                ("finansal yatirimlar",)),
+                ("finansal yatirimlar", "finansal varliklar")),
     CaptionSpec("finansal_yatirimlar_duran", "bilanco", "duran",
-                ("finansal yatirimlar",)),
+                ("finansal yatirimlar", "finansal varliklar")),
     CaptionSpec("turev_araclar_varlik_donen", "bilanco", "donen",
                 ("turev araclar", "turev finansal araclar", "turev finansal varliklar")),
     CaptionSpec("turev_araclar_varlik_duran", "bilanco", "duran",
@@ -147,7 +149,13 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
                 ("finans sektoru faaliyetlerinden alacaklar",
                  "finans sektoru faaliyetleri alacaklari")),
     CaptionSpec("ozkaynak_yontemi_yatirimlar", "bilanco", None,
-                ("ozkaynak yontemiyle degerlenen yatirimlar",)),
+                ("ozkaynak yontemiyle degerlenen yatirimlar",
+                 # 0.4.20: BASGZ 30.09.2026 p3 «Özkaynak yöntemi ile değerlenen
+                 # finansal yatırımlar»; AKFIS 30.09.2026 p5 prints the typo
+                 # «Özkaynak yönetimiyle değerlenen yatırımlar»
+                 "ozkaynak yontemi ile degerlenen yatirimlar",
+                 "ozkaynak yontemi ile degerlenen finansal yatirimlar",
+                 "ozkaynak yonetimiyle degerlenen yatirimlar")),
     CaptionSpec("istirakler_yatirimlar", "bilanco", None,
                 ("istirakler, is ortakliklari ve bagli ortakliklardaki yatirimlar",
                  "istirakler is ortakliklari ve bagli ortakliklardaki yatirimlar",
@@ -168,10 +176,13 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
                  "uzun vadeli finansal borclanmalarin kisa vadeli kisimlari")),
     CaptionSpec("uv_borclanmalar", "bilanco", "uv",
                 ("uzun vadeli borclanmalar",)),
+    # «Türev araç yükümlülükler» (ISSEN 30.06.2026 p5, KV; 0.4.20)
     CaptionSpec("turev_araclar_yukumluluk_kv", "bilanco", "kv",
-                ("turev araclar", "turev finansal araclar", "turev finansal yukumlulukler")),
+                ("turev araclar", "turev finansal araclar", "turev finansal yukumlulukler",
+                 "turev arac yukumlulukler")),
     CaptionSpec("turev_araclar_yukumluluk_uv", "bilanco", "uv",
-                ("turev araclar", "turev finansal araclar", "turev finansal yukumlulukler")),
+                ("turev araclar", "turev finansal araclar", "turev finansal yukumlulukler",
+                 "turev arac yukumlulukler")),
     CaptionSpec("finans_sektoru_borclar", "bilanco", None,
                 ("finans sektoru faaliyetlerinden borclar",
                  "finans sektoru faaliyetleri borclari")),
@@ -187,11 +198,19 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
                  # singular «TOPLAM ÖZKAYNAK VE YÜKÜMLÜLÜKLER»; unread, the
                  # balance-sheet window stayed open into the notes (p8)
                  "toplam ozkaynak ve yukumlulukler",
-                 "toplam yukumlulukler ve ozsermaye")),
+                 "toplam yukumlulukler ve ozsermaye",
+                 # 0.4.20: «Toplam Kaynaklar ve Özkaynaklar», the grand total
+                 # under equity (BINBN p4, BINHO p4, CEMZY p4, 30.09.2026);
+                 # unread, the balance identity stayed unproven
+                 "toplam kaynaklar ve ozkaynaklar")),
     # ---- gelir tablosu (4C + 4E) ----
     CaptionSpec("hasilat", "gelir", None, ("hasilat", "satis gelirleri", "hasilat, net",
                                           "net satislar", "net satis gelirleri", "satis gelirleri (net)",
                                           "satis gelirleri, net", "hasilat (net)", "net hasilat")),
+    # «Satışlar» (GUBRF 30.06.2026 p8: «Satışlar 14 37.831.188.332»), 0.4.20.
+    # Weak: never taken when the page prints a stronger revenue row below it
+    # (a gross «Satışlar» over «Net satışlar»; _weak_revenue_row)
+    CaptionSpec("hasilat", "gelir", None, ("satislar",)),
     CaptionSpec("finans_sektoru_hasilati", "gelir", None,
                 ("finans sektoru faaliyetleri hasilati",
                  "finans sektoru faaliyetlerinden hasilat",
@@ -208,7 +227,9 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
     CaptionSpec("finansman_gelirleri", "gelir", None,
                 ("finansman gelirleri", "finansman gelirleri (+)",
                  # PETKM 2026/3 prints "Finansal Gelirler" (verified p6)
-                 "finansal gelirler")),
+                 "finansal gelirler",
+                 # ESCOM 30.09.2026 p5 prints the singular «Finansman Geliri» (0.4.20)
+                 "finansman geliri")),
     CaptionSpec("ozkaynak_yontemi_kz_paylari", "gelir", None,
                 ("ozkaynak yontemiyle degerlenen yatirimlarin",), prefix_ok=True,
                 # the other-comprehensive-income section of the same page prints
@@ -227,11 +248,13 @@ def _squash(s: str) -> str:
 _TRAILING_NOT_REF = re.compile(r"\s*\(?\bnot[.:]?\s*\d+([.,]\d+)*[a-z]?\)?\s*$")
 
 # A lettered sub-note reference printed after the caption («Hasılat 14a»,
+# and with a dot, «Esas Faaliyetlerden Diğer Gelirler 25.a», KPEKS 31.03.2026
+# p9, 0.4.20),
 # «Diğer Borçlar 7b», «Kısa Vadeli Karşılıklar 13a», HEKTS 30.06.2026 p4-6).
 # An amount never carries a letter, so the token is the row's note reference
 # on every row it ends; kept in the caption it hid the revenue anchor and both
 # «Diğer Borçlar» rows of the 6I sum.
-_TRAILING_LETTERED_REF = re.compile(r"\s+([1-9]\d?[a-z])$")
+_TRAILING_LETTERED_REF = re.compile(r"\s+([1-9]\d?\.?[a-z])$")
 
 
 def strip_not_ref(caption_norm: str) -> tuple[str, str | None]:
@@ -250,9 +273,14 @@ def strip_not_ref(caption_norm: str) -> tuple[str, str | None]:
 # 30.06.2026 p5)
 _GLUED_WORDS = (("uzunvadeli", "uzun vadeli"), ("kisavadeli", "kisa vadeli"))
 
+# misspellings of «yükümlülükler» printed on statement faces (0.4.20): ENJSA
+# 30.09.2026 p4 «Diğer Finansal Yükümülülükler» (UV), AYDEM 30.06.2026 p5 the
+# section heading «Uzun vadeli yükümlükler:». Read as the word they spell.
+_MISSPELLED_WORDS = (("yukumululukler", "yukumlulukler"), ("yukumlukler", "yukumlulukler"))
+
 
 def _unglue_words(caption_norm: str) -> str:
-    for glued, spaced in _GLUED_WORDS:
+    for glued, spaced in _GLUED_WORDS + _MISSPELLED_WORDS:
         caption_norm = re.sub(rf"\b{glued}\b", spaced, caption_norm)
     return caption_norm
 
