@@ -106,6 +106,26 @@ CATEGORY_LABEL_TR = {
 MIXED_RULE_ID = "karisik"
 RATE_RULE_ID = "faiz_orani"          # debt priced with an interest rate in the note (Rehber 6.1)
 RATE_RULE_SOURCE = "faiz_gelirleri"  # the lexicon rule whose 6.1 basis the rate rule cites
+# OWNER DECISION PENDING (red team 4.11.2026): the rate rule
+# is written in the engine only, not in rulesets/ (AMB-18 and the lexicon say a
+# bare «banka kredileri» row stays undecided). One switch keeps both behaviours
+# until the owner decides; it decides OTKAR (hand breakdown) and SSAAT (Not 13):
+#   SAGLAMA_FAIZ_ORANI=acik   (default: the behaviour published since 16.09.2026)
+#   SAGLAMA_FAIZ_ORANI=kapali (rulesets as written: a rate cell decides nothing)
+RATE_RULE_ENV = "SAGLAMA_FAIZ_ORANI"
+RATE_RULE_VALUES = ("acik", "kapali")
+RATE_RULE_DEFAULT = "acik"
+
+
+def rate_rule_enabled() -> bool:
+    """The switch of the engine-only rate rule (see :data:`RATE_RULE_ENV`); an
+    unknown value is refused, never read as either behaviour."""
+    import os
+
+    value = os.environ.get(RATE_RULE_ENV, RATE_RULE_DEFAULT).strip().casefold()
+    if value not in RATE_RULE_VALUES:
+        raise RulesetError(f"{RATE_RULE_ENV}={value!r}: expected one of {RATE_RULE_VALUES}")
+    return value == "acik"
 TOTAL_ROW_LABELS = frozenset({"toplam", "genel toplam", "toplam (net)", "net toplam", "ara toplam"})
 ORIGIN_NOTE = "dipnot"
 ORIGIN_FACE = "bilanco"
@@ -878,7 +898,7 @@ class DipnotEvidence:
 def _row_evidence(row: NoteRow, kind: str, lexicon: Lexicon) -> RowEvidence:
     cls = lexicon.classify(row.label, row.footnote, kind)
     category, rule_id, clause, note = cls.category, cls.rule_id, cls.basis_clause, cls.note
-    if kind == "borc" and row.rate and category == "belirsiz":
+    if kind == "borc" and row.rate and category == "belirsiz" and rate_rule_enabled():
         # A debt the note prices with an interest rate carries interest (Rehber
         # 6.1). The rate settles only what the label left undecided: a lease or
         # a participation-bank loan the lexicon already proved permissible stays
