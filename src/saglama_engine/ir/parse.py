@@ -14,7 +14,7 @@ import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal
 
-PARSER_VERSION = "0.4.18"
+PARSER_VERSION = "0.4.19"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -127,6 +127,8 @@ class CaptionSpec:
     section: str | None       # bilanço: donen/duran/kv/uv (None = any)
     patterns: tuple[str, ...] # normalized exact-match alternatives
     prefix_ok: bool = False   # allow startswith matching (wrapped captions)
+    # prefix matches that name ANOTHER line of the format (0.4.19): never this caption
+    prefix_exclude: tuple[str, ...] = ()
 
 
 CAPTIONS: tuple[CaptionSpec, ...] = (
@@ -208,7 +210,12 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
                  # PETKM 2026/3 prints "Finansal Gelirler" (verified p6)
                  "finansal gelirler")),
     CaptionSpec("ozkaynak_yontemi_kz_paylari", "gelir", None,
-                ("ozkaynak yontemiyle degerlenen yatirimlarin",), prefix_ok=True),
+                ("ozkaynak yontemiyle degerlenen yatirimlarin",), prefix_ok=True,
+                # the other-comprehensive-income section of the same page prints
+                # «Özkaynak Yöntemiyle Değerlenen Yatırımların Diğer Kapsamlı
+                # Gelirinden Kar/Zararda Sınıflandırılmayacak (Sınıflandırılacak)
+                # Paylar» (SANEL 31.12.2025 p10): an OCI line, not the P&L share
+                prefix_exclude=("ozkaynak yontemiyle degerlenen yatirimlarin diger kapsamli",)),
 )
 
 
@@ -259,7 +266,8 @@ def _match_caption(caption_norm: str, statement: str, section: str | None,
         if spec.section is not None and section != spec.section:
             continue
         if spec.prefix_ok:
-            if any(csq.startswith(_squash(p)) for p in spec.patterns):
+            if any(csq.startswith(_squash(p)) for p in spec.patterns) \
+                    and not any(csq.startswith(_squash(x)) for x in spec.prefix_exclude):
                 return spec
         elif any(csq == _squash(p) for p in spec.patterns):
             return spec
