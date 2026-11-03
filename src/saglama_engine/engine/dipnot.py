@@ -129,6 +129,21 @@ _OTHER_BANK_TOKENS = ("diğer banka", "mevduat banka", "ticari banka", "konvansi
 _CONJUNCTION = re.compile(r"\s(?:ile|ve|veya)\s|,")
 MIXED_ROW_NOTE_TR = ("satır ya da açıklaması tutarı katılım esaslı kalem ile başka kalem veya bankalar "
                      "arasında bölüyor; karışık satır belirsiz sayıldı")
+# gelir_kalemleri v3 («Etiketi iki kalemi birlikte adlandıran satır … belirsiz
+# kalır: üst sınırda tutulur, alt sınıra girmez») beyond the participation
+# wording (9A adjudication, 04.11.2026): a row the faiz rule decides whose
+# label joins it with another item that the lexicon proves clean («Banka
+# vadeli mevduatları faiz ve kur farkı gelirleri») or with a fund, which the
+# lexicon leaves undecided («Vadeli Mevduatlar ve Yatırım Fon Hesapları»,
+# YIGIT 30.09.2026 p21; «Fon ve tahviller», SEGMN 30.06.2026 p37). The amount
+# is not split between the items, so the row is not proven to hold interest:
+# it stays in the upper bound and out of the lower bound. The principal and
+# the interest of one loan («Uzun vadeli kredilerin anapara taksitleri ve
+# faizleri») are one instrument, not two items, and stay decided.
+_FUND_WORD = re.compile(r"\bfon(?:u|lar\w*)?\b")
+_ITEM_SPLIT = re.compile(r"\s(?:ile|ve|veya)\s|,")
+JOINED_ITEMS_NOTE_TR = ("satır adı ayrı kalemleri birlikte adlandırıyor ve tutar kalemlere bölünmemiş; "
+                        "satır belirsiz sayıldı")
 
 
 def _two_products(text: str, first: str, second: str) -> bool:
@@ -396,6 +411,32 @@ class Lexicon:
         return Classification("uygun", rule.id, basis.clause, basis.quote, note,
                               tuple(dict.fromkeys((*matched, *(c[0].id for c in found)))))
 
+    def _part_category(self, part: str, screen: str) -> tuple[str | None, bool]:
+        """(category, decided by a rule of its own that is not catch-all) of
+        one item of a joined label; (None, False) when no rule matches."""
+        candidates = [c for c in self._candidates(part, part, screen) if not c[0].generic]
+        if not candidates:
+            return None, False
+        top = max(c[0].priority for c in candidates)
+        categories = {c[1] for c in candidates if c[0].priority == top}
+        return (categories.pop() if len(categories) == 1 else "belirsiz"), True
+
+    def _joins_other_item(self, lab: str, screen: str) -> bool:
+        """True when ``lab`` joins its faiz item with an item the lexicon proves
+        clean, or with a fund that it does not prove to hold interest (see
+        :data:`_FUND_WORD`)."""
+        parts = [p.strip(" -–—*()[]") for p in _ITEM_SPLIT.split(f" {lab} ")]
+        parts = [p for p in parts if p]
+        if len(parts) < 2:
+            return False
+        for part in parts:
+            category, decided = self._part_category(part, screen)
+            if decided and category == "uygun":
+                return True
+            if _FUND_WORD.search(part) and category != "faiz":
+                return True
+        return False
+
     def classify(self, label: Any, footnote: Any, screen: str) -> Classification:
         """Classify one note row for one screen (see module docstring)."""
         if screen not in SCREEN_KINDS:
@@ -427,6 +468,11 @@ class Lexicon:
                 matched,
             )
         rule, category, overridden, mixed = winners[0]
+        if category == "faiz" and not mixed and self._joins_other_item(lab, screen):
+            return Classification(
+                "belirsiz", MIXED_RULE_ID, None, None,
+                f"{rule.id}: {JOINED_ITEMS_NOTE_TR}.", matched,
+            )
         basis = rule.basis_for(screen)
         note = f"{rule.id}: {CATEGORY_LABEL_TR[category]} (Rehber {basis.clause})"
         if mixed:
