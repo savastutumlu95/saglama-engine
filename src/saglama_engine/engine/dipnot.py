@@ -49,6 +49,16 @@ kredileri») from that row's own footnote, when the footnote names nothing else
 sertifikası (sukuk) …»). The footnote names the instrument; it is not a
 compliance claim.
 
+A rule's ``exclude`` tokens (gelir_kalemleri v4, 04.11.2026) take the rule
+off a row whose label carries one of them; unlike ``unless`` they never flip
+the class. Two exceptions use it (third review, THYAO 30.06.2026): a label
+that says «faiz dışı» names no interest, so ``faiz_gelirleri`` does not
+match it («Bankalardan elde edilen faiz dışı gelirler 971», Not 24 p49, was
+counted as proven interest); a label that says «faiz gelir» names the income
+itself, so ``finansal_yatirim_deger`` has nothing left to decide and the faiz
+rule classifies the row («Finansal yatırımlar faiz geliri 33.523», Not 25 p50,
+was left undecided by the priority clash, Rehber 4.1).
+
 NOTES_CONTRACT v0.2 (additive) is consumed too:
 
 * a row's ``rate`` (the verbatim interest-rate cell of a rate-priced borrowing
@@ -354,6 +364,11 @@ class Rule:
     # the rule may also be read from the row's own footnote when the row label
     # names nothing (see Lexicon.classify); permissible rules only
     match_footnote: bool = False
+    # gelir_kalemleri v4: tokens that, found in the matched text (the row label),
+    # take the rule off that row altogether. Unlike ``unless`` they never flip
+    # the class to «uygun»: the rule simply does not match, and the row is left
+    # to the other rules that match it (none: the default class, belirsiz)
+    exclude: tuple[str, ...] = ()
 
     @property
     def generic(self) -> bool:
@@ -413,6 +428,11 @@ class Lexicon:
             if screen not in rule.screens:
                 continue
             if not any(tok in text for tok in rule.match):
+                continue
+            if any(tok in text for tok in rule.exclude):
+                # v4: the text says the rule does not apply («faiz dışı gelirler»
+                # names no interest; «Finansal yatırımlar faiz geliri» names the
+                # income, so the investment-kind rule has nothing left to decide)
                 continue
             category, overridden, mixed = rule.category, False, False
             hits = [tok for tok in rule.unless if tok in context]
@@ -624,6 +644,11 @@ def parse_lexicon(raw: dict[str, Any], source_path: Path) -> Lexicon:
         if not match:
             raise RulesetError(f"{rctx}: match must list at least one token")
         unless = _tokens(r.get("unless"), f"{rctx} unless")
+        exclude = _tokens(r.get("exclude"), f"{rctx} exclude")
+        if any(tok in m for tok in exclude for m in match):
+            # an exclusion inside a match token would switch the rule off for
+            # every row it matches; that is a deleted rule, not an exception
+            raise RulesetError(f"{rctx}: an exclude token may not occur inside a match token")
         priority = r.get("priority", 0)
         if isinstance(priority, bool) or not isinstance(priority, int):
             raise RulesetError(f"{rctx}: priority must be an integer")
@@ -643,6 +668,7 @@ def parse_lexicon(raw: dict[str, Any], source_path: Path) -> Lexicon:
             unless=unless, priority=priority, bases=bases,
             note=" ".join(str(r.get("note", "")).split()),
             match_footnote=match_footnote,
+            exclude=exclude,
         ))
     phrases = _tokens(raw.get("declaration_phrases"), f"{ctx} declaration_phrases")
     return Lexicon(
