@@ -14,7 +14,7 @@ import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal
 
-PARSER_VERSION = "0.4.21.5"
+PARSER_VERSION = "0.4.21.6"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -383,7 +383,11 @@ _LEASE_FAMILY = re.compile(
 _FINANCE_LEASE_FAMILY = re.compile(
     r"^(?:(?:kisa|uzun) vadeli )?finansal kiralama islem(?:ler)?inden "
     r"(?:kaynaklanan |dogan )?(?:(?:kisa|uzun) vadeli )?(?:borclar|yukumlulukler|yukumlukler)$"
-    r"|^(?:(?:kisa|uzun) vadeli )?finansal kiralama (?:yukumlulukleri|borclari)$")
+    r"|^(?:(?:kisa|uzun) vadeli )?finansal kiralama (?:yukumlulukleri|borclari)$"
+    # 0.4.21.6: the current portion as a row of its own, «Uzun vadeli finansal
+    # kiralama yükümlülüklerinin kısaya düşen kısmı» (KLRHO 30.06.2026 p5, KV)
+    r"|^(?:uzun vadeli )?finansal kiralama (?:yukumluluklerinin|borclarinin) "
+    r"(?:kisa vadeli|kisaya dusen) (?:kisimlari|kismi)$")
 _OTHER_FINANCIAL_FAMILY = re.compile(
     r"^(?:(?:kisa|uzun) vadeli )?diger finansal (?:yukumlulukler|yukumlukler|borclar)$")
 
@@ -444,7 +448,7 @@ _BORROWING_COMPONENTS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
      re.compile(r"^(?:diger kisa vadeli|kisa vadeli diger|diger) borclanmalar$")),
     ("kv", "kv_finansal_borclar", re.compile(r"^(?:kisa vadeli )?finansal borclar$")),
     ("kv", "uv_banka_kredilerinin_kv_kisimlari",
-     re.compile(r"^(?:uzun vadeli )?(?:banka )?kredilerin(?:in)? kisa vadeli (?:kisimlari|kismi)$")),
+     re.compile(r"^(?:uzun vadeli )?(?:banka )?kredilerin(?:in)? (?:kisa vadeli|kisaya dusen) (?:kisimlari|kismi)$")),
     ("uv", "uv_banka_kredileri", re.compile(r"^(?:uzun vadeli )?banka kredileri$")),
     ("uv", "uv_ihrac_edilmis_borclanma_araclari", re.compile(rf"^(?:uzun vadeli )?{_ISSUED_DEBT}$")),
     ("uv", "uv_diger_borclanmalar",
@@ -470,6 +474,7 @@ _BORROWING_WORDING = re.compile(
     r"\bborclanma"                                  # «… borçlanmalar», «borçlanma araçları»
     r"|\bbanka kredi"                               # «Banka kredileri», «… banka kredilerinin …»
     r"|\bkredilerin(?:in)? kisa vadeli"             # «Uzun vadeli kredilerin kısa vadeli kısımları»
+    r"|\bkredilerin(?:in)? kisaya dusen"            # «Uzun vadeli kredilerin kısaya düşen kısmı» (KLRHO p5)
     r"|^(?:(?:kisa|uzun) vadeli )?krediler$"
     r"|\bihrac edil(?:mis|en)\b|\bcikarilmis (?:tahvil|bono)"
     r"|^(?:(?:kisa|uzun) vadeli )?(?:tahvil|bono)"
