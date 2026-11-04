@@ -78,9 +78,10 @@ def test_only_permissible_rules_may_be_read_from_a_footnote(lexicon):
         parse_lexicon(raw, lexicon.source_path)
 
 
-def test_the_lexicon_marks_exactly_the_two_permissible_instrument_rules(lexicon):
-    assert sorted(r.id for r in lexicon.rules if r.match_footnote) == ["katilim_bankasi", "kira_sertifikasi"]
-    assert lexicon.version == "2026-11.v4"  # sürüm 4 (04.11.2026) keeps the sürüm 3 rules
+def test_the_lexicon_marks_exactly_the_three_permissible_instrument_rules(lexicon):
+    # sürüm 5 (04.11.2026, release 1f, decision 58): the lease rule reads a row's own explanation too
+    assert sorted(r.id for r in lexicon.rules if r.match_footnote) == ["katilim_bankasi", "kira_sertifikasi", "kiralama_borcu"]
+    assert lexicon.version == "2026-11.v5"  # sürüm 5 keeps the sürüm 3 and 4 rules
 
 
 def test_failure_reasons_speak_for_the_reading_not_for_the_company():

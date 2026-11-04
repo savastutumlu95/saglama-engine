@@ -39,10 +39,11 @@
 # üzerinde parça araması ile yapılır. Türkçe büyük İ küçük i, büyük I küçük ı olur.
 
 sozluk_id: gelir_kalemleri
-version: "2026-11.v4"
+version: "2026-11.v5"
 status: active
 
 changelog:
+  - "04.11.2026, sürüm 5: kiralama kuralı satırın kendi açıklamasını da okur (karar 58, 04.11.2026; yöntem sahibinin yetkisiyle). Kendi açıklaması kiralama yükümlülüğü olduğunu söyleyen satır kiralama borcudur: etiketi «Kullanım hakkı yükümlülüğü» (ya da «Kullanım hakkı varlıklarına ilişkin yükümlülükler») olan satır, ve adı bir kalem adlandırmayan satırın kendi yıldız açıklaması bunu söylüyorsa o satır. Örnekler: «Kullanım hakkı yükümlülüğü (*)» satırları, açıklaması «TFRS 16 Kiralama işlemleri standardı kapsamında kaydedilen taşıt kira sözleşmelerine … ödenecek kira bedellerinden oluşmaktadır» (GOLDA 30.09.2026, Not 47, PDF s.54); «Diğer mali borçlar (uzun vadeli) (**) 30.509.754», açıklaması «Kullanım hakkı yükümlülüklerinden oluşmaktadır.» (BTCIM 30.06.2026, Not 4, PDF s.32). Açıklama kiralamanın yanında başka bir kalemi de adlandırıyorsa satır belirsiz kalır: «Diğer mali borçlar (kısa vadeli) (*)», açıklaması «Kullanım hakkı yükümlülükleri ve akreditiflerden oluşmaktadır.» (aynı sayfa). Dayanak: Rehber 6.2 «kiralama işlemlerinden borçlar»; tablo okuyucusu aynı ifadeyi bilançoda zaten kiralama sayıyordu."
   - "04.11.2026, sürüm 4: kurallara exclude alanı eklendi: etikette bu parçalardan biri varsa kural o satıra hiç uygulanmaz (sınıfı uygun'a çevirmez). Açıkça «faiz geliri» yazan satır finansal yatırım kuralına takılmaz, faiz kuralıyla ispatlı mahzurlu sayılır (Rehber 4.1). Örnek: «Finansal yatırımlar faiz geliri 33.523» (THYAO 30.06.2026, Not 25, PDF s.50) önceden iki kural çatıştığı için belirsiz kalıyordu. «Faiz dışı» yazan satır faiz kuralıyla eşleşmez. Örnek: «Bankalardan elde edilen faiz dışı gelirler 971» (THYAO 30.06.2026, Not 24, PDF s.49) önceden ispatlı mahzurlu sayılıyordu. Böyle satır başka kurala uymuyorsa belirsiz kalır: alt sınıra girmez, üst sınırda tutulur. Dayanak: üçüncü göz incelemesi, 04.11.2026."
   - "17.10.2026, sürüm 3: katılım ifadesi bir satırı yalnız satırın tamamını kapsıyorsa uygun sınıfına çevirir. Etiketi iki kalemi birlikte adlandıran satır (ör. «vadeli mevduat ile katılım hesabı») ve açıklaması tutarı katılım bankaları ile başka bankalar arasında bölen satır belirsiz kalır: üst sınırda tutulur, alt sınıra girmez. Aynı dipnot kaleminde eksi tutarla gösterilen uygun satır (ör. ertelenmiş finansal kiralama borçları) aynı kalemin uygun satırlarından düşülür."
   - "17.10.2026, sürüm 2: kira sertifikası ve katılım bankası kuralları, adı bir kalem adlandırmayan satırı (ör. «Kısa vadeli diğer finansmanlar*») satırın kendi dipnot açıklamasından da tanır; açıklama başka bir kalem adlandırıyorsa satır belirsiz kalır."
@@ -687,7 +688,11 @@ rules:
   - id: kiralama_borcu
     category: uygun
     screens: [borc]
-    match: ["kiralama", "kira yükümlülük", "kiralama yükümlülük", "kira borç", "kira sözleşme", "tfrs 16"]
+    # sürüm 5 (karar 58, 04.11.2026): «kullanım hakkı yükümlülüğü» kiralama yükümlülüğünün TFRS 16'daki adıdır;
+    # adı bir kalem adlandırmayan satır kendi açıklamasından da tanınır (match_footnote). Açıklama başka bir
+    # kalemi de adlandırıyorsa («… ve akreditiflerden») satır belirsiz kalır.
+    match: ["kiralama", "kira yükümlülük", "kiralama yükümlülük", "kira borç", "kira sözleşme", "tfrs 16", "kullanım hakkı yükümlülü", "kullanım hakkı varlıklarına ilişkin yükümlülü"]
+    match_footnote: true
     priority: 1
     basis:
       source: rehber

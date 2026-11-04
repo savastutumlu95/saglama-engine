@@ -51,11 +51,12 @@ def lexicon_v3(lexicon):
 # the lexicon file                                                             #
 # --------------------------------------------------------------------------- #
 def test_the_version_is_bumped_with_a_dated_note(lexicon):
-    assert lexicon.version == "2026-11.v4"
-    first = lexicon.raw["changelog"][0]
-    assert first.startswith("04.11.2026, sürüm 4:")
-    assert "Finansal yatırımlar faiz geliri 33.523" in first and "PDF s.50" in first
-    assert "Bankalardan elde edilen faiz dışı gelirler 971" in first and "PDF s.49" in first
+    # sürüm 5 (04.11.2026, release 1f, decision 58: the lease rule reads a row's own explanation) keeps sürüm 4
+    assert lexicon.version == "2026-11.v5"
+    v4 = next(line for line in lexicon.raw["changelog"] if line.startswith("04.11.2026, sürüm 4:"))
+    assert "Finansal yatırımlar faiz geliri 33.523" in v4 and "PDF s.50" in v4
+    assert "Bankalardan elde edilen faiz dışı gelirler 971" in v4 and "PDF s.49" in v4
+    assert lexicon.raw["changelog"][0].startswith("04.11.2026, sürüm 5:")
 
 
 def test_exactly_two_rules_carry_an_exclusion(lexicon):

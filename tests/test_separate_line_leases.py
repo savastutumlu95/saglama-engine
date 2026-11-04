@@ -152,7 +152,8 @@ def test_separate_line_wholly_decided_leaves_no_precaution(tmp_path, tkbb):
 
 
 @pytest.mark.parametrize("rows", [
-    (("Kullanım hakkı yükümlülüğü (*) / - Kısa vadeli", 180),),       # no kiralama_borcu fragment (L1)
+    # release 1f (decision 58, lexicon sürüm 5): «Kullanım hakkı yükümlülüğü» is now a kiralama_borcu
+    # fragment, so that row decides (test_l1_* below); a label that names nothing still decides nothing
     (("Diğer mali borçlar (kısa vadeli) (*)", 180),),
     (("Kredi kartı borçları", 150), ("Hisse Senedi Alımında Kullanılan Finansman*", 30)),
 ])

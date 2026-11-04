@@ -255,6 +255,16 @@ def _across_levels(token: str, text: str, fragments: tuple[str, ...] = (),
 
 FOOTNOTE_NOTE_TR = "satır adı kalemi adlandırmıyor; satırın dipnot açıklaması adlandırıyor"
 
+# gelir_kalemleri sürüm 5 (decision 58, 04.11.2026, release 1f): the lease rule
+# also reads a row's own explanation («(**) Kullanım hakkı yükümlülüklerinden
+# oluşmaktadır.», BTCIM 30.06.2026 Not 4 p32). It decides the row only when the
+# explanation names leases and nothing else: an explanation that joins the lease
+# with another item («(*) Kullanım hakkı yükümlülükleri ve akreditiflerden
+# oluşmaktadır.», the same page) does not split the amount between the items, so
+# the row stays undecided (upper bound only), as a label that joins two items does.
+# The footnote rules of sürüm 2 (kira sertifikası, katılım bankası) keep their reading.
+FOOTNOTE_SINGLE_ITEM_RULE_IDS = frozenset({"kiralama_borcu"})
+
 # extractor warning classes that never block reconciliation (mirrors
 # saglama_engine.ir.notes.INFO_CLASSES; a test pins the two together)
 NOTE_INFO_CLASSES = frozenset({
@@ -568,10 +578,21 @@ class Lexicon:
         if not eligible or {c[1] for c in found} != {"uygun"}:
             return None
         rule = max(eligible, key=lambda c: c[0].priority)[0]
+        if rule.id in FOOTNOTE_SINGLE_ITEM_RULE_IDS and self._footnote_joins_other_item(foot, rule):
+            return None
         basis = rule.basis_for(screen)
         note = f"{rule.id}: {CATEGORY_LABEL_TR['uygun']} (Rehber {basis.clause}); {FOOTNOTE_NOTE_TR}"
         return Classification("uygun", rule.id, basis.clause, basis.quote, note,
                               tuple(dict.fromkeys((*matched, *(c[0].id for c in found)))))
+
+    @staticmethod
+    def _footnote_joins_other_item(foot: str, rule: Rule) -> bool:
+        """True when the explanation ``foot`` joins the item ``rule`` names with
+        another one: some part of it («X ve Y», «X ile Y», «X, Y») carries none of
+        the rule's own fragments (see :data:`FOOTNOTE_SINGLE_ITEM_RULE_IDS`)."""
+        parts = [p.strip(" -–—*()[].") for p in _ITEM_SPLIT.split(f" {foot} ")]
+        parts = [p for p in parts if p]
+        return len(parts) > 1 and any(not any(tok in part for tok in rule.match) for part in parts)
 
     def _part_category(self, part: str, screen: str) -> tuple[str | None, bool]:
         """(category, decided by a rule of its own that is not catch-all) of
