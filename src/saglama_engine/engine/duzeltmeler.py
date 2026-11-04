@@ -102,6 +102,31 @@ def _verify_published_figure(figure: Any, where: str) -> None:
         raise CorrectionIntegrityError(f"{where}.ust_sinir_pct: percentage required")
 
 
+_DONEM = re.compile(r"(\d{4})/(?:([369])A|(Yıllık)|(\d{2}))")
+
+
+def donem_sonu(label: Any) -> tuple[int, int] | None:
+    """(year, month) at which a period label ends: 2026/6A -> (2026, 6),
+    2025/Yıllık -> (2025, 12), 2026/09 (``derive_period_label`` for a month that
+    is no quarter end) -> (2026, 9). None for anything else (never guessed)."""
+    m = _DONEM.fullmatch(str(label or "").strip())
+    if not m:
+        return None
+    year = int(m.group(1))
+    if m.group(2):
+        return (year, int(m.group(2)))
+    if m.group(3):
+        return (year, 12)
+    month = int(m.group(4))
+    return (year, month) if 1 <= month <= 12 else None
+
+
+def names_its_period(entry: dict[str, Any], donem: str) -> bool:
+    """The entry's public text says which period it corrects: its summary or
+    its closing line carries the period label («2026/6A»)."""
+    return any(donem in str(entry.get(key) or "") for key in ("ozet", "kapanis"))
+
+
 def published_figure_mismatches(entries: list[dict[str, Any]],
                                 measurements: dict[str, dict[str, Any]]) -> list[str]:
     """The entries whose announced figure (``yayimlanan``) the export does not
@@ -109,7 +134,15 @@ def published_figure_mismatches(entries: list[dict[str, Any]],
     not describe: the 16.10.2026 notes describe parses that live in the
     git-ignored data folder, and an export run without them (or with the stale
     16.09 files) would print a dated note about a figure the page does not show.
-    ``measurements``: ticker -> the exported «olcum» block."""
+    ``measurements``: ticker -> the exported «olcum» block.
+
+    A newer period (04.11.2026 rule, release integration): when the record now
+    shows a LATER period than the one the entry announces (a verified refresh
+    moved it, e.g. 2026/6A -> 2026/9A), the entry is history. It stays in the log,
+    because it corrects what was published for its own period, and it does not
+    stop the export, provided its text names that period (``names_its_period``).
+    The same period with another figure, an older period, an unreadable label or
+    a text that does not name its period still stops the export."""
     out: list[str] = []
     for e in entries:
         figure = e.get("yayimlanan")
@@ -119,6 +152,11 @@ def published_figure_mismatches(entries: list[dict[str, Any]],
         if not olcum:
             out.append(f"{e['ticker']} {e['date']}: the note announces {figure}, the export publishes no measurement")
             continue
+        if olcum.get("period") != figure["donem"]:
+            announced, shown = donem_sonu(figure["donem"]), donem_sonu(olcum.get("period"))
+            if announced is not None and shown is not None and shown > announced \
+                    and names_its_period(e, figure["donem"]):
+                continue
         ratio = (olcum.get("ratios") or {}).get(figure["ekran"]) or {}
         upper = ratio.get("upper_pct", ratio.get("value_pct"))
         if olcum.get("period") != figure["donem"] or upper is None \
