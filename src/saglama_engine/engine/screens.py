@@ -547,6 +547,28 @@ _NO_NOTES = "Dipnot kanıtı yok."
 _NO_NOTES_MCAP = "Dipnot kanıtı piyasa değeri paydalı rejimlerde kullanılmaz; kesinlik dipnot dökümüne bağlıdır."
 
 
+def net_gross_sentence(ev: ScreenEvidence | None, unit: str | None) -> str:
+    """What was done with a net-only face line whose note gives the gross income
+    (AMB-12, engine/dipnot.py ``net_presentation_gross``): one sentence per line,
+    naming the face line, the note and the amounts taken and set apart."""
+    if ev is None or not ev.net_gross:
+        return ""
+    parts = []
+    for g in ev.net_gross:
+        where = f" (sayfa {g.face_page})" if g.face_page else ""
+        pages = ", ".join(str(p) for p in g.pages)
+        how = "net sunuldu" if g.presentation == "net_line" else "gelirlerle netleştirilmiş sunuldu"
+        sentence = (f"«{g.face_caption}» kâr veya zarar tablosunda {how}{where}; 4C ve 4E'ye "
+                    f"{g.label} içindeki gelir satırları alındı"
+                    + (f" (sayfa {pages})" if pages else "")
+                    + f": {format_amount_tr(g.gross, unit)}.")
+        if g.other:
+            sentence += (f" Aynı dipnottaki gider ve zarar satırları ({format_amount_tr(-g.other, unit)}) "
+                         "gelir sayılmadı.")
+        parts.append(sentence)
+    return " ".join(parts)
+
+
 def _numerator_gelir(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool = True) -> _Numerator:
     b = _use_adjustment(stmt, "B")
     d = _use_adjustment(stmt, "D")
@@ -554,6 +576,9 @@ def _numerator_gelir(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool
     # «tam alındı» and «4C tarafı için oran üst sınırdır» claim a complete read
     # of the income statement; an unproven read says only READ_PENDING_SENTENCE
     parts = ["Şüpheli gelir kalemleri (4C) kamuya açık tablodan tam alındı."] if tam else []
+    net_sentence = net_gross_sentence(ev, stmt.unit)
+    if net_sentence:
+        parts.append(net_sentence)
     bound_4c = " 4C tarafı için oran üst sınırdır." if tam else " " + READ_PENDING_SENTENCE
     notes_adj = _dipnot_adjustment("D", ev) if d.defaulted else None
     if notes_adj is not None:
@@ -813,6 +838,21 @@ def _face_lease_sentence(face: FaceLeases, unit: str | None) -> str:
     return " ".join(parts)
 
 
+# the parser codes of the separate lines that are not lease captions
+_OTHER_EXTRA_CODES = frozenset(f"{key}_{section}" for key in OTHER_EXTRA_LIABILITY_CAPTIONS for section in ("kv", "uv"))
+
+
+def _separate_line_proven(ev: ScreenEvidence | None) -> tuple[Decimal, Decimal]:
+    """(proven uygun, proven faiz) of the separate lines' own notes
+    (engine/dipnot.separate_line_evidence): parts of the note-proven 6J and of
+    the lower bound like any caption's note rows."""
+    if ev is None:
+        return Decimal(0), Decimal(0)
+    caps = [c for c in ev.usable_captions if c.caption in OTHER_EXTRA_LIABILITY_CAPTIONS]
+    return (_exact_sum((c.proven_clean for c in caps), "separate-line clean"),
+            _exact_sum((c.proven_impure for c in caps), "separate-line impure"))
+
+
 def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool = True) -> _Numerator:
     j = _use_adjustment(stmt, "J")
     i_sum = borc_i_sum(stmt)
@@ -828,11 +868,25 @@ def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: 
     _check_within("6J", j.total, i_sum, "6I")
     upper = i_sum - j.total
     other_extras = _sum(stmt, OTHER_EXTRA_LIABILITY_CAPTIONS)
+    # the separate lines that are not lease captions («Diğer Finansal
+    # Yükümlülükler») stay in 6I as a precaution, except what their own note
+    # decides (its uygun rows are part of the note-proven 6J, its faiz rows of
+    # the lower bound, engine/dipnot.separate_line_evidence) and the lease
+    # sub-lines the balance sheet prints under them (part of the balance-sheet
+    # leases): AMB-14, AMB-18 (GMTAS 30.09.2026 Not 5 p25, VBTYZ p5)
+    separate_clean, separate_faiz = _separate_line_proven(ev) if not declared else (Decimal(0), Decimal(0))
+    separate_face = _exact_sum((Decimal(str(r["value"])) for r in face.rows
+                                if r.get("kind") == "alt_satir" and r.get("code") in _OTHER_EXTRA_CODES),
+                               f"{stmt.ticker} separate-line leases")
+    # the part of those lines nothing decides: the precaution the extension sentences describe
+    precaution = other_extras - separate_clean - separate_faiz - separate_face
     comps: dict[str, Any] = {"I_toplam": i_sum, "J_toplam": j.total, "J_dayanak": j.basis,
                              "J_dipnot": note_j, "J_bilanco_kiralama": face.total,
                              "J_bilanco_kiralama_satirlari": [dict(r) for r in face.rows],
-                             "J_bilanco_kiralama_dusulmeyen": [dict(r) for r in face.kept]}
-    if other_extras > 0:
+                             "J_bilanco_kiralama_dusulmeyen": [dict(r) for r in face.kept],
+                             "J_ayri_satir": separate_clean + separate_face,
+                             "alt_sinir_ayri_satir": separate_faiz}
+    if precaution > 0:
         # the standalone rows that are not leases stay inside 6I as a precaution
         bounded = True
         parts: list[str] = []
@@ -1213,6 +1267,10 @@ def compute_olcum(
     *,
     okuma_tam: Mapping[str, bool] | None = None,
 ) -> OlcumResult:
+    # AMB-12: the gross income behind a net-only face line, read from its note,
+    # is part of the statement the screens measure (engine/dipnot.py)
+    if dipnot is not None:
+        stmt = dipnot.statement(stmt)
     screens = {
         kind: compute_screen(stmt, ruleset, kind, market_cap, dipnot,
                              tam=True if okuma_tam is None else okuma_tam.get(kind, True))

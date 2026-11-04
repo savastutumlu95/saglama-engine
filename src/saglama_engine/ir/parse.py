@@ -14,7 +14,7 @@ import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal
 
-PARSER_VERSION = "0.4.21.6"
+PARSER_VERSION = "0.4.22.2"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -148,7 +148,11 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
                 ("finansal yatirimlar", "finansal varliklar",
                  # 0.4.21: the older wording of the same line, DYOBY 30.09.2026
                  # p3 «Satılmaya Hazır Finansal Yatırımlar 4.845.954» (duran)
-                 "satilmaya hazir finansal yatirimlar")),
+                 "satilmaya hazir finansal yatirimlar",
+                 # 0.4.21.7: YGGYO 30.06.2026 p5 «Uzun vadeli finansal
+                 # yatırımlar 5 436.266.806» (duran, Dipnot 5 the financial
+                 # assets note); unread, 5F missed it while the parse stayed full
+                 "uzun vadeli finansal yatirimlar")),
     CaptionSpec("turev_araclar_varlik_donen", "bilanco", "donen",
                 ("turev araclar", "turev finansal araclar", "turev finansal varliklar")),
     CaptionSpec("turev_araclar_varlik_duran", "bilanco", "duran",
@@ -192,13 +196,17 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
                  "uzun vadeli finansal borclanmalarin kisa vadeli kisimlari")),
     CaptionSpec("uv_borclanmalar", "bilanco", "uv",
                 ("uzun vadeli borclanmalar",)),
-    # «Türev araç yükümlülükler» (ISSEN 30.06.2026 p5, KV; 0.4.20)
+    # «Türev araç yükümlülükler» (ISSEN 30.06.2026 p5, KV; 0.4.20).
+    # 0.4.21.7: «Alım Satım Amaçlı Türev Araçlardan / Yükümlülükler 24
+    # 14.020.165» (MNDTR 30.06.2026 p4, KV, wrapped over two lines; Dipnot 24
+    # the derivatives note) names the same template line; unread, the row was
+    # passed over as a non-debt row and 6I missed it
     CaptionSpec("turev_araclar_yukumluluk_kv", "bilanco", "kv",
                 ("turev araclar", "turev finansal araclar", "turev finansal yukumlulukler",
-                 "turev arac yukumlulukler")),
+                 "turev arac yukumlulukler", "alim satim amacli turev araclardan yukumlulukler")),
     CaptionSpec("turev_araclar_yukumluluk_uv", "bilanco", "uv",
                 ("turev araclar", "turev finansal araclar", "turev finansal yukumlulukler",
-                 "turev arac yukumlulukler")),
+                 "turev arac yukumlulukler", "alim satim amacli turev araclardan yukumlulukler")),
     CaptionSpec("finans_sektoru_borclar", "bilanco", None,
                 ("finans sektoru faaliyetlerinden borclar",
                  "finans sektoru faaliyetleri borclari")),

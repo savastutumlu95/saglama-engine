@@ -97,6 +97,7 @@ from .rulesets import DEFAULT_RULESETS_DIR
 from .statements import (
     BORC_SUSPECTS,
     GELIR_SUSPECTS,
+    OTHER_EXTRA_LIABILITY_CAPTIONS,
     TR_CAPTIONS,
     VARLIK_SUSPECTS,
     AdjustmentItem,
@@ -105,6 +106,7 @@ from .statements import (
     _IR_PARSER_COMPONENTS,
     _IR_PARSER_MAP,
     _exact_sum,
+    with_net_income_gross,
 )
 
 LEXICON_FILENAME = "gelir_kalemleri.yaml"
@@ -189,6 +191,50 @@ def _two_products(text: str, first: str, second: str) -> bool:
     (a, a_tok), (b, _b_tok) = sorted(((i, first), (j, second)))
     between = text[a + len(a_tok):b]
     return bool(_CONJUNCTION.search(f" {between} "))
+def _across_levels(token: str, text: str, fragments: tuple[str, ...] = (),
+                   names_item: Any = None) -> bool:
+    """review wave 3, part 3 (04.11.2026): a two-word fragment of the lexicon read across
+    the notes reader's heading / sub-line separator « / »: its first word (the
+    qualifier) on a sub-line, its second (the noun) on the heading above it.
+    The reader prints a sub-line under its heading as «Banka / -Vadeli»; the
+    statement means a time deposit at a bank, the lexicon's «vadeli banka»
+    (vadeli_mevduat), but the joined label holds the words in the other order.
+    TURGG 30.09.2026 Not 6 p21 «Bankalar / Vadeli 7.247.688» (the note's own
+    deposit table prices it at 42,59 %), CCOLA 30.09.2026 Dipnot 4 p21 «Banka /
+    -Vadeli 25.872.739», KLRHO 30.06.2026 Dipnot 4 p62 «Banka / -Vadeli TL
+    1.607.895», MASFN 30.06.2026 Not 6 p46 «Bankalar / - Vadeli», CRFSA
+    30.09.2026 Not 3 p14 «Banka mevduatı / Vadeli 5.696.453». No fragment is
+    added and no rule changes: the rule's own two words must both be printed,
+    one on each level, in that order of levels; the sub-line's word as a word
+    of its own («vadeli», never the «ing» of «İngiliz Sterlini»), the heading's
+    as the start of a word («banka» of «Bankalar»). A sub-line that names a
+    noun of its own which the rule pairs with the same qualifier («Bankalar /
+    Vadeli TL Mevduat», FRMPL 30.09.2026 Not 3 p22; «Banka / - vadeli TL
+    mevduat», ALARK) is read on its own: the word between («TL») is the
+    lexicon gap the adjudicators left to the lexicon owner, not this reading.
+
+    Merge of wave 3 (04.11.2026): the reading is for a sub-line that names
+    nothing on its own («Vadeli», «-Vadeli TL»). A sub-line that a lexicon
+    rule already decides by its own words (``names_item``) is read on its own
+    and pairs no word with its heading: «Kiralama işlemlerinden borçlar /
+    Uzun vadeli kiralama işelmlerinden borçların kısa vadeli kısmı 27.902.858»
+    (EUREN 30.06.2026 Dipnot 7 p34, P2's heading over its sub-lines) is a
+    lease row, not the türev fragment «vadeli işlem» made of the sub-line's
+    «vadeli» and the heading's «işlemlerinden»."""
+    if " / " not in text:
+        return False
+    words = token.split()
+    if len(words) != 2:
+        return False
+    qualifier = re.compile(rf"(?:^|\W){re.escape(words[0])}(?:$|\W)")
+    noun = re.compile(rf"(?:^|\W){re.escape(words[1])}")
+    own_nouns = [f.split()[1] for f in fragments if len(f.split()) == 2 and f.split()[0] == words[0]]
+    parts = text.split(" / ")
+    return any(noun.search(head) and qualifier.search(sub) and not any(n in sub for n in own_nouns)
+               and not (names_item is not None and names_item(sub))
+               for i, head in enumerate(parts) for sub in parts[i + 1:])
+
+
 FOOTNOTE_NOTE_TR = "satır adı kalemi adlandırmıyor; satırın dipnot açıklaması adlandırıyor"
 
 # extractor warning classes that never block reconciliation (mirrors
@@ -197,7 +243,7 @@ NOTE_INFO_CLASSES = frozenset({
     "ref_derived", "ref_missing", "ref_mismatch", "subtotal_collapsed", "region_open", "table_choice",
     "joint_reconciled", "rate_rows", "bilanco_rows", "face_line_excluded", "table_topic", "face_lines",
     "detail_table", "sub_line_note", "subtotal_joined", "split_rows", "participation_rate",
-    "subtotal_kept",
+    "subtotal_kept", "net_presentation",
 })
 # extractor failure class -> Turkish reason (professional register, sentence case)
 NOTE_REASON_TR: dict[str, str] = {
@@ -424,10 +470,15 @@ class Lexicon:
         flips the row to ``uygun`` unless the row is mixed (see
         :data:`_OTHER_BANK_TOKENS`), which leaves it ``belirsiz``."""
         out: list[tuple[Rule, str, bool, bool]] = []
+
+        def names_item(part: str) -> bool:
+            # a sub-line some non-generic rule of the lexicon decides by its own words
+            return any(tok in part for r in self.rules if not r.generic for tok in r.match)
         for rule in self.rules:
             if screen not in rule.screens:
                 continue
-            if not any(tok in text for tok in rule.match):
+            if not any(tok in text for tok in rule.match) and \
+                    not any(_across_levels(tok, text, rule.match, names_item) for tok in rule.match):
                 continue
             if any(tok in text for tok in rule.exclude):
                 # v4: the text says the rule does not apply («faiz dışı gelirler»
@@ -436,6 +487,9 @@ class Lexicon:
                 continue
             category, overridden, mixed = rule.category, False, False
             hits = [tok for tok in rule.unless if tok in context]
+            if hits and not any(tok in text for tok in hits) and foot \
+                    and self._footnote_names_row_apart(text, foot, hits, screen):
+                hits = []          # the participation wording is another item's (see below)
             if hits:
                 in_text = [tok for tok in hits if tok in text]
                 if in_text:
@@ -448,6 +502,32 @@ class Lexicon:
                     category, overridden = "uygun", True
             out.append((rule, category, overridden, mixed))
         return out
+
+    def _footnote_names_row_apart(self, text: str, foot: str, hits: list[str], screen: str) -> bool:
+        """review wave 3, part 3 (04.11.2026), gelir_kalemleri v3 («katılım ifadesi bir
+        satırı yalnız satırın tamamını kapsıyorsa uygun sınıfına çevirir»): a
+        footnote that lists several instruments, among them the row's own and,
+        as another item, the participation instrument whose ``unless`` token it
+        carries, does not cover the row. CRFSA 30.09.2026 Not 4 p15 (sha
+        39121039…): one «(*)» note shared by «Tahvil ve Sukuk ihracı (*) (**)»,
+        «Sabit faiz oranlı banka kredileri (*)», «Faktoring (*)» and «Değişken
+        faiz oranlı banka kredileri (*)» reads «… kısa ve uzun vadeli banka
+        kredileri, tahvil ve sukuk ihracı ve faktöring aşağıdakilerden
+        oluşmaktadır:»; its «sukuk» turned the interest-labelled bank loans
+        ``uygun``. The list must join the participation item with an item the
+        lexicon decides as interest-bearing by a rule of its own (the label
+        rule of v3, :meth:`_joins_faiz_item`), and one of its other items must
+        name the row's own instrument. Then the token is the other item's and
+        the row keeps its own class; nothing changes otherwise."""
+        if not self._joins_faiz_item(foot, screen):
+            return False
+        items = [p.strip(" -–—*()[]:.;") for p in _ITEM_SPLIT.split(f" {foot} ")]
+        items = [p for p in items if p]
+        if len(items) < 2:
+            return False
+        own = {tok for rule in self.rules if screen in rule.screens and not rule.generic
+               for tok in rule.match if tok in text and tok != "faiz" and not any(h in tok for h in hits)}
+        return any(not any(h in item for h in hits) and any(tok in item for tok in own) for item in items)
 
     def _footnote_classification(self, foot: str, screen: str,
                                  matched: tuple[str, ...]) -> Classification | None:
@@ -728,6 +808,9 @@ class Note:
     warnings: tuple[str, ...]
     origin: str = ORIGIN_NOTE      # dipnot | bilanco (v0.2)
     joint_captions: tuple[str, ...] = ()
+    # notes >= 0.2.4.8.6: the gross income rows of a net-only face line (AMB-12),
+    # with the face line and the rows set apart (see :func:`net_presentation_gross`)
+    net_sunum: dict[str, Any] | None = None
 
     @property
     def label(self) -> str:
@@ -843,6 +926,9 @@ def _parse_note(key: str, n: Any, nctx: str, origin: str) -> Note:
     joint_raw = n.get("joint_captions") or []
     if not isinstance(joint_raw, list) or any(not isinstance(j, str) for j in joint_raw):
         raise DipnotError(f"{nctx}: joint_captions must be a list of strings")
+    net_sunum = n.get("net_sunum")
+    if net_sunum is not None and not isinstance(net_sunum, dict):
+        raise DipnotError(f"{nctx}: net_sunum must be a mapping")
     return Note(
         key=key,
         caption=NOTE_KEY_TO_CAPTION.get(key),
@@ -856,6 +942,7 @@ def _parse_note(key: str, n: Any, nctx: str, origin: str) -> Note:
         warnings=tuple(str(w) for w in warnings),
         origin=origin,
         joint_captions=tuple(joint_raw),
+        net_sunum=dict(net_sunum) if net_sunum is not None else None,
     )
 
 
@@ -939,11 +1026,29 @@ class CaptionEvidence:
 
 
 @dataclass(frozen=True)
+class NetGross:
+    """The gross income a net-only face line hides, read from its own note
+    (AMB-12; :func:`net_presentation_gross`). Amounts in the statement's unit."""
+
+    caption: str                   # engine caption (finansman_gelirleri | yatirim_faaliyet_gelirleri)
+    face_caption: str              # the face line as printed
+    face_page: int | None
+    face_value: Decimal            # the net amount printed on the face
+    gross: Decimal                 # the note's income rows
+    other: Decimal                 # the note's expense and loss rows (<= 0), set apart
+    label: str                     # «Dipnot 22»
+    pages: tuple[int, ...]
+    presentation: str = "net_line"  # net_line | expense_line
+
+
+@dataclass(frozen=True)
 class ScreenEvidence:
     kind: str
     captions: dict[str, CaptionEvidence]
     warnings: tuple[str, ...] = ()
     source: dict[str, Any] = field(default_factory=dict)
+    # gelir only: the gross income read behind net-only face lines (AMB-12)
+    net_gross: tuple[NetGross, ...] = ()
 
     @property
     def usable_captions(self) -> list[CaptionEvidence]:
@@ -1009,11 +1114,25 @@ class DipnotEvidence:
     screens: dict[str, ScreenEvidence]
     usable: bool
     warnings: tuple[str, ...] = ()
+    # caption -> the gross income of a net-only face line, read from its note
+    net_gross: dict[str, NetGross] = field(default_factory=dict)
 
     def for_screen(self, kind: str) -> ScreenEvidence | None:
         if not self.usable:
             return None
         return self.screens.get(kind)
+
+    def statement(self, stmt: ParsedStatement) -> ParsedStatement:
+        """The statement the screens measure: ``stmt`` with the gross income of
+        its net-only lines (AMB-12) when this evidence is usable and read them."""
+        if not self.usable or not self.net_gross:
+            return stmt
+        return with_net_income_gross(stmt, {cap: g.gross for cap, g in self.net_gross.items()})
+
+
+def effective_statement(stmt: ParsedStatement, dipnot: "DipnotEvidence | None") -> ParsedStatement:
+    """The statement the screens measure (see :meth:`DipnotEvidence.statement`)."""
+    return stmt if dipnot is None else dipnot.statement(stmt)
 
 
 def _row_evidence(row: NoteRow, kind: str, lexicon: Lexicon) -> RowEvidence:
@@ -1159,6 +1278,104 @@ def _caption_evidence(
     )
 
 
+def separate_line_evidence(evidence: CaptionEvidence) -> CaptionEvidence | None:
+    """A separate face line that is not a lease caption («Diğer Finansal
+    Yükümlülükler»: added whole to 6I as a precaution, method version 3) read
+    against its own note, which ties to it exactly (notes reader 0.2.4.9). The
+    note is evidence like any caption's note (AMB-14, AMB-18; the readers'
+    template: separate-line leases and the other uygun rows go to 6J, the rows
+    proven faiz to the lower bound): GMTAS 30.09.2026 Not 5 p25 «Kira
+    yükümlülükleri (Kısa vade) 17.002.543» is deducted; EKGYO 30.06.2026 Not 5
+    p23 «Faktoring işlemlerinden borçlar (*) 8.753.252» and RALYH Not 9 p30
+    «Faktoring Borçları 293.400.000» enter the lower bound (red team class U14,
+    review list of 4.11.2026, CONFIRMED by second blind readings). A row
+    decides only by the lexicon: «Kullanım hakkı yükümlülüğü (*)» (GOLDA Not 47
+    p54) proves nothing until the lexicon says so (L1). A note that decides
+    nothing is left out of the evidence, exactly as when no note was read: the
+    whole line stays in 6I and no sentence changes. None in that case."""
+    if not evidence.usable or (evidence.proven_clean <= 0 and evidence.proven_impure <= 0):
+        return None
+    return evidence
+NET_LINE_CAPTIONS = ("finansman_gelirleri", "yatirim_faaliyet_gelirleri")
+
+
+def _whole(x: Any) -> Decimal | None:
+    if isinstance(x, bool) or not isinstance(x, int):
+        return None
+    return Decimal(x)
+
+
+def net_presentation_gross(stmt: ParsedStatement, doc: NotesDocument, warnings: list[str]) -> dict[str, NetGross]:
+    """The gross income behind the statement's net-only lines (AMB-12).
+
+    AMB-12 (rulesets/AMBIGUITIES.md): «Bazı şirketler finansman gelir ve
+    giderini gelir tablosunda tek bir net satırda sunar; brüt faiz geliri yalnız
+    dipnotta görünür … Ayrıştırıcının dipnottaki faiz gelirini okuması sonraki
+    sürümün konusudur.» A note the reader wrote with a ``net_sunum`` block (ir/notes.py
+    ``net_presentation_note``) is counted only when the whole chain holds: the
+    statement names that very line (caption, page, printed net amount, note
+    reference) in ``net_income_lines`` and prints no gross caption of its kind;
+    the note's rows are whole and positive and add up to its amount; the rows it
+    set apart are negative; income plus the rows set apart equals the printed net
+    amount exactly. Anything else is refused with a Turkish warning, and the line
+    stays as the reader left it (Policy A: nothing counted)."""
+    out: dict[str, NetGross] = {}
+    for note in doc.notes.values():
+        ns = note.net_sunum
+        if ns is None or note.origin != ORIGIN_NOTE:
+            continue
+        cap = note.caption
+        name = caption_tr(cap) if cap else note.key
+
+        def refuse(reason: str) -> None:
+            warnings.append(f"{note.label} ({name}): net sunulan satırın brüt gelir satırları "
+                            f"kullanılmadı; {reason}.")
+
+        if cap not in NET_LINE_CAPTIONS:
+            refuse("gelir tablosu kalemi değil")
+            continue
+        if cap in out:
+            refuse("aynı kalem için ikinci bir dipnot okundu")
+            continue
+        face, gross, other = _whole(ns.get("face_value")), _whole(ns.get("gross_income")), \
+            _whole(ns.get("other_rows_sum"))
+        others = ns.get("other_rows")
+        if face is None or gross is None or other is None or not isinstance(others, list):
+            refuse("dipnot kaydı eksik")
+            continue
+        lines = [line for line in stmt.net_income_lines
+                 if line.get("caption") == cap and line.get("page") == ns.get("face_page")
+                 and line.get("value") == ns.get("face_value")
+                 and normalise_label(line.get("caption_text")) == normalise_label(ns.get("face_caption"))
+                 and str(line.get("dipnot_ref") or "") == str(ns.get("face_dipnot_ref") or "")]
+        if len(lines) != 1:
+            refuse("tablodaki net satırla eşleşmiyor")
+            continue
+        if stmt.caption(cap) != 0:
+            refuse("tablo bu kalemi ayrıca yazıyor")
+            continue
+        values = [r.value for r in note.rows]
+        other_values = [_whole(o.get("value")) if isinstance(o, dict) else None for o in others]
+        if not note.reconciles or note.statement_value != gross or gross <= 0 or not values \
+                or any(v <= 0 or v != v.to_integral_value() for v in values) \
+                or _exact_sum(values, name) != gross:
+            refuse("gelir satırları dipnot tutarına eşit değil")
+            continue
+        if any(v is None or v >= 0 for v in other_values) or _exact_sum(other_values, name) != other:  # type: ignore[arg-type]
+            refuse("ayrılan gider satırları tutarsız")
+            continue
+        if gross + other != face:
+            refuse("gelir ve gider satırları tablodaki net tutara eşit değil")
+            continue
+        out[cap] = NetGross(
+            caption=cap, face_caption=str(ns.get("face_caption") or ""),
+            face_page=ns.get("face_page") if isinstance(ns.get("face_page"), int) else None,
+            face_value=face, gross=gross, other=other, label=note.label, pages=note.pages,
+            presentation=str(ns.get("presentation") or "net_line"),
+        )
+    return out
+
+
 def build_evidence(stmt: ParsedStatement, doc: NotesDocument, lexicon: Lexicon) -> DipnotEvidence:
     """Cross the notes document with the statement and the lexicon.
 
@@ -1181,12 +1398,6 @@ def build_evidence(stmt: ParsedStatement, doc: NotesDocument, lexicon: Lexicon) 
     if doc_sha and stmt_sha and doc_sha != stmt_sha:
         usable = False
         warnings.append("Dipnot dosyası başka bir belgeden çıkarılmış (SHA-256 farklı); kanıt kullanılmadı.")
-    by_caption: dict[str, list[Note]] = {}
-    for note in doc.notes.values():
-        if note.caption is None or note.caption not in _CAPTION_SCREEN:
-            warnings.append(f"{note.label} ({caption_tr(note.key)}): ekran kalemi değil; dikkate alınmadı.")
-            continue
-        by_caption.setdefault(note.caption, []).append(note)
     source = {"sha256": doc_sha or None, "extractor_version": doc.extractor_version,
               "file": str(doc.source.get("file") or "")}
     joined_off = bekletme.held_screens(stmt.ticker, stmt_sha or None, "iki_kalem")
@@ -1195,24 +1406,42 @@ def build_evidence(stmt: ParsedStatement, doc: NotesDocument, lexicon: Lexicon) 
     # a release hold (engine/bekletme.py, «dipnot_ekran»): the screen keeps the
     # figure published from the statement alone; the notes feed the other screens
     notes_off = bekletme.held_screens(stmt.ticker, stmt_sha or None, "dipnot_ekran")
+    # AMB-12: the gross income behind a net-only face line, from the line's own
+    # note; the screens measure the statement with it (DipnotEvidence.statement)
+    net_gross = (net_presentation_gross(stmt, doc, warnings)
+                 if usable and "gelir" not in notes_off else {})
+    measured = with_net_income_gross(stmt, {cap: g.gross for cap, g in net_gross.items()})
+    by_caption: dict[str, list[Note]] = {}
+    for note in doc.notes.values():
+        if note.caption is None or note.caption not in _CAPTION_SCREEN:
+            warnings.append(f"{note.label} ({caption_tr(note.key)}): ekran kalemi değil; dikkate alınmadı.")
+            continue
+        if note.net_sunum is not None and note.caption not in net_gross:
+            continue                      # refused above, with its reason
+        by_caption.setdefault(note.caption, []).append(note)
     screens: dict[str, ScreenEvidence] = {}
     for kind in SCREEN_KINDS:
         if kind in notes_off:
             continue
         caps = {
-            cap: _caption_evidence(cap, kind, notes, stmt, lexicon, doc.condensed)
+            cap: _caption_evidence(cap, kind, notes, measured, lexicon, doc.condensed)
             for cap, notes in sorted(by_caption.items()) if _CAPTION_SCREEN[cap] == kind
         }
+        # a separate line's note is used only when it decides a row
+        for cap in OTHER_EXTRA_LIABILITY_CAPTIONS:
+            if cap in caps and separate_line_evidence(caps[cap]) is None:
+                del caps[cap]
         if caps:
             screens[kind] = ScreenEvidence(
                 kind=kind, captions=caps,
                 warnings=tuple(w for c in caps.values() for w in c.warnings),
                 source=source,
+                net_gross=tuple(net_gross.values()) if kind == "gelir" else (),
             )
     return DipnotEvidence(
         ticker=doc.ticker, period_end=doc.period_end, source_sha256=doc_sha,
         extractor_version=doc.extractor_version, path=doc.path, screens=screens,
-        usable=usable, warnings=tuple(warnings),
+        usable=usable, warnings=tuple(warnings), net_gross=net_gross,
     )
 
 
