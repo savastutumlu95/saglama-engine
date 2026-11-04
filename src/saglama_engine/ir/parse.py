@@ -14,7 +14,7 @@ import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal
 
-PARSER_VERSION = "0.4.19"
+PARSER_VERSION = "0.4.20"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -134,7 +134,9 @@ class CaptionSpec:
 CAPTIONS: tuple[CaptionSpec, ...] = (
     # ---- bilanço / varlıklar (5F + 5H) ----
     CaptionSpec("nakit_ve_nakit_benzerleri", "bilanco", None,
-                ("nakit ve nakit benzerleri",)),
+                ("nakit ve nakit benzerleri",
+                 # 0.4.20: ECZYT 30.09.2026 p3 prints the singular «Nakit ve nakit benzeri»
+                 "nakit ve nakit benzeri")),
     CaptionSpec("finansal_yatirimlar_donen", "bilanco", "donen",
                 ("finansal yatirimlar",)),
     CaptionSpec("finansal_yatirimlar_duran", "bilanco", "duran",
@@ -147,7 +149,9 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
                 ("finans sektoru faaliyetlerinden alacaklar",
                  "finans sektoru faaliyetleri alacaklari")),
     CaptionSpec("ozkaynak_yontemi_yatirimlar", "bilanco", None,
-                ("ozkaynak yontemiyle degerlenen yatirimlar",)),
+                ("ozkaynak yontemiyle degerlenen yatirimlar",
+                 # 0.4.20: ECILC 30.09.2026 p3 «Özkaynak yöntemi ile değerlenen yatırımlar 3 431.926»
+                 "ozkaynak yontemi ile degerlenen yatirimlar")),
     CaptionSpec("istirakler_yatirimlar", "bilanco", None,
                 ("istirakler, is ortakliklari ve bagli ortakliklardaki yatirimlar",
                  "istirakler is ortakliklari ve bagli ortakliklardaki yatirimlar",
@@ -187,7 +191,13 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
                  # singular «TOPLAM ÖZKAYNAK VE YÜKÜMLÜLÜKLER»; unread, the
                  # balance-sheet window stayed open into the notes (p8)
                  "toplam ozkaynak ve yukumlulukler",
-                 "toplam yukumlulukler ve ozsermaye")),
+                 "toplam yukumlulukler ve ozsermaye",
+                 # 0.4.20: TUKAS 30.09.2026 p4 «Toplam Kaynaklar ve Özkaynaklar»;
+                 # TRENJ 30.06.2026 p6 «TOPLAM YÜKÜMLÜKLER VE ÖZKAYNAKLAR» (the
+                 # issuer's spelling of «yükümlülükler»). Both close the
+                 # liabilities side; the balance identity still has to hold
+                 "toplam kaynaklar ve ozkaynaklar",
+                 "toplam yukumlukler ve ozkaynaklar")),
     # ---- gelir tablosu (4C + 4E) ----
     CaptionSpec("hasilat", "gelir", None, ("hasilat", "satis gelirleri", "hasilat, net",
                                           "net satislar", "net satis gelirleri", "satis gelirleri (net)",
@@ -208,14 +218,21 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
     CaptionSpec("finansman_gelirleri", "gelir", None,
                 ("finansman gelirleri", "finansman gelirleri (+)",
                  # PETKM 2026/3 prints "Finansal Gelirler" (verified p6)
-                 "finansal gelirler")),
+                 "finansal gelirler",
+                 # 0.4.20: KBORU 30.09.2026 p5 prints the singular «Finansman Geliri»
+                 "finansman geliri")),
     CaptionSpec("ozkaynak_yontemi_kz_paylari", "gelir", None,
-                ("ozkaynak yontemiyle degerlenen yatirimlarin",), prefix_ok=True,
+                ("ozkaynak yontemiyle degerlenen yatirimlarin",
+                 # 0.4.20: «Özkaynak yöntemi ile değerlenen» / «yatırımlardan sağlanan
+                 # gelirler» (BASGZ 30.09.2026 p5), «… yatırımların karından/(zararından)
+                 # paylar» (PNLSN 30.06.2026 p7)
+                 "ozkaynak yontemi ile degerlenen yatirimlar"), prefix_ok=True,
                 # the other-comprehensive-income section of the same page prints
                 # «Özkaynak Yöntemiyle Değerlenen Yatırımların Diğer Kapsamlı
                 # Gelirinden Kar/Zararda Sınıflandırılmayacak (Sınıflandırılacak)
                 # Paylar» (SANEL 31.12.2025 p10): an OCI line, not the P&L share
-                prefix_exclude=("ozkaynak yontemiyle degerlenen yatirimlarin diger kapsamli",)),
+                prefix_exclude=("ozkaynak yontemiyle degerlenen yatirimlarin diger kapsamli",
+                                "ozkaynak yontemi ile degerlenen yatirimlarin diger kapsamli")),
 )
 
 
@@ -292,15 +309,19 @@ _EXTRA_LIABILITY_CAPTIONS = {
 _LEASE_FAMILY = re.compile(
     # «Operasyonel kiralama işlemlerinden borçlar» (SMART 31.03.2026 p4): a
     # TFRS 16 lease liability like any other; «… kaynaklanan borçlanmalar»
-    # (GOLTS 31.03.2026 p4, SILVR p4) names the same liability
-    r"^(?:(?:kisa|uzun) vadeli )?(?:operasyonel )?kiralama islem(?:ler)?inden "
+    # (GOLTS 31.03.2026 p4, SILVR p4) names the same liability. 0.4.20: the
+    # issuers' spelling «Kiralama İşlemlerimden Kaynaklanan Yükümlülükler»
+    # (EGEPO and BAYRK 30.09.2026 p4, KV and UV) names the same liability
+    r"^(?:(?:kisa|uzun) vadeli )?(?:operasyonel )?kiralama islem(?:ler)?i[nm]den "
     r"(?:kaynaklanan |dogan )?(?:(?:kisa|uzun) vadeli )?(?:borclar|borclanmalar|yukumlulukler|yukumlukler)$"
     # the current portion printed as a row of its own: «Kiralama işlemlerinden
     # borçların kısa vadeli kısımları» (PGSUS 30.06.2026 p5, KV), worded like
     # «Uzun vadeli borçlanmaların kısa vadeli kısımları»
     r"|^(?:uzun vadeli )?(?:operasyonel )?kiralama islem(?:ler)?inden (?:kaynaklanan |dogan )?"
     r"(?:borclarin|yukumluluklerin) kisa vadeli (?:kisimlari|kismi)$"
-    r"|^(?:(?:kisa|uzun) vadeli )?kiralama yukumlulukleri$"
+    # 0.4.20: «Kısa/Uzun Vadeli Kiralama Borçları» (BINBN 30.09.2026 p4; the
+    # parser review's F1 wording, until now only flagged as an incomplete read)
+    r"|^(?:(?:kisa|uzun) vadeli )?kiralama (?:yukumlulukleri|borclari)$"
     r"|^(?:(?:kisa|uzun) vadeli )?kira yukumlulukleri$"
     r"|^(?:(?:kisa|uzun) vadeli )?kullanim hakki (?:varliklarina iliskin )?yukumlulukler(?:i)?$")
 

@@ -67,8 +67,9 @@ OKUMA_EKSIKLERI_FILE = "okuma_eksikleri.json"
 MIN_READER_VERSION = (0, 4, 17)
 # a row beside the debt rows of a section proof that names a financial
 # liability (the parser review's F1 wordings fall outside the reader's own
-# families: «Kısa Vadeli Kiralama Borçları», «faaliyet kiralamasından
-# borçlar», «Diğer Uzun Vadeli Finansal Yükümlülükler»)
+# families: «faaliyet kiralamasından borçlar», «Diğer Uzun Vadeli Finansal
+# Yükümlülükler»; «Kısa Vadeli Kiralama Borçları» is a lease row since parser
+# 0.4.20)
 _FINANCIAL_WORDING = re.compile(
     r"kiralama|leasing|finansal (?:borc|yukum)|kredi|borclanma|tahvil|\bbono|"
     r"kira sertifika|sukuk|faktoring|factoring")
