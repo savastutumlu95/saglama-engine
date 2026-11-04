@@ -589,6 +589,28 @@ def _numerator_gelir(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool
     )
 
 
+# The face «Türev Araçlar» line in the lower bound (fix round 04.11.2026, 9A
+# adjudication P1). AMB-18: «Alt sınır, tablodan ve toplamı kalemle birebir
+# tutan dipnotlardan … faiz içerdiği kesin olan satırların toplamıdır»; the
+# lexicon's rule «turev» (gelir_kalemleri.yaml, category faiz, screens gelir,
+# varlik, borc) proves a derivatives line impure by its name, with the basis
+# clause it gives per screen (5.1 varlık, 4.1 borç; pinned by a test). The face
+# caption is its own 5F / 6I line, never a row of the notes the lower bound
+# already counts, so nothing is counted twice.
+FACE_DERIVATIVE_CAPTION = {"varlik": "turev_araclar_varlik", "borc": "turev_araclar_yukumluluk"}
+FACE_DERIVATIVE_CLAUSE = {"varlik": "5.1", "borc": "4.1"}
+
+
+def _face_derivatives(stmt: ParsedStatement, kind: str) -> Decimal:
+    value = stmt.captions.get(FACE_DERIVATIVE_CAPTION[kind], Decimal(0))
+    return value if value > 0 else Decimal(0)
+
+
+def face_derivative_sentence(total: Decimal, unit: str | None, kind: str) -> str:
+    return (f"Tablodaki türev araçlar satırı {format_amount_tr(total, unit)} ispatlı mahzurlu "
+            f"(Rehber {FACE_DERIVATIVE_CLAUSE[kind]}); alt sınıra eklendi.")
+
+
 def _numerator_varlik_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool = True) -> _Numerator:
     g = _use_adjustment(stmt, "G")
     f_sum = varlik_f_sum(stmt)
@@ -610,11 +632,12 @@ def _numerator_varlik_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam
         lower_bd = ((bd.vadeli_mevduat or Decimal(0)) + (bd.faiz_gelir_tahakkuku or Decimal(0))
                     + (bd.faizli_menkul_kiymetler or Decimal(0)))
     lower_ev = ev.proven_impure if ev is not None and ev.has_usable else Decimal(0)
+    face_turev = _face_derivatives(stmt, "varlik")
     if g.exhaustive:
         lower = upper
     else:
-        lower = min(max(lower_ev, lower_bd), upper)
-    sentence = _dipnot_sentences(ev, stmt.unit, exact=g.exhaustive or lower_bd > 0, tam=tam)
+        lower = min(max(lower_ev, lower_bd) + face_turev, upper)
+    sentence = _dipnot_sentences(ev, stmt.unit, exact=g.exhaustive or lower_bd > 0 or face_turev > 0, tam=tam)
     if sentence:
         note += " " + sentence
     if not g.exhaustive and lower_bd > 0 and lower_bd >= lower_ev:
@@ -623,8 +646,10 @@ def _numerator_varlik_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam
             f"toplamı {format_amount_tr(lower_bd, stmt.unit)} ispatlı mahzurlu (Rehber 5.1); "
             "alt sınır bu tutardır."
         )
+    if not g.exhaustive and face_turev > 0:
+        note += " " + face_derivative_sentence(face_turev, stmt.unit, "varlik")
     comps = {"F_toplam": f_sum, "G_toplam": g.total, "G_dayanak": g.basis, "alt_sinir_pay": lower,
-             "alt_sinir_dipnot_dokumu": lower_bd}
+             "alt_sinir_dipnot_dokumu": lower_bd, "alt_sinir_turev_bilanco": face_turev}
     return _Numerator(
         upper=upper, lower=lower, bounded=bounded, note=note, comps=comps,
         dipnot=_dipnot_block(ev, upper - lower, stmt.unit, _NO_NOTES),
@@ -842,11 +867,13 @@ def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: 
     if bd.has_borclanma:
         lower_bd = (bd.banka_kredileri or Decimal(0)) + (bd.tahvil_ihraclari or Decimal(0))
     lower_ev = ev.proven_impure if ev is not None and ev.has_usable else Decimal(0)
-    if j.exhaustive and not stmt.has_liability_additions:
+    face_turev = _face_derivatives(stmt, "borc")
+    exhaustive = j.exhaustive and not stmt.has_liability_additions
+    if exhaustive:
         lower = upper
     else:
-        lower = min(max(lower_ev, lower_bd), upper)
-    sentence = _dipnot_sentences(ev, stmt.unit, exact=lower == upper or lower_bd > 0, tam=tam)
+        lower = min(max(lower_ev, lower_bd) + face_turev, upper)
+    sentence = _dipnot_sentences(ev, stmt.unit, exact=lower == upper or lower_bd > 0 or face_turev > 0, tam=tam)
     if sentence:
         note += " " + sentence
     if lower != upper and lower_bd > 0 and lower_bd >= lower_ev:
@@ -855,8 +882,11 @@ def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: 
             f"{format_amount_tr(lower_bd, stmt.unit)} ispatlı mahzurlu (Rehber 6.1); "
             "alt sınır bu tutardır."
         )
+    if not exhaustive and face_turev > 0:
+        note += " " + face_derivative_sentence(face_turev, stmt.unit, "borc")
     comps["alt_sinir_pay"] = lower
     comps["alt_sinir_dipnot_dokumu"] = lower_bd
+    comps["alt_sinir_turev_bilanco"] = face_turev
     return _Numerator(
         upper=upper, lower=lower, bounded=bounded, note=note, comps=comps,
         dipnot=_dipnot_block(ev, upper - lower, stmt.unit, _NO_NOTES),
