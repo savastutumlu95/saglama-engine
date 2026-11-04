@@ -15,6 +15,9 @@ This module gives the export three things, behind the owner's one switch
 
 * :func:`kafif_cevap_seti`: the company's KAFİF activity answers, only when all
   four questions carry a readable EVET/HAYIR (a partial set is no evidence).
+* :func:`kafif_evet_sorulari`: the questions the company itself answers «EVET»
+  whose «EVET» says a non-compliant item exists (lexicon ``kafif_sorulari``,
+  each quoting the form verbatim and the ruleset verbatim).
 * :func:`load_notlar`: ``curated/faaliyet_notlari.json``, an explicit, sourced
   activity note read from the company's own statement (URL, sha256, page and the
   quoted words; never an amount). A malformed row stops the run.
@@ -32,13 +35,24 @@ where it applies, so every other record (and its page date) stays as it was:
 * ``faaliyet_isareti``: a statement line or an adverse curated note shows an
   activity the ruleset lists. A flag is not a ruling: it stops the ratio-only
   headline and leaves the line, with its page, to a human reader.
+* ``kafif_evet`` (owner decision 54, 04.11.2026): the company's OWN KAFİF form
+  answers «EVET» to one of its four yes/no questions whose «EVET» says a
+  non-compliant item exists (``kafif_sorulari`` in the lexicon, each with
+  ``evet_aykiri: true``: an activity in the articles, a privilege, a statement
+  or decision supporting the Standart 1.5 actions, an activity or income
+  directly against the principles). Kural Seti 6.8.e ties index entry to the
+  articles and activity principles as well as to the three ratios, so the
+  ratio-only headline does not stand next to the company's own «EVET»; the
+  block carries the declaration (period, KAP link, the questions answered
+  «EVET») for the page.
 * ``faaliyet_beyani_yok``: neither a full KAFİF answer set nor a sourced
   activity note exists.
 
-A full KAFİF answer set with an EVET answer is evidence and is left as it is
-(Rehber 3.2 revenue such as tobacco retail is counted inside the 5 % income
-ratio, and Rehber 1.A lets financing methods in the articles stand); the run
-report lists those records for the owner.
+A statement flag keeps its own state (``faaliyet_isareti``, the page's
+«Faaliyet incelenecek») when the same company also answers «EVET»; the block
+then carries the declaration as well. Until 04.11.2026 a full answer set with
+an «EVET» kept the ratio headline ; the owner's
+decision 54 replaced that.
 """
 
 from __future__ import annotations
@@ -71,7 +85,9 @@ TUTULAN_DURUMLAR = ("uygun", "yakin")
 
 DURUM_ISARET = "faaliyet_isareti"
 DURUM_BEYAN_YOK = "faaliyet_beyani_yok"
-DURUMLAR = (DURUM_ISARET, DURUM_BEYAN_YOK)
+# the company's own KAFİF «EVET» to a non-compliance question (owner decision 54, 04.11.2026)
+DURUM_KAFIF_EVET = "kafif_evet"
+DURUMLAR = (DURUM_ISARET, DURUM_KAFIF_EVET, DURUM_BEYAN_YOK)
 
 SINIF_GELIR = "gelir_satiri"
 SINIF_TANIM = "faaliyet_tanimi"
@@ -115,6 +131,17 @@ class Kategori:
 
 
 @dataclass(frozen=True)
+class KafifSorusu:
+    """One of the KAFİF form's four yes/no questions (lexicon ``kafif_sorulari``)."""
+    id: str              # q1 … q4, the form's order
+    soru: str            # the question as KAP's disclosure page prints it, verbatim
+    kisa: str            # its short name (engine/cagri.py FAALIYET_TR)
+    evet_aykiri: bool    # an «EVET» says a non-compliant item exists (holds the headline)
+    alinti: str          # the ruleset's own words the question rests on, verbatim
+    kaynak: str          # clause label
+
+
+@dataclass(frozen=True)
 class Sozluk:
     version: int
     kategoriler: tuple[Kategori, ...]
@@ -123,6 +150,7 @@ class Sozluk:
     tanim_ipucu: re.Pattern[str]
     izleyen_satir: int
     path: str
+    kafif_sorulari: tuple[KafifSorusu, ...] = ()
 
     @property
     def ids(self) -> tuple[str, ...]:
@@ -183,6 +211,7 @@ def load_sozluk(rulesets_dir: Path, ruleset: Any) -> Sozluk:
         cats.append(Kategori(cid, alinti, str(row.get("kaynak") or ""), kalip, tanim, haric))
     if not cats:
         raise RulesetError(f"{LEXICON_FILE}: no categories")
+    sorular = _kafif_sorulari(data, sources, ruleset)
     sinif = data.get("satir_siniflari") or {}
     gelir = sinif.get("gelir_satiri") or {}
     tanim = sinif.get("faaliyet_tanimi") or {}
@@ -195,9 +224,45 @@ def load_sozluk(rulesets_dir: Path, ruleset: Any) -> Sozluk:
             tanim_ipucu=re.compile(str(tanim["ipucu"])),
             izleyen_satir=int(tanim.get("izleyen_satir", 1)),
             path=str(path),
+            kafif_sorulari=sorular,
         )
     except (KeyError, TypeError, ValueError, re.error) as exc:
         raise RulesetError(f"{LEXICON_FILE}: satir_siniflari incomplete ({exc})") from exc
+
+
+def _kafif_sorulari(data: Mapping[str, Any], sources: list[str], ruleset: Any) -> tuple[KafifSorusu, ...]:
+    """The lexicon's ``kafif_sorulari``: exactly the form's four questions q1–q4
+    in the form's order, each with its verbatim text, short name, an explicit
+    boolean ``evet_aykiri`` and a verbatim quote of the ruleset. ``kafif_formu``
+    names its basis (Kural Seti 6.8.e) and the blank form by their ruleset source
+    keys. Anything missing or malformed is a hard error: a broken list can never
+    let a company's own «EVET» fall back under a ratio-only headline."""
+    rows = data.get("kafif_sorulari")
+    if not isinstance(rows, list) or [str((r or {}).get("id")) for r in rows if isinstance(r, dict)] != list(SORULAR) \
+            or len(rows) != len(SORULAR):
+        raise RulesetError(f"{LEXICON_FILE}: kafif_sorulari must list exactly {list(SORULAR)} in the form's order")
+    kaynaklar = (getattr(ruleset, "raw", None) or {}).get("sources") or {}
+    formu = data.get("kafif_formu") or {}
+    dayanak = formu.get("dayanak") or {}
+    if formu.get("sablon") not in kaynaklar or dayanak.get("kaynak") not in kaynaklar \
+            or not _ws(dayanak.get("alinti") or "") or not str(dayanak.get("madde") or ""):
+        raise RulesetError(f"{LEXICON_FILE}: kafif_formu must name the blank form and its basis (a quote, its clause "
+                           "and a tkbb_current.yaml sources key)")
+    out: list[KafifSorusu] = []
+    for row in rows:
+        qid = str(row["id"])
+        soru, kisa, alinti = (_ws(row.get(k) or "") for k in ("soru", "kisa", "alinti"))
+        evet_aykiri = row.get("evet_aykiri")
+        if not soru or not kisa:
+            raise RulesetError(f"{LEXICON_FILE}: kafif_sorulari {qid} needs its question text and short name")
+        if not isinstance(evet_aykiri, bool):
+            raise RulesetError(f"{LEXICON_FILE}: kafif_sorulari {qid} evet_aykiri must be true or false")
+        if not alinti or not any(alinti in s for s in sources):
+            raise RulesetError(
+                f"{LEXICON_FILE}: kafif_sorulari {qid} quotes {alinti!r}, which tkbb_current.yaml "
+                "activity_exclusions does not contain verbatim")
+        out.append(KafifSorusu(qid, soru, kisa, evet_aykiri, alinti, str(row.get("kaynak") or "")))
+    return tuple(out)
 
 
 # --------------------------------------------------------------------------- #
@@ -350,6 +415,38 @@ def kafif_cevap_seti(faaliyet: Mapping[str, Any] | None) -> dict[str, str] | Non
     return out
 
 
+def kafif_evet_sorulari(faaliyet: Mapping[str, Any] | None, sozluk: Sozluk) -> list[dict[str, str]]:
+    """The KAFİF questions the company answers «EVET» whose «EVET» says a
+    non-compliant item exists (lexicon ``evet_aykiri``), in the form's order.
+    Each answer is read on its own, the same way as the period call
+    (engine/cagri.py): an «EVET» counts even when another answer is missing or
+    unreadable (fail-closed; a partial set is no evidence of compliance, and it
+    is never a reason to overlook the company's own «EVET»)."""
+    if not isinstance(faaliyet, Mapping):
+        return []
+    out: list[dict[str, str]] = []
+    for q in sozluk.kafif_sorulari:
+        if q.evet_aykiri and str(faaliyet.get(q.id) or "").strip().upper().startswith("EVET"):
+            out.append({"soru": q.id, "kisa": q.kisa, "cevap": "EVET"})
+    return out
+
+
+def kafif_beyan_blogu(beyan: Mapping[str, Any] | None, sozluk: Sozluk) -> dict[str, Any] | None:
+    """What the page shows of the company's own declaration when it answers
+    «EVET» to a non-compliance question: the form's period, its KAP link and the
+    questions answered «EVET» (ids, short names, answers). None without such an
+    answer. No figure: the declared ratios stay in the record's ``beyan``."""
+    if not isinstance(beyan, Mapping):
+        return None
+    sorular = kafif_evet_sorulari(beyan.get("faaliyet"), sozluk)
+    if not sorular:
+        return None
+    url = beyan.get("source_url")
+    return {"donem": str(beyan.get("period") or ""),
+            "kaynak_url": url if isinstance(url, str) and url.startswith("https://") else None,
+            "sorular": sorular}
+
+
 def load_notlar(curated_dir: Path, kategori_ids: Iterable[str]) -> dict[str, list[dict[str, Any]]]:
     """``curated/faaliyet_notlari.json``: {"notlar": [row, ...]}, rows keyed by
     ticker. Each row is read from the company's OWN statement: ``kaynak_url``
@@ -416,9 +513,17 @@ def faaliyet_blogu(
     isaretler: list[dict[str, Any]] | None,
     period_end: str,
     sozluk: Sozluk,
+    beyan: Mapping[str, Any] | None,
 ) -> dict[str, Any] | None:
     """The additive ``olcum.faaliyet`` block of one record, or None when the
-    record's headline stands as it is. Only ``uygun`` and ``yakin`` are held."""
+    record's headline stands as it is. Only ``uygun`` and ``yakin`` are held.
+
+    Order: a statement line or an adverse note (``faaliyet_isareti``), then the
+    company's own KAFİF «EVET» to a non-compliance question (``kafif_evet``,
+    ``beyan`` is the record's KAFİF row), then no activity evidence at all
+    (``faaliyet_beyani_yok``). A flagged record that also answers «EVET»
+    carries the declaration too, so the page can quote it. ``beyan`` has no
+    default on purpose: a caller cannot forget the company's own answers."""
     if status not in TUTULAN_DURUMLAR:
         return None
     gecerli = [n for n in notlar or [] if str(n.get("period_end")) == period_end]
@@ -429,8 +534,14 @@ def faaliyet_blogu(
             kat = by_id[n["kategori"]]
             flags.append({"kategori": kat.id, "alinti": kat.alinti, "kaynak": kat.kaynak,
                           "sinif": "kayitli_not", "sayfa": n["sayfa"], "etiket": etiket(str(n["alinti"]))})
+    beyan_blok = kafif_beyan_blogu(beyan, sozluk)
     if flags:
-        return {"durum": DURUM_ISARET, "isaretler": flags}
+        blok: dict[str, Any] = {"durum": DURUM_ISARET, "isaretler": flags}
+        if beyan_blok:
+            blok["beyan"] = beyan_blok
+        return blok
+    if beyan_blok:
+        return {"durum": DURUM_KAFIF_EVET, "beyan": beyan_blok}
     if cevaplar is not None or gecerli:
         return None
     return {"durum": DURUM_BEYAN_YOK}

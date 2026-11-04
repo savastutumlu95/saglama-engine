@@ -1,4 +1,7 @@
-# Faaliyet eleği için satır sözlüğü (activity-screen line lexicon), sürüm 1, 04.11.2026.
+# Faaliyet eleği için satır sözlüğü (activity-screen line lexicon), sürüm 2, 04.11.2026.
+# Sürüm 1: mali tablo satırları (kategoriler). Sürüm 2 (aynı gün, sahip kararı 54): KAFİF formunun dört evet/hayır
+# sorusu (kafif_sorulari, dosyanın sonunda): şirketin KENDİ formundaki «EVET» cevabı oranlara dayalı başlığın
+# altında durmaz.
 #
 # Neden: tkbb_current.yaml «activity_exclusions» bölümü Standart 1.2 listesini «oran öncesi
 # mutlak elekler» olarak koyar; motor yalnız üç oranı ölçer. Bu dosya, ayrıştırıcının okuduğu
@@ -27,7 +30,7 @@
 #   faaliyetler». Tütün perakende satışı Rehber 3.2 gereği gelir oranının 4B kalemidir; bu
 #   yüzden tütün kalıbı yalnız üretim, toptan ticaret ve dağıtımı arar.
 dataset: faaliyet_kalemleri
-version: 1
+version: 2
 ruleset: tkbb_current
 section: activity_exclusions
 satir_siniflari:
@@ -127,3 +130,60 @@ kategoriler:
       - 'teşvik'
       - 'tekafül'
       - 'hasar tazminat'
+
+# ---------------------------------------------------------------------------------------------------------------
+# KAFİF formunun dört evet/hayır sorusu (sürüm 2, 04.11.2026; sahip kararı 54)
+#
+# Neden: Kural Seti 6.8.e endekse alınmayı üç oranın yanında «Standart ve Rehber'de yer alan ana sözleşme ve
+# faaliyetlere ilişkin ilkelere» uyuma da bağlar (alıntı aşağıda, «dayanak»). KAFİF formunun «ÖZET BİLGİLER»
+# bölümündeki dört soru tam bu ilkeleri sorar ve her birinin «EVET» cevabı, şirketin kendi beyanıyla uygun olmayan
+# bir durumun (faaliyet, imtiyaz, açıklama ya da karar, gelir) bulunduğunu söyler. Bu yüzden «evet_aykiri: true»
+# olan bir soruya şirketin kendi formunda «EVET» cevabı varsa kaydın «Üç oran eşik içinde» / «Eşiğe yakın» başlığı
+# tek başına yazılmaz; sayfa beyanı (soru, cevap, KAP bağlantısı) gösterir ve «Beyan incelenecek» der. Oranlar,
+# durum, sapma ve dönem çağrısı değişmez (engine/cagri.py herhangi bir EVET'i zaten «çıkması beklenir» okur).
+#
+# Kurallar:
+# * «soru»: sorunun KAP'taki bildirim sayfasında (kap.org.tr/tr/Bildirim/…, «ÖZET BİLGİLER») yazıldığı biçim,
+#   birebir. Boş şablondaki (tkbb_current.yaml sources.kafif_form, sha256 d2345263…, s. 1) metinle aynıdır; şablonda
+#   yalnız iki dizgi farkı var: 3. soruda «1.D’de» (kıvrık kesme işareti), 4. soruda «katılım finans ilkelerine».
+#   tests/test_engine_faaliyet.py soruları ve cevapları sha256'sı sabitlenmiş KAP bildirimlerinde arar.
+# * «kisa»: sorunun kısa adı; engine/cagri.py FAALIYET_TR ile aynıdır (dönem çağrısının gerekçesi bu adı yazar;
+#   test ikisini eşit tutar).
+# * «alinti»: sorunun dayandığı kural; tkbb_current.yaml activity_exclusions metninin (Standart 1.2 alıntısı ya da
+#   notlarından biri) BİREBİR parçası. Yükleyici bulamazsa çalışmayı durdurur.
+# * «evet_aykiri»: true ise «EVET» cevabı uygun olmayan bir durumun bulunduğunu söyler ve başlığı tutar. Dört soru
+#   da böyledir; false yazılan soru başlığı tutmaz (yalnız kural verisiyle değişir, kodla değil).
+# * Sorular formdaki sırayla ve tam olarak q1–q4'tür; eksik, fazla ya da sırası bozuk liste yüklenmez.
+kafif_formu:
+  bolum: "ÖZET BİLGİLER (dört evet/hayır sorusu; formun 5–7. satırları üç oranın kendisidir)"
+  sablon: kafif_form          # tkbb_current.yaml sources anahtarı (boş şablon)
+  dayanak:
+    alinti: "Paylarının endeks kapsamına alınabilmesi için şirketin, Standart ve Rehber’de yer alan ana sözleşme ve faaliyetlere ilişkin ilkelere uyuyor olması ve Değerleme Günü itibarıyla ilgili mali tablo dönemi için;"
+    kaynak: kural_seti        # tkbb_current.yaml sources anahtarı (Kural Seti, Ağustos 2025, sha256 5a1ae749…)
+    madde: "6.8.e"
+    pdf_page: 19
+kafif_sorulari:
+  - id: q1
+    soru: "Şirketin kendisi, tüzel kişi ortakları veya iştiraklerinin esas sözleşmesinde yer alan faaliyet alanları arasında Katılım Finansı İlkelerine uygun olmayan faaliyet yer alıyor mu?"
+    kisa: "esas sözleşmede katılım finansı ilkelerine uygun olmayan faaliyet"
+    evet_aykiri: true
+    alinti: "Standart 1.3: Yasak faaliyet ne esas sözleşmede yazmalı ne fiilen yapılmalı."
+    kaynak: "Standart 1.3"
+  - id: q2
+    soru: "Şirket esas sözleşmesinde Katılım Finansı İlkelerine uygun olmayan imtiyaz bulunuyor mu?"
+    kisa: "esas sözleşmede katılım finansı ilkelerine uygun olmayan imtiyaz"
+    evet_aykiri: true
+    alinti: "Standart 1.8 + Rehber 2: Kâr payı / tasfiye payı imtiyazı taşıyan pay yapısı uygun değildir (sembolik ör. 1 TL'lik imtiyaz hariç); idari imtiyazlar ve rüçhan öncelikleri uygundur."
+    kaynak: "Standart 1.8 ve Rehber 2"
+  - id: q3
+    soru: "Şirketin Standart madde 1.5 ve Rehber madde 1.D'de tanımlanan eylemleri desteklediğine ilişkin bir açıklama ve/veya karar bulunuyor mu?"
+    kisa: "Standart 1.5 ve Rehber 1.D'deki eylemleri destekleyen açıklama veya karar"
+    evet_aykiri: true
+    alinti: "Standart 1.5 (+Rehber 1.D, 2024 eklemesi): İnsan haklarını/temel İslami değerleri ihlal eden eylemleri açıkça desteklediği kesinleşen şirketler uygun değildir; KAFİF'te beyan zorunlu."
+    kaynak: "Standart 1.5 ve Rehber 1.D"
+  - id: q4
+    soru: "Şirketin doğrudan Katılım Finansı İlkelerine aykırı kabul edilen faaliyetleri ve/veya geliri bulunuyor mu?"
+    kisa: "doğrudan katılım finansı ilkelerine aykırı faaliyet veya gelir"
+    evet_aykiri: true
+    alinti: "Faaliyet alanları itibariyle İslam'ın öngördüğü ilke ve hükümlere ters düşen şirketlerin kurulması ve bunların pay senetlerinin ihracı ise caiz değildir."
+    kaynak: "Standart 1.2"
