@@ -179,6 +179,39 @@ def _two_products(text: str, first: str, second: str) -> bool:
     (a, a_tok), (b, _b_tok) = sorted(((i, first), (j, second)))
     between = text[a + len(a_tok):b]
     return bool(_CONJUNCTION.search(f" {between} "))
+def _across_levels(token: str, text: str, fragments: tuple[str, ...] = ()) -> bool:
+    """review wave 3, part 3 (04.11.2026): a two-word fragment of the lexicon read across
+    the notes reader's heading / sub-line separator « / »: its first word (the
+    qualifier) on a sub-line, its second (the noun) on the heading above it.
+    The reader prints a sub-line under its heading as «Banka / -Vadeli»; the
+    statement means a time deposit at a bank, the lexicon's «vadeli banka»
+    (vadeli_mevduat), but the joined label holds the words in the other order.
+    TURGG 30.09.2026 Not 6 p21 «Bankalar / Vadeli 7.247.688» (the note's own
+    deposit table prices it at 42,59 %), CCOLA 30.09.2026 Dipnot 4 p21 «Banka /
+    -Vadeli 25.872.739», KLRHO 30.06.2026 Dipnot 4 p62 «Banka / -Vadeli TL
+    1.607.895», MASFN 30.06.2026 Not 6 p46 «Bankalar / - Vadeli», CRFSA
+    30.09.2026 Not 3 p14 «Banka mevduatı / Vadeli 5.696.453». No fragment is
+    added and no rule changes: the rule's own two words must both be printed,
+    one on each level, in that order of levels; the sub-line's word as a word
+    of its own («vadeli», never the «ing» of «İngiliz Sterlini»), the heading's
+    as the start of a word («banka» of «Bankalar»). A sub-line that names a
+    noun of its own which the rule pairs with the same qualifier («Bankalar /
+    Vadeli TL Mevduat», FRMPL 30.09.2026 Not 3 p22; «Banka / - vadeli TL
+    mevduat», ALARK) is read on its own: the word between («TL») is the
+    lexicon gap the adjudicators left to the lexicon owner, not this reading."""
+    if " / " not in text:
+        return False
+    words = token.split()
+    if len(words) != 2:
+        return False
+    qualifier = re.compile(rf"(?:^|\W){re.escape(words[0])}(?:$|\W)")
+    noun = re.compile(rf"(?:^|\W){re.escape(words[1])}")
+    own_nouns = [f.split()[1] for f in fragments if len(f.split()) == 2 and f.split()[0] == words[0]]
+    parts = text.split(" / ")
+    return any(noun.search(head) and qualifier.search(sub) and not any(n in sub for n in own_nouns)
+               for i, head in enumerate(parts) for sub in parts[i + 1:])
+
+
 FOOTNOTE_NOTE_TR = "satır adı kalemi adlandırmıyor; satırın dipnot açıklaması adlandırıyor"
 
 # extractor warning classes that never block reconciliation (mirrors
@@ -412,10 +445,14 @@ class Lexicon:
         for rule in self.rules:
             if screen not in rule.screens:
                 continue
-            if not any(tok in text for tok in rule.match):
+            if not any(tok in text for tok in rule.match) and \
+                    not any(_across_levels(tok, text, rule.match) for tok in rule.match):
                 continue
             category, overridden, mixed = rule.category, False, False
             hits = [tok for tok in rule.unless if tok in context]
+            if hits and not any(tok in text for tok in hits) and foot \
+                    and self._footnote_names_row_apart(text, foot, hits, screen):
+                hits = []          # the participation wording is another item's (see below)
             if hits:
                 in_text = [tok for tok in hits if tok in text]
                 if in_text:
@@ -428,6 +465,32 @@ class Lexicon:
                     category, overridden = "uygun", True
             out.append((rule, category, overridden, mixed))
         return out
+
+    def _footnote_names_row_apart(self, text: str, foot: str, hits: list[str], screen: str) -> bool:
+        """review wave 3, part 3 (04.11.2026), gelir_kalemleri v3 («katılım ifadesi bir
+        satırı yalnız satırın tamamını kapsıyorsa uygun sınıfına çevirir»): a
+        footnote that lists several instruments, among them the row's own and,
+        as another item, the participation instrument whose ``unless`` token it
+        carries, does not cover the row. CRFSA 30.09.2026 Not 4 p15 (sha
+        39121039…): one «(*)» note shared by «Tahvil ve Sukuk ihracı (*) (**)»,
+        «Sabit faiz oranlı banka kredileri (*)», «Faktoring (*)» and «Değişken
+        faiz oranlı banka kredileri (*)» reads «… kısa ve uzun vadeli banka
+        kredileri, tahvil ve sukuk ihracı ve faktöring aşağıdakilerden
+        oluşmaktadır:»; its «sukuk» turned the interest-labelled bank loans
+        ``uygun``. The list must join the participation item with an item the
+        lexicon decides as interest-bearing by a rule of its own (the label
+        rule of v3, :meth:`_joins_faiz_item`), and one of its other items must
+        name the row's own instrument. Then the token is the other item's and
+        the row keeps its own class; nothing changes otherwise."""
+        if not self._joins_faiz_item(foot, screen):
+            return False
+        items = [p.strip(" -–—*()[]:.;") for p in _ITEM_SPLIT.split(f" {foot} ")]
+        items = [p for p in items if p]
+        if len(items) < 2:
+            return False
+        own = {tok for rule in self.rules if screen in rule.screens and not rule.generic
+               for tok in rule.match if tok in text and tok != "faiz" and not any(h in tok for h in hits)}
+        return any(not any(h in item for h in hits) and any(tok in item for tok in own) for item in items)
 
     def _footnote_classification(self, foot: str, screen: str,
                                  matched: tuple[str, ...]) -> Classification | None:
