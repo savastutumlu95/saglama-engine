@@ -317,18 +317,24 @@ _EXTRA_LIABILITY_CAPTIONS = {
 # Kiralama Yükümlülükleri», «Kısa vadeli kiralama işlemlerinden borçlar»,
 # «Kullanım hakkı yükümlülükleri». Each names a lease liability and nothing
 # else; the family regex accepts the wording, the caption text itself is kept.
+# 0.4.20: a lease sub-row may name its counterparty first («-İlişkili olmayan
+# taraflara uzun vadeli kiralama yükümlülükleri 1.025.679», TKNSA 30.09.2026
+# p4) and the current portion may be worded «… kiralama yükümlülüklerinin kısa
+# vadeli kısımları» (same page, wrapped over three lines)
+_RELATED_PARTY = r"(?:iliskili (?:olmayan )?taraf(?:lar)?(?:a|dan|la) )?"
 _LEASE_FAMILY = re.compile(
     # «Operasyonel kiralama işlemlerinden borçlar» (SMART 31.03.2026 p4): a
     # TFRS 16 lease liability like any other; «… kaynaklanan borçlanmalar»
     # (GOLTS 31.03.2026 p4, SILVR p4) names the same liability
-    r"^(?:(?:kisa|uzun) vadeli )?(?:operasyonel )?kiralama islem(?:ler)?inden "
+    r"^" + _RELATED_PARTY + r"(?:(?:kisa|uzun) vadeli )?(?:operasyonel )?kiralama islem(?:ler)?inden "
     r"(?:kaynaklanan |dogan )?(?:(?:kisa|uzun) vadeli )?(?:borclar|borclanmalar|yukumlulukler|yukumlukler)$"
     # the current portion printed as a row of its own: «Kiralama işlemlerinden
     # borçların kısa vadeli kısımları» (PGSUS 30.06.2026 p5, KV), worded like
     # «Uzun vadeli borçlanmaların kısa vadeli kısımları»
     r"|^(?:uzun vadeli )?(?:operasyonel )?kiralama islem(?:ler)?inden (?:kaynaklanan |dogan )?"
     r"(?:borclarin|yukumluluklerin) kisa vadeli (?:kisimlari|kismi)$"
-    r"|^(?:(?:kisa|uzun) vadeli )?kiralama yukumlulukleri$"
+    r"|^" + _RELATED_PARTY + r"(?:(?:kisa|uzun) vadeli )?kiralama yukumlulukleri$"
+    r"|^" + _RELATED_PARTY + r"(?:uzun vadeli )?kiralama yukumluluklerinin kisa vadeli (?:kisimlari|kismi)$"
     r"|^(?:(?:kisa|uzun) vadeli )?kira yukumlulukleri$"
     r"|^(?:(?:kisa|uzun) vadeli )?kullanim hakki (?:varliklarina iliskin )?yukumlulukler(?:i)?$")
 
