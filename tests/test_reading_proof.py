@@ -215,11 +215,12 @@ def test_a_stored_proof_with_an_uncounted_lease_row_withholds_the_borc_claim(tmp
     assert okuma_durumu(parse_statement(data)).okuma_tam["borc"]
     proof = data["line_items"]["ek_kiralama_borclari_kv"]["liability_component"]["section_reconciliation"]
     # a top-level row worded outside the reader's lease family (parser review F1:
-    # «Kısa Vadeli Kiralama Borçları») beside the debt rows, not counted
-    proof["sibling_rows"][2].update(caption_text="Kısa Vadeli Kiralama Borçları")
+    # «Faaliyet Kiralamasından Borçlar»; «Kısa Vadeli Kiralama Borçları» is mapped
+    # since parser 0.4.20) beside the debt rows, not counted
+    proof["sibling_rows"][2].update(caption_text="Faaliyet Kiralamasından Borçlar")
     durum = okuma_durumu(parse_statement(data))
     assert durum.okuma_tam == {"gelir": True, "varlik": True, "borc": False}
-    assert "Kısa Vadeli Kiralama Borçları" in durum.to_report()["borc"][0]
+    assert "Faaliyet Kiralamasından Borçlar" in durum.to_report()["borc"][0]
     note = compute_olcum(parse_statement(data), tkbb, okuma_tam=durum.okuma_tam).screens["borc"].numerator_note
     # method version 3: the standalone lease row is deducted (Rehber 6.2); the note keeps
     # no bound claim and says once that the statement will be read again
