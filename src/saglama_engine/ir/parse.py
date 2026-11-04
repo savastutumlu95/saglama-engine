@@ -14,7 +14,7 @@ import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal
 
-PARSER_VERSION = "0.4.20"
+PARSER_VERSION = "0.4.20.1"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -152,10 +152,14 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
                 ("ozkaynak yontemiyle degerlenen yatirimlar",
                  # 0.4.20: BASGZ 30.09.2026 p3 «Özkaynak yöntemi ile değerlenen
                  # finansal yatırımlar»; AKFIS 30.09.2026 p5 prints the typo
-                 # «Özkaynak yönetimiyle değerlenen yatırımlar»
+                 # «Özkaynak yönetimiyle değerlenen yatırımlar»; red team
+                 # 4.11.2026 (class U10): BUCIM and BASGZ 30.06.2026 print the
+                 # same «ile» wordings, KARSN 30.06.2026 p4 «Özkaynak yöntemiyle
+                 # muhasebeleştirilen yatırımlar» (0.4.20.1)
                  "ozkaynak yontemi ile degerlenen yatirimlar",
                  "ozkaynak yontemi ile degerlenen finansal yatirimlar",
-                 "ozkaynak yonetimiyle degerlenen yatirimlar")),
+                 "ozkaynak yonetimiyle degerlenen yatirimlar",
+                 "ozkaynak yontemiyle muhasebelestirilen yatirimlar")),
     CaptionSpec("istirakler_yatirimlar", "bilanco", None,
                 ("istirakler, is ortakliklari ve bagli ortakliklardaki yatirimlar",
                  "istirakler is ortakliklari ve bagli ortakliklardaki yatirimlar",
@@ -223,12 +227,16 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
     CaptionSpec("yatirim_faaliyetlerinden_gelirler", "gelir", None,
                 ("yatirim faaliyetlerinden gelirler",
                  # KRDMD 2026/3 variant (verified p5)
-                 "yatirim faaliyetlerinden elde edilen gelirler")),
+                 "yatirim faaliyetlerinden elde edilen gelirler",
+                 # the singular (red team 4.11.2026, class U10: MOBTL
+                 # 30.06.2026 p6 «Yatırım Faaliyetlerinden Gelir 277.747.346»)
+                 "yatirim faaliyetlerinden gelir")),
     CaptionSpec("finansman_gelirleri", "gelir", None,
                 ("finansman gelirleri", "finansman gelirleri (+)",
                  # PETKM 2026/3 prints "Finansal Gelirler" (verified p6)
                  "finansal gelirler",
-                 # ESCOM 30.09.2026 p5 prints the singular «Finansman Geliri» (0.4.20)
+                 # ESCOM 30.09.2026 p5 prints the singular «Finansman Geliri» (0.4.20);
+                 # so do GEDZA, KBORU, SMART 30.06.2026 (red team 4.11.2026, U10)
                  "finansman geliri")),
     CaptionSpec("ozkaynak_yontemi_kz_paylari", "gelir", None,
                 ("ozkaynak yontemiyle degerlenen yatirimlarin",), prefix_ok=True,

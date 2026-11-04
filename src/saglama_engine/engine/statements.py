@@ -497,8 +497,21 @@ def is_lease_caption(text: str) -> bool:
     if ir_parser._extra_liability_category(caption) in ("kiralama_borclari", "finansal_kiralama_borclari"):
         return True
     clean = ir_parser._financial_liability_caption(caption).strip()
+    # a sub-row names its counterparty and its maturity before the lease word
+    # (red team 4.11.2026, class U02: TKNSA 30.06.2026 p5 «-İlişkili Olmayan
+    # Taraflara Uzun Vadeli Kiralama Yükümlülükleri», PETKM p5 «- İlişkili
+    # Taraflara Kiralama Borçları»); the lease word still opens what remains
+    clean = _COUNTERPARTY_PREFIX.sub("", clean)
+    clean = _MATURITY_PREFIX.sub("", clean)
+    # the singular is the same liability (EMPAE 31.03.2026 p4 «- Kiralama
+    # Yükümlülüğü», BAKAB 30.06.2026 p5 «Kiralama İşlemlerinden Kaynaklanan Yükümlülük»)
     return (clean.startswith(("kiralama ", "finansal kiralama ", "operasyonel kiralama "))
-            and any(w in clean for w in ("borclar", "borclanmalar", "yukumlulukler", "yukumlukler")))
+            and any(w in clean for w in ("borclar", "borclanmalar", "borcu", "yukumluluk", "yukumlulug",
+                                         "yukumluk")))
+
+
+_COUNTERPARTY_PREFIX = re.compile(r"^iliskili (?:olmayan )?taraf(?:lar)?(?:a|dan|la|tan)?\s+")
+_MATURITY_PREFIX = re.compile(r"^(?:kisa|uzun) vadeli\s+")
 
 
 # a note reference printed before the amounts («8», «14», «5.1», «7 b»)
@@ -1055,8 +1068,8 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
             parent = items.get(code)
             if not isinstance(parent, dict) or parent.get("value") is None:
                 continue
-            for row in parent.get("covered_financial_liabilities") or []:
-                if not isinstance(row, dict) or not is_lease_caption(str(row.get("caption_text") or "")):
+            for row in _lease_candidate_rows(parent):
+                if not is_lease_caption(str(row.get("caption_text") or "")):
                     continue
                 key = (row.get("page"), row.get("row_index"), code)
                 if key in seen_leases:
@@ -1123,6 +1136,31 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
             out["period_label"] = parser_period
         out["note"] = str(out["note"]) + " · " + str(data["fiscal_note"])
     return out
+
+
+def _lease_candidate_rows(parent: dict[str, Any]) -> list[dict[str, Any]]:
+    """The sub-rows of a retained borrowing caption that may be lease rows:
+    the parser's covered rows under a valued caption, and the leaves of an
+    amount-less caption the parser valued by its sub-rows (``decomposition``:
+    INGRM, FROTO, TTKOM, BOSSA 30.06.2026; red team 4.11.2026, class U02). A
+    leaf sits on its caption's page; a read before parser 0.4.19.1 recorded
+    no row number for it, so its place in the caption («d1», «d2» …) names it.
+    The leaves sum exactly to the caption's value (the parser's own proof)."""
+    rows = [r for r in parent.get("covered_financial_liabilities") or [] if isinstance(r, dict)]
+    leaves = parent.get("decomposition") or []
+    if not isinstance(leaves, list):
+        return rows
+    for n, leaf in enumerate(leaves, 1):
+        if not isinstance(leaf, dict):
+            continue
+        rows.append({
+            "caption_text": leaf.get("caption_text") or leaf.get("caption"),
+            "value": leaf.get("value"), "raw_values": leaf.get("raw_values"),
+            "page": leaf.get("page", parent.get("page")),
+            "row_index": leaf.get("row_index") or f"d{n}",
+            "basis": "decomposition_leaf",
+        })
+    return rows
 
 
 def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedStatement:
