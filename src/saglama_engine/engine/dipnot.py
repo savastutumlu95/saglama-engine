@@ -191,6 +191,17 @@ def _two_products(text: str, first: str, second: str) -> bool:
     (a, a_tok), (b, _b_tok) = sorted(((i, first), (j, second)))
     between = text[a + len(a_tok):b]
     return bool(_CONJUNCTION.search(f" {between} "))
+# Release 1e (04.11.2026), review of wave 3: the heading / sub-line reading of
+# :func:`_across_levels` also runs on the notes files of records that are not
+# re-read, and moves two published figures with no correction entry (ALFAS
+# 2026/6A varlık lower 0,00 -> 5,96, a figure nobody verified; MEGMT 2026/6A
+# 0,28 -> 5,52). P3 and the re-adjudication (review wave 3-hakem) both make the method
+# owner's yes this reading's condition, and no such yes is on record. Off until it
+# is: with False every row is read as in release 1d (TURGG 2026/9A, which needs the
+# reading, stays held by the release rule). The tests switch it on to pin the reading.
+ACROSS_LEVELS_READING = False
+
+
 def _across_levels(token: str, text: str, fragments: tuple[str, ...] = (),
                    names_item: Any = None) -> bool:
     """review wave 3, part 3 (04.11.2026): a two-word fragment of the lexicon read across
@@ -478,7 +489,8 @@ class Lexicon:
             if screen not in rule.screens:
                 continue
             if not any(tok in text for tok in rule.match) and \
-                    not any(_across_levels(tok, text, rule.match, names_item) for tok in rule.match):
+                    not (ACROSS_LEVELS_READING and
+                         any(_across_levels(tok, text, rule.match, names_item) for tok in rule.match)):
                 continue
             if any(tok in text for tok in rule.exclude):
                 # v4: the text says the rule does not apply («faiz dışı gelirler»
