@@ -135,6 +135,11 @@ OTHER_EXTRA_LIABILITY_CAPTIONS = tuple(k for k in EXTRA_LIABILITY_CAPTIONS if k 
 # the borrowing captions a lease sub-row may sit inside (KAP's statement format
 # prints «Kiralama işlemlerinden borçlar» as a component of these)
 BORROWING_CAPTIONS = ("kisa_vadeli_borclanmalar", "uv_borclanmalarin_kv_kisimlari", "uzun_vadeli_borclanmalar")
+# and the separate lines that are not lease captions: VBTYZ 30.06.2026 p5
+# prints «Kullanım Hakkı Varlıklarına İlişkin Yükümlülükler 5.694.816» under
+# «Diğer Finansal Yükümlülükler 7.314.282» (AMB-14: a lease the balance sheet
+# shows on a line of its own is deducted under 6J; review wave 3, part 5, 04.11.2026)
+LEASE_PARENT_CAPTIONS = BORROWING_CAPTIONS + OTHER_EXTRA_LIABILITY_CAPTIONS
 
 # VERIFIED primary wording; the extension is [VARSAYIM] conservative presentation
 # normalization, NOT a determination that every lease/financial liability bears
@@ -578,8 +583,9 @@ def _validate_covered_leases(stmt: ParsedStatement) -> None:
             raise StatementError(f"{ctx}: each row must be a mapping")
         caption = row.get("caption")
         parent = str(row.get("parent_code") or "")
-        if caption not in BORROWING_CAPTIONS or parent not in _parser_codes(caption):
-            raise StatementError(f"{ctx}: {parent!r} is not a parser code of a borrowing caption")
+        if caption not in LEASE_PARENT_CAPTIONS or parent not in _parser_codes(caption):
+            raise StatementError(f"{ctx}: {parent!r} is not a parser code of a borrowing caption "
+                                 "or of a separate financial-liability line")
         if not is_lease_caption(str(row.get("caption_text") or "")):
             raise StatementError(f"{ctx}: {row.get('caption_text')!r} is not a lease wording")
         value = _num(row.get("value"), f"{ctx} {row.get('caption_text')!r}")
@@ -1099,7 +1105,9 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
     # (engine/bekletme.py): covered rows only, the published wording test
     lease_legacy = _bekletme.held(ticker, (src or {}).get("sha256") if isinstance(src, dict) else None,
                                   "borc", "kiralama_alt_satir")
-    for cap in BORROWING_CAPTIONS:
+    # the separate lines' lease sub-lines too (review wave 3, part 5); a held screen keeps
+    # the published rule, the borrowing captions only
+    for cap in BORROWING_CAPTIONS if lease_legacy else LEASE_PARENT_CAPTIONS:
         for code in _parser_codes(cap):
             parent = items.get(code)
             if not isinstance(parent, dict) or parent.get("value") is None:
@@ -1175,7 +1183,8 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
 
 
 def _lease_candidate_rows(parent: dict[str, Any], *, legacy: bool = False) -> list[dict[str, Any]]:
-    """The sub-rows of a retained borrowing caption that may be lease rows:
+    """The sub-rows of a retained borrowing caption (or of a separate line that
+    is not a lease caption, :data:`LEASE_PARENT_CAPTIONS`) that may be lease rows:
     the parser's covered rows under a valued caption, and the leaves of an
     amount-less caption the parser valued by its sub-rows (``decomposition``:
     INGRM, FROTO, TTKOM, BOSSA 30.06.2026; red team 4.11.2026, class U02). A
