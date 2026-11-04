@@ -187,6 +187,7 @@ NOTE_REASON_TR: dict[str, str] = {
     "statement_value_unusable": "tablo tutarı okunamadı",
     "joint_ambiguous": "dipnot tablosu kalemlere tek biçimde bölünemedi",
     "extractor_error": "dipnot okunurken hata oluştu",
+    "label_conflict": "dipnot aynı tutarı iki ayrı tabloda farklı adlarla gösteriyor",
 }
 NOTE_REASON_DEFAULT_TR = "dipnot bu kalemle otomatik eşleştirilemedi"
 NOTE_REASON_CONDENSED_TR = " (özet ara dönem raporu)"
