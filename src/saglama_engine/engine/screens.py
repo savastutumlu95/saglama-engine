@@ -547,6 +547,28 @@ _NO_NOTES = "Dipnot kanıtı yok."
 _NO_NOTES_MCAP = "Dipnot kanıtı piyasa değeri paydalı rejimlerde kullanılmaz; kesinlik dipnot dökümüne bağlıdır."
 
 
+def net_gross_sentence(ev: ScreenEvidence | None, unit: str | None) -> str:
+    """What was done with a net-only face line whose note gives the gross income
+    (AMB-12, engine/dipnot.py ``net_presentation_gross``): one sentence per line,
+    naming the face line, the note and the amounts taken and set apart."""
+    if ev is None or not ev.net_gross:
+        return ""
+    parts = []
+    for g in ev.net_gross:
+        where = f" (sayfa {g.face_page})" if g.face_page else ""
+        pages = ", ".join(str(p) for p in g.pages)
+        how = "net sunuldu" if g.presentation == "net_line" else "gelirlerle netleştirilmiş sunuldu"
+        sentence = (f"«{g.face_caption}» kâr veya zarar tablosunda {how}{where}; 4C ve 4E'ye "
+                    f"{g.label} içindeki gelir satırları alındı"
+                    + (f" (sayfa {pages})" if pages else "")
+                    + f": {format_amount_tr(g.gross, unit)}.")
+        if g.other:
+            sentence += (f" Aynı dipnottaki gider ve zarar satırları ({format_amount_tr(-g.other, unit)}) "
+                         "gelir sayılmadı.")
+        parts.append(sentence)
+    return " ".join(parts)
+
+
 def _numerator_gelir(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool = True) -> _Numerator:
     b = _use_adjustment(stmt, "B")
     d = _use_adjustment(stmt, "D")
@@ -554,6 +576,9 @@ def _numerator_gelir(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool
     # «tam alındı» and «4C tarafı için oran üst sınırdır» claim a complete read
     # of the income statement; an unproven read says only READ_PENDING_SENTENCE
     parts = ["Şüpheli gelir kalemleri (4C) kamuya açık tablodan tam alındı."] if tam else []
+    net_sentence = net_gross_sentence(ev, stmt.unit)
+    if net_sentence:
+        parts.append(net_sentence)
     bound_4c = " 4C tarafı için oran üst sınırdır." if tam else " " + READ_PENDING_SENTENCE
     notes_adj = _dipnot_adjustment("D", ev) if d.defaulted else None
     if notes_adj is not None:
@@ -1242,6 +1267,10 @@ def compute_olcum(
     *,
     okuma_tam: Mapping[str, bool] | None = None,
 ) -> OlcumResult:
+    # AMB-12: the gross income behind a net-only face line, read from its note,
+    # is part of the statement the screens measure (engine/dipnot.py)
+    if dipnot is not None:
+        stmt = dipnot.statement(stmt)
     screens = {
         kind: compute_screen(stmt, ruleset, kind, market_cap, dipnot,
                              tam=True if okuma_tam is None else okuma_tam.get(kind, True))
