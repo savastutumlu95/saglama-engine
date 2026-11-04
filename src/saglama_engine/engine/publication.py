@@ -29,7 +29,8 @@ from typing import Any
 import yaml
 
 from .dipnot import Lexicon, build_evidence, is_lexicon_file, load_notes, notes_path_for, parse_lexicon
-from .errors import EngineError
+from .errors import EngineError, RulesetError
+from .faaliyet import is_faaliyet_sozlugu, load_sozluk as load_faaliyet_sozlugu
 from .okuma import load_okuma_eksikleri, okuma_durumu
 from .rulesets import parse_ruleset
 from .screens import STATUS_ORDER, compute_olcum
@@ -389,10 +390,20 @@ class _Audit:
         if not paths:
             self.add("RULESETS_MISSING", directory, "No ruleset files found.")
         versions: set[str] = set()
+        faaliyet_sozlugu: Path | None = None
+        tkbb_raw: dict[str, Any] | None = None
         for path in paths:
             raw = self.read(path, rules=True)
             if raw is None:
                 continue
+            if is_faaliyet_sozlugu(raw):
+                # the activity-screen lexicon (engine/faaliyet.py): rule DATA quoting the
+                # ruleset, validated against tkbb_current once the loop has read it
+                faaliyet_sozlugu = path
+                self.report.counts["activity_lexicon_files"] = self.report.counts.get("activity_lexicon_files", 0) + 1
+                continue
+            if raw.get("ruleset_id") == "tkbb_current":
+                tkbb_raw = raw
             if is_lexicon_file(raw):
                 # the dipnot lexicon lives next to the rulesets; it is rule DATA the
                 # recomputation needs, not a ruleset with screens
@@ -447,6 +458,15 @@ class _Audit:
                 self.rule_sources[rule.method_version] = consumed_sources
             except (EngineError, ValueError, TypeError, KeyError, ArithmeticError, AttributeError) as exc:
                 self.add("RULESET_ENGINE_REJECTED", path, str(exc))
+        if faaliyet_sozlugu is not None:
+            if tkbb_raw is None:
+                self.add("LEXICON_ENGINE_REJECTED", faaliyet_sozlugu,
+                         "The activity lexicon quotes tkbb_current, which this directory does not hold.")
+            else:
+                try:
+                    load_faaliyet_sozlugu(faaliyet_sozlugu.parent, type("R", (), {"raw": tkbb_raw})())
+                except RulesetError as exc:
+                    self.add("LEXICON_ENGINE_REJECTED", faaliyet_sozlugu, str(exc))
         return versions
 
     def measured(self, row: dict[str, Any], path: Path, statements: dict[str, list[dict[str, Any]]],

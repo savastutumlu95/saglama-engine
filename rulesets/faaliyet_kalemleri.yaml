@@ -1,0 +1,129 @@
+# Faaliyet eleği için satır sözlüğü (activity-screen line lexicon), sürüm 1, 04.11.2026.
+#
+# Neden: tkbb_current.yaml «activity_exclusions» bölümü Standart 1.2 listesini «oran öncesi
+# mutlak elekler» olarak koyar; motor yalnız üç oranı ölçer. Bu dosya, ayrıştırıcının okuduğu
+# mali tablo metninde (aynı PDF baytları) bu listedeki bir faaliyete BENZEYEN satırları
+# işaretlemek içindir. İşaret bir hüküm değildir: kaydın «Üç oran eşik içinde» başlığını
+# tek başına göstermesini durdurur ve satırı sayfasıyla insan okumasına bırakır.
+#
+# Kurallar:
+# * Her kategorinin «alinti» alanı tkbb_current.yaml'daki activity_exclusions.quote.text
+#   metninin (Standart 1.2) ya da activity_exclusions.notes satırlarından birinin BİREBİR
+#   parçasıdır; yükleyici (engine/faaliyet.py) bulamazsa çalışmayı durdurur. Yeni kategori
+#   ancak kural setinde yazılıysa eklenir. Eşik yoktur; bu dosya sayı içermez.
+# * «kalip»: küçük harfe çevrilmiş (Türkçe İ/ı korunarak) satır metninde aranan düzenli
+#   ifadeler, iki satır sınıfında da. «yalniz_tanim»: yalnız faaliyet tanımı satırında aranan
+#   ifadeler (bir gelir satırında başka anlama gelebilenler: «aracı kurum hesaplarından gelirler»
+#   bir yatırım gelirini anlatır, şirketin faaliyetini değil). «haric»: satırda geçerse o
+#   kategori için işaret konmayan ifadeler.
+# * Satır sınıfları: «gelir_satiri» (gelir/satış/hasılat sözcüğü ve binlik ayraçlı bir tutar
+#   taşıyan satır) ve «faaliyet_tanimi» (şirketin kendi faaliyet konusunu anlatan cümle:
+#   «faaliyet konusu», «faaliyet göstermektedir» … ile başlayan satır ve onu izleyen satır).
+# * Kapsam dışı (satır metninden ayırt edilemez ya da beyanla giderilir, bilinçli olarak
+#   kalıpsız): «Ahlaka ve İslami değerlere aykırı yayıncılık», «İslami değerlerle bağdaşmayan
+#   eğlence, otelcilik vb. faaliyetler» (Rehber 1.B: fiilen yapılıyorsa KAFİF beyanı şarttır;
+#   beyanı olmayan kayıt zaten «faaliyet beyanı yok» durumundadır), «Çevreye ve canlılara
+#   büyük zararı olan faaliyetler», «İnsan fıtratını değiştirmeye yönelik biyolojik/genetik
+#   faaliyetler». Tütün perakende satışı Rehber 3.2 gereği gelir oranının 4B kalemidir; bu
+#   yüzden tütün kalıbı yalnız üretim, toptan ticaret ve dağıtımı arar.
+dataset: faaliyet_kalemleri
+version: 1
+ruleset: tkbb_current
+section: activity_exclusions
+satir_siniflari:
+  gelir_satiri:
+    gelir_sozcugu: '(gelir|satış|satis|hasılat|hasilat|revenue|sales)'
+    tutar: '\d{1,3}(?:[.,]\d{3})+'
+  faaliyet_tanimi:
+    ipucu: '(faaliyet konusu|faaliyet alan|faaliyet göstermekte|faaliyetlerini sürdür|principal activit|nature of (?:the )?business)'
+    izleyen_satir: 1
+kategoriler:
+  - id: alkol
+    alinti: "Alkollü içki üretim ve ticareti"
+    kaynak: "Standart 1.2"
+    kalip:
+      - '\balkollü\b'
+      - '\bbira(?:lar\w*|nın|ya|da|dan|yı)?\b'
+      - '\bşarap\w*'
+      - '\brakı\b'
+      - '\bviski\w*'
+      - '\bvotka\w*'
+      - '\blikör\w*'
+      - '\bbeer\b'
+      - '\bwines?\b'
+      - '\bspirits\b'
+  - id: uyusturucu
+    alinti: "Tıbbi gayeler dışında uyuşturucu maddelerin üretim ve ticareti"
+    kaynak: "Standart 1.2"
+    kalip:
+      - '\buyuşturucu\w*'
+    haric:
+      - 'ilaç'
+      - 'tıbbi'
+      - 'psikotrop'
+      - 'eczacı'
+  - id: kumar
+    alinti: "Kumar ve kumar hükmündeki faaliyetler"
+    kaynak: "Standart 1.2"
+    kalip:
+      - '\bkumar\w*'
+      - '\bşans oyun\w*'
+      - '\bcasino\w*'
+      - '\bpiyango\w*'
+      - '\bbahis (?:gelir|oyun|hizmet)\w*'
+      - '\bspor bahis\w*'
+      - '\bat yarış\w*'
+      - '\bgambling\b'
+      - '\bbetting\b'
+      - '\blotter(?:y|ies)\b'
+  - id: domuz
+    alinti: "Domuz ve mamullerinin üretim ve ticareti"
+    kaynak: "Standart 1.2"
+    kalip:
+      - '\bdomuz\w*'
+      - '\bpork\b'
+  - id: tutun
+    alinti: "Sağlığa zararlı tütün ürünlerinin üretimi, toptan ticareti ve dağıtımı"
+    kaynak: "Standart 1.2"
+    kalip:
+      - '\btütün\w*(?:\s+\S+){0,3}\s+(?:üretim|imalat|toptan|dağıtım)\w*'
+      - '\bsigara\w*(?:\s+\S+){0,3}\s+(?:üretim|imalat|toptan|dağıtım)\w*'
+  - id: faizli_finans
+    alinti: "Faizli finans işlemleri"
+    kaynak: "Standart 1.2"
+    kalip:
+      - '\bfinans sektörü faaliyetleri hasılat\w*'
+      - '\bfaiz, prim, komisyon\b'
+  - id: finans_sektoru
+    alinti: "Rehber 1.A: Katılım esaslı olmayan bütün finans sektörü faaliyetleri sayılmıştır (aracı kurum, emeklilik, faktoring, finansal kiralama, finansman şirketi, mevduat ve yatırım bankacılığı, menkul kıymet yatırım ortaklığı, portföy yönetimi, varlık yönetimi); bunlar mutlak dışlamadır."
+    kaynak: "Rehber 1.A (tkbb_current.yaml activity_exclusions.notes)"
+    kalip:
+      - '\bfaktoring\w*'
+      - '\bmenkul kıymet aracılı\w*'
+      - '\bfinansal kiralama (?:faiz )?gelir\w*'
+      - '\bportföy yönetim (?:hizmet|ücret)\w*'
+    yalniz_tanim:
+      - '\baracı kurum\w*'
+      - '\bbireysel emeklilik\w*'
+      - '\bemeklilik şirket\w*'
+      - '\bfinansman şirket\w*'
+      - '\b(?:mevduat|yatırım) bankacılı\w*'
+      - '\bmenkul kıymet yatırım ortaklı\w*'
+      - '\bportföy yönetim\w*'
+      - '\bvarlık yönetim (?:şirket|a\.ş)\w*'
+    haric:
+      - 'gayrimenkul'
+      - 'katılım'
+  - id: sigorta
+    alinti: "Rehber 8 son paragrafı sigorta şirketlerini de ekler."
+    kaynak: "Rehber 8 (tkbb_current.yaml activity_exclusions.notes)"
+    kalip:
+      - '\bsigortacılık\w*'
+      - '\bsigorta prim\w*'
+      - '\breasürans\w*'
+    haric:
+      - 'sgk'
+      - 'sosyal güvenlik'
+      - 'teşvik'
+      - 'tekafül'
+      - 'hasar tazminat'
