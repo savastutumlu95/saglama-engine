@@ -62,3 +62,14 @@ def test_the_sukuk_explanation_rule_of_surum_2_reads_as_before(lexicon):
     c = lexicon.classify("Kısa vadeli diğer finansmanlar*",
                          "(*) Şirket'in ihraç ettiği kira sertifikası (sukuk) ve kıst kar payı gideri tutarıdır.", "borc")
     assert (c.category, c.rule_id) == ("uygun", "kira_sertifikasi")
+
+
+def test_a_kiralama_aciklama_hold_keeps_the_surum_4_reading_on_its_screen(lexicon):
+    """engine/bekletme.py «kiralama_aciklama»: on a held screen the lease rule has no sürüm 5 fragment and reads no
+    explanation (the sürüm 4 reading); its sürüm 4 fragments still decide."""
+    import dataclasses
+    held = dataclasses.replace(lexicon, lease_v5_off=frozenset({"borc"}))
+    assert held.classify("Kullanım hakkı yükümlülüğü", None, "borc").category == "belirsiz"
+    assert held.classify("Diğer mali borçlar (**)", "Kullanım hakkı yükümlülüklerinden oluşmaktadır.", "borc").category == "belirsiz"
+    assert held.classify("Kiralama işlemlerinden borçlar", None, "borc").rule_id == "kiralama_borcu"
+    assert held.classify("Kullanım hakkı yükümlülükleri- TFRS 16", None, "borc").rule_id == "kiralama_borcu"

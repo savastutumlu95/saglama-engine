@@ -264,6 +264,13 @@ FOOTNOTE_NOTE_TR = "satır adı kalemi adlandırmıyor; satırın dipnot açıkl
 # the row stays undecided (upper bound only), as a label that joins two items does.
 # The footnote rules of sürüm 2 (kira sertifikası, katılım bankası) keep their reading.
 FOOTNOTE_SINGLE_ITEM_RULE_IDS = frozenset({"kiralama_borcu"})
+# What the lease rule gained in sürüm 5. A release hold (engine/bekletme.py, rule
+# «kiralama_aciklama») keeps the rule's sürüm 4 reading on a named screen of one
+# document: without these fragments and without the explanation reading. It exists
+# for records the new reading moves to a figure no blind reader has verified yet
+# (the hold file names them; each lapses when the record is re-read and verified).
+LEASE_RULE_ID = "kiralama_borcu"
+LEASE_SURUM_5_FRAGMENTS = frozenset({"kullanım hakkı yükümlülü", "kullanım hakkı varlıklarına ilişkin yükümlülü"})
 
 # extractor warning classes that never block reconciliation (mirrors
 # saglama_engine.ir.notes.INFO_CLASSES; a test pins the two together)
@@ -483,6 +490,10 @@ class Lexicon:
     # its published behaviour (off) for one record (engine/bekletme.py, rule
     # «kademe_okuma»; set by build_evidence; release 1f, decision 57)
     across_levels_off: frozenset[str] = frozenset()
+    # screens on which the lease rule keeps its sürüm 4 reading (no sürüm 5 fragment,
+    # no explanation reading) for one record (engine/bekletme.py, rule
+    # «kiralama_aciklama»; set by build_evidence; release 1f, decision 58)
+    lease_v5_off: frozenset[str] = frozenset()
 
     def rate_basis(self) -> Basis | None:
         """The Rehber 6.1 basis the rate rule cites (from the faiz rule); None
@@ -509,6 +520,9 @@ class Lexicon:
         for rule in self.rules:
             if screen not in rule.screens:
                 continue
+            if rule.id == LEASE_RULE_ID and screen in self.lease_v5_off:
+                rule = dataclasses.replace(rule, match=tuple(m for m in rule.match if m not in LEASE_SURUM_5_FRAGMENTS),
+                                           match_footnote=False)
             if not any(tok in text for tok in rule.match) and \
                     not (ACROSS_LEVELS_READING and screen not in self.across_levels_off and
                          any(_across_levels(tok, text, rule.match, names_item) for tok in rule.match)):
@@ -1453,6 +1467,11 @@ def build_evidence(stmt: ParsedStatement, doc: NotesDocument, lexicon: Lexicon) 
     levels_off = bekletme.held_screens(stmt.ticker, stmt_sha or None, "kademe_okuma")
     if levels_off:
         lexicon = dataclasses.replace(lexicon, across_levels_off=levels_off)
+    # a release hold (engine/bekletme.py, «kiralama_aciklama»; release 1f, decision 58):
+    # the lease rule keeps its sürüm 4 reading on the named screen of this document
+    lease_off = bekletme.held_screens(stmt.ticker, stmt_sha or None, "kiralama_aciklama")
+    if lease_off:
+        lexicon = dataclasses.replace(lexicon, lease_v5_off=lease_off)
     # a release hold (engine/bekletme.py, «dipnot_ekran»): the screen keeps the
     # figure published from the statement alone; the notes feed the other screens
     notes_off = bekletme.held_screens(stmt.ticker, stmt_sha or None, "dipnot_ekran")

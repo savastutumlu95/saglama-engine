@@ -32,6 +32,13 @@ A fifth kind came with release 1f (decision 57):
   blind readers and the adjudicator find 7,99 (the face
   derivatives line is still missing from the engine's count).
 
+- ``kiralama_aciklama``: the lease rule of the notes lexicon keeps its sürüm 4
+  reading on the named screen of the named document: without the sürüm 5
+  fragments («kullanım hakkı yükümlülü») and without reading a row's own
+  explanation (``dipnot.LEASE_SURUM_5_FRAGMENTS``; decision 58).
+  It exists for records the new reading moves to a figure no blind reader has
+  verified yet.
+
 On most records the new figure is exactly the corrected value two blind readers
 derived. On a few the rule moves a bound only part of the way (the rest of the
 correction still needs a reader fix), or moves a bound no reader has checked.
@@ -55,7 +62,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-RULES = ("turev_alt_sinir", "kiralama_alt_satir", "iki_kalem", "dipnot_ekran", "kademe_okuma")
+RULES = ("turev_alt_sinir", "kiralama_alt_satir", "iki_kalem", "dipnot_ekran", "kademe_okuma", "kiralama_aciklama")
 SCREENS = ("gelir", "varlik", "borc")
 PATH_ENV = "SAGLAMA_YAYIN_BEKLETME"
 DEFAULT_PATH = Path(__file__).resolve().parents[2] / "data" / "curated" / "yayin_bekletme.json"
