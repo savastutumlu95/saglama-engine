@@ -195,11 +195,18 @@ def _two_products(text: str, first: str, second: str) -> bool:
 # :func:`_across_levels` also runs on the notes files of records that are not
 # re-read, and moves two published figures with no correction entry (ALFAS
 # 2026/6A varlık lower 0,00 -> 5,96, a figure nobody verified; MEGMT 2026/6A
-# 0,28 -> 5,52). P3 and the re-adjudication (review wave 3-hakem) both make the method
-# owner's yes this reading's condition, and no such yes is on record. Off until it
-# is: with False every row is read as in release 1d (TURGG 2026/9A, which needs the
-# reading, stays held by the release rule). The tests switch it on to pin the reading.
-ACROSS_LEVELS_READING = False
+# 0,28 -> 5,52). Both reviews of that reading made the method
+# owner's yes this reading's condition; release 1e kept it off.
+# Release 1f: the yes is on record. Decision 57 (04.11.2026): the
+# adjudicators read «Bankalar / - Vadeli» rows as time deposits, so the reading is
+# ON. Its two published moves are handled per document, never silently: MEGMT
+# 2026/6A 0,28 -> 5,52 carries a dated correction entry, and
+# ALFAS 2026/6A varlık keeps its published figures through a release hold
+# (engine/bekletme.py, rule «kademe_okuma»; data/curated/yayin_bekletme.json) until
+# the engine reproduces the verified 7,99 (the face
+# derivatives are still missing). The switch stays so a later owner's «no» is one
+# line.
+ACROSS_LEVELS_READING = True
 
 
 def _across_levels(token: str, text: str, fragments: tuple[str, ...] = (),
@@ -462,6 +469,10 @@ class Lexicon:
     # screens on which the joined-label rule keeps its published behaviour for
     # one record (engine/bekletme.py, rule «iki_kalem»; set by build_evidence)
     joined_rule_off: frozenset[str] = frozenset()
+    # screens on which the heading / sub-line reading (:func:`_across_levels`) keeps
+    # its published behaviour (off) for one record (engine/bekletme.py, rule
+    # «kademe_okuma»; set by build_evidence; release 1f, decision 57)
+    across_levels_off: frozenset[str] = frozenset()
 
     def rate_basis(self) -> Basis | None:
         """The Rehber 6.1 basis the rate rule cites (from the faiz rule); None
@@ -489,7 +500,7 @@ class Lexicon:
             if screen not in rule.screens:
                 continue
             if not any(tok in text for tok in rule.match) and \
-                    not (ACROSS_LEVELS_READING and
+                    not (ACROSS_LEVELS_READING and screen not in self.across_levels_off and
                          any(_across_levels(tok, text, rule.match, names_item) for tok in rule.match)):
                 continue
             if any(tok in text for tok in rule.exclude):
@@ -1415,6 +1426,12 @@ def build_evidence(stmt: ParsedStatement, doc: NotesDocument, lexicon: Lexicon) 
     joined_off = bekletme.held_screens(stmt.ticker, stmt_sha or None, "iki_kalem")
     if joined_off:
         lexicon = dataclasses.replace(lexicon, joined_rule_off=joined_off)
+    # a release hold (engine/bekletme.py, «kademe_okuma»; release 1f, decision 57):
+    # the heading / sub-line reading keeps its published behaviour (off) on the
+    # named screen of this one document
+    levels_off = bekletme.held_screens(stmt.ticker, stmt_sha or None, "kademe_okuma")
+    if levels_off:
+        lexicon = dataclasses.replace(lexicon, across_levels_off=levels_off)
     # a release hold (engine/bekletme.py, «dipnot_ekran»): the screen keeps the
     # figure published from the statement alone; the notes feed the other screens
     notes_off = bekletme.held_screens(stmt.ticker, stmt_sha or None, "dipnot_ekran")

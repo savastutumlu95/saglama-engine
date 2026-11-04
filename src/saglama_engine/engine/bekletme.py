@@ -23,6 +23,15 @@ A fourth kind came with the second corrections round (duzeltme-2, 04.11.2026):
   rows of the bank-loan detail table on p.20, 4,25 %; the reader does not read
   that table yet).
 
+A fifth kind came with release 1f (decision 57):
+
+- ``kademe_okuma``: the heading / sub-line reading of the notes lexicon
+  (``dipnot._across_levels``, «Bankalar / - Vadeli» read as a time deposit), now
+  ON, is not applied on the named screen of the named document. It exists for
+  ALFAS 30.06.2026: the reading moves its varlık lower bound to 5,96, while both
+  blind readers and the adjudicator find 7,99 (the face
+  derivatives line is still missing from the engine's count).
+
 On most records the new figure is exactly the corrected value two blind readers
 derived. On a few the rule moves a bound only part of the way (the rest of the
 correction still needs a reader fix), or moves a bound no reader has checked.
@@ -46,7 +55,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-RULES = ("turev_alt_sinir", "kiralama_alt_satir", "iki_kalem", "dipnot_ekran")
+RULES = ("turev_alt_sinir", "kiralama_alt_satir", "iki_kalem", "dipnot_ekran", "kademe_okuma")
 SCREENS = ("gelir", "varlik", "borc")
 PATH_ENV = "SAGLAMA_YAYIN_BEKLETME"
 DEFAULT_PATH = Path(__file__).resolve().parents[2] / "data" / "curated" / "yayin_bekletme.json"
