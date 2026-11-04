@@ -60,25 +60,21 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
-from pathlib import Path
 from typing import Any
 
 from .dipnot import (
     CATEGORY_LABEL_TR,
     FOOTNOTE_NOTE_TR,
     DipnotEvidence,
-    Lexicon,
     ScreenEvidence,
     empty_dipnot_block,
     format_amount_tr,
     format_pct_tr,
-    load_lexicon,
     rate_rule_enabled,
 )
 from .errors import (
     InconsistentAdjustmentError,
     MarketCapError,
-    RulesetError,
     ZeroDenominatorError,
 )
 from .rulesets import Ruleset, Screen
@@ -89,7 +85,6 @@ from .statements import (
     LEASE_EXTRA_CAPTIONS,
     LIABILITY_PRIMARY_BASIS,
     OTHER_EXTRA_LIABILITY_CAPTIONS,
-    TR_CAPTIONS,
     VARLIK_SUSPECTS,
     Adjustment,
     MarketCap,
@@ -520,84 +515,6 @@ def _dipnot_block(ev: ScreenEvidence | None, undecided: Decimal, unit: str | Non
 
 
 # --------------------------------------------------------------------------- #
-# face captions that their own statement name proves impure (AMB-18)
-# --------------------------------------------------------------------------- #
-# AMB-18: «Alt sınır, tablodan ve toplamı kalemle birebir tutan dipnotlardan …
-# faiz içerdiği kesin olan satırların toplamıdır». A balance-sheet caption whose
-# own name the lexicon proves impure needs no note: «Türev Araçlar» is decided
-# by the lexicon rule «turev» (Rehber 5.1 «türev araç pozisyonları …», Rehber
-# 4.1 on the debt screen, the lexicon's own bases). The whole caption enters the
-# lower bound of its screen; it was already inside the upper bound. A usable
-# note of the same caption decides instead (its faiz rows are in the notes'
-# lower bound already), so nothing is counted twice. Red team 4.11.2026, class
-# U01: 28 published records carry such a line (SAHOL, TUPRS, ALFAS, AHGAZ ...).
-FACE_LABEL_CAPTIONS: dict[str, tuple[str, ...]] = {
-    "varlik": ("turev_araclar_varlik",),
-    "borc": ("turev_araclar_yukumluluk",),
-}
-
-
-@dataclass(frozen=True)
-class FaceImpure:
-    """The face captions the lexicon proves impure by their own name."""
-
-    total: Decimal = Decimal(0)
-    rows: tuple[dict[str, Any], ...] = ()
-
-
-_LEXICON_CACHE: dict[str, Lexicon | None] = {}
-
-
-def lexicon_for(ruleset: Ruleset) -> Lexicon | None:
-    """The lexicon next to the ruleset file (``gelir_kalemleri.yaml``); None when
-    the ruleset directory carries none (then no caption is decided by its name)."""
-    key = str(Path(ruleset.source_path).resolve().parent)
-    if key not in _LEXICON_CACHE:
-        try:
-            _LEXICON_CACHE[key] = load_lexicon(Path(key))
-        except RulesetError:
-            _LEXICON_CACHE[key] = None
-    return _LEXICON_CACHE[key]
-
-
-def _face_caption_name(key: str) -> str:
-    """«Türev Araçlar (varlık)» -> «Türev Araçlar»: the printed caption name."""
-    return TR_CAPTIONS[key].split(" (", 1)[0]
-
-
-def face_label_impure(stmt: ParsedStatement, kind: str, ev: ScreenEvidence | None,
-                      lexicon: Lexicon | None) -> FaceImpure:
-    if lexicon is None:
-        return FaceImpure()
-    rows: list[dict[str, Any]] = []
-    for key in FACE_LABEL_CAPTIONS.get(kind, ()):
-        value = stmt.caption(key)
-        if value <= 0:
-            continue
-        caption_ev = ev.captions.get(key) if ev is not None else None
-        if caption_ev is not None and caption_ev.usable:
-            continue      # the caption's own reconciled note decides its rows
-        name = _face_caption_name(key)
-        cls = lexicon.classify(name, "", kind)
-        if cls.category != "faiz":
-            continue
-        rows.append({"caption": key, "label": name, "value": value,
-                     "rule_id": cls.rule_id, "basis_clause": cls.basis_clause})
-    total = _exact_sum((r["value"] for r in rows), f"{stmt.ticker} face label {kind}")
-    return FaceImpure(total=total, rows=tuple(rows))
-
-
-def _face_impure_sentence(face: FaceImpure, unit: str | None) -> str:
-    """«Bilançodaki «Türev Araçlar» satırı (X) adıyla ispatlı mahzurludur
-    (Rehber 5.1); alt sınıra eklendi.»"""
-    parts = []
-    for r in face.rows:
-        parts.append(f"Bilançodaki «{r['label']}» satırı ({format_amount_tr(r['value'], unit)}) adıyla "
-                     f"ispatlı mahzurludur (Rehber {r['basis_clause']}); alt sınıra eklendi.")
-    return " ".join(parts)
-
-
-# --------------------------------------------------------------------------- #
 # numerators per (kind, denominator family)
 # --------------------------------------------------------------------------- #
 @dataclass(frozen=True)
@@ -673,9 +590,29 @@ def _numerator_gelir(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool
     )
 
 
-def _numerator_varlik_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool = True,
-                           named: FaceImpure | None = None) -> _Numerator:
-    named = named or FaceImpure()
+# The face «Türev Araçlar» line in the lower bound (fix round 04.11.2026, 9A
+# adjudication P1). AMB-18: «Alt sınır, tablodan ve toplamı kalemle birebir
+# tutan dipnotlardan … faiz içerdiği kesin olan satırların toplamıdır»; the
+# lexicon's rule «turev» (gelir_kalemleri.yaml, category faiz, screens gelir,
+# varlik, borc) proves a derivatives line impure by its name, with the basis
+# clause it gives per screen (5.1 varlık, 4.1 borç; pinned by a test). The face
+# caption is its own 5F / 6I line, never a row of the notes the lower bound
+# already counts, so nothing is counted twice.
+FACE_DERIVATIVE_CAPTION = {"varlik": "turev_araclar_varlik", "borc": "turev_araclar_yukumluluk"}
+FACE_DERIVATIVE_CLAUSE = {"varlik": "5.1", "borc": "4.1"}
+
+
+def _face_derivatives(stmt: ParsedStatement, kind: str) -> Decimal:
+    value = stmt.captions.get(FACE_DERIVATIVE_CAPTION[kind], Decimal(0))
+    return value if value > 0 else Decimal(0)
+
+
+def face_derivative_sentence(total: Decimal, unit: str | None, kind: str) -> str:
+    return (f"Tablodaki türev araçlar satırı {format_amount_tr(total, unit)} ispatlı mahzurlu "
+            f"(Rehber {FACE_DERIVATIVE_CLAUSE[kind]}); alt sınıra eklendi.")
+
+
+def _numerator_varlik_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool = True) -> _Numerator:
     g = _use_adjustment(stmt, "G")
     f_sum = varlik_f_sum(stmt)
     notes_adj = _dipnot_adjustment("G", ev) if g.defaulted else None
@@ -696,25 +633,25 @@ def _numerator_varlik_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam
         lower_bd = ((bd.vadeli_mevduat or Decimal(0)) + (bd.faiz_gelir_tahakkuku or Decimal(0))
                     + (bd.faizli_menkul_kiymetler or Decimal(0)))
     lower_ev = ev.proven_impure if ev is not None and ev.has_usable else Decimal(0)
+    face_turev = _face_derivatives(stmt, "varlik")
     if g.exhaustive:
         lower = upper
     else:
-        # the face captions proven by their own name are other captions than
-        # the notes and the nakit breakdown cover: they add (AMB-18, U01)
-        lower = min(max(lower_ev, lower_bd) + named.total, upper)
-    sentence = _dipnot_sentences(ev, stmt.unit, exact=g.exhaustive or lower_bd > 0 or named.total > 0, tam=tam)
+        lower = min(max(lower_ev, lower_bd) + face_turev, upper)
+    sentence = _dipnot_sentences(ev, stmt.unit, exact=g.exhaustive or lower_bd > 0 or face_turev > 0, tam=tam)
     if sentence:
         note += " " + sentence
-    if not g.exhaustive and named.total > 0:
-        note += " " + _face_impure_sentence(named, stmt.unit)
     if not g.exhaustive and lower_bd > 0 and lower_bd >= lower_ev:
         note += (
             f" Dipnot nakit dökümü: vadeli mevduat, faiz tahakkuku ve faizli menkul kıymet "
             f"toplamı {format_amount_tr(lower_bd, stmt.unit)} ispatlı mahzurlu (Rehber 5.1); "
-            + ("alt sınıra eklendi." if named.total > 0 else "alt sınır bu tutardır.")
+            # the face derivatives add to it: the breakdown is then a part of the bound
+            + ("alt sınıra eklendi." if face_turev > 0 else "alt sınır bu tutardır.")
         )
+    if not g.exhaustive and face_turev > 0:
+        note += " " + face_derivative_sentence(face_turev, stmt.unit, "varlik")
     comps = {"F_toplam": f_sum, "G_toplam": g.total, "G_dayanak": g.basis, "alt_sinir_pay": lower,
-             "alt_sinir_dipnot_dokumu": lower_bd, "alt_sinir_bilanco_adi": named.total}
+             "alt_sinir_dipnot_dokumu": lower_bd, "alt_sinir_turev_bilanco": face_turev}
     return _Numerator(
         upper=upper, lower=lower, bounded=bounded, note=note, comps=comps,
         dipnot=_dipnot_block(ev, upper - lower, stmt.unit, _NO_NOTES),
@@ -856,9 +793,7 @@ def _face_lease_sentence(face: FaceLeases, unit: str | None) -> str:
     return " ".join(parts)
 
 
-def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool = True,
-                         named: FaceImpure | None = None) -> _Numerator:
-    named = named or FaceImpure()
+def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool = True) -> _Numerator:
     j = _use_adjustment(stmt, "J")
     i_sum = borc_i_sum(stmt)
     declared = not j.defaulted
@@ -934,33 +869,34 @@ def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: 
     # the bank-loan half of the breakdown rests on the same reading as the
     # notes' rate rule (a bank loan priced at interest is faiz): it follows the
     # one switch of that owner decision (dipnot.rate_rule_enabled; switched off,
-    # a bare bank-loan total stays undecided, AMB-18, and only the bonds count)
+    # a bare bank-loan total stays undecided, AMB-18, and only the bonds count;
+    # red team 4.11.2026, U17)
     bank_loans_proven = rate_rule_enabled()
     if bd.has_borclanma:
         lower_bd = ((bd.banka_kredileri or Decimal(0)) if bank_loans_proven else Decimal(0)) \
             + (bd.tahvil_ihraclari or Decimal(0))
     lower_ev = ev.proven_impure if ev is not None and ev.has_usable else Decimal(0)
-    if j.exhaustive and not stmt.has_liability_additions:
+    face_turev = _face_derivatives(stmt, "borc")
+    exhaustive = j.exhaustive and not stmt.has_liability_additions
+    if exhaustive:
         lower = upper
     else:
-        # the face captions proven by their own name are other captions than
-        # the notes and the borrowing breakdown cover: they add (AMB-18, U01)
-        lower = min(max(lower_ev, lower_bd) + named.total, upper)
-    sentence = _dipnot_sentences(ev, stmt.unit, exact=lower == upper or lower_bd > 0 or named.total > 0, tam=tam)
+        lower = min(max(lower_ev, lower_bd) + face_turev, upper)
+    sentence = _dipnot_sentences(ev, stmt.unit, exact=lower == upper or lower_bd > 0 or face_turev > 0, tam=tam)
     if sentence:
         note += " " + sentence
-    if lower != upper and named.total > 0:
-        note += " " + _face_impure_sentence(named, stmt.unit)
     if lower != upper and lower_bd > 0 and lower_bd >= lower_ev:
         what = "banka kredileri ve ihraç edilmiş tahviller" if bank_loans_proven else "ihraç edilmiş tahviller"
         note += (
             f" Dipnot borçlanma dökümü: {what} toplamı "
             f"{format_amount_tr(lower_bd, stmt.unit)} ispatlı mahzurlu (Rehber 6.1); "
-            + ("alt sınıra eklendi." if named.total > 0 else "alt sınır bu tutardır.")
+            + ("alt sınıra eklendi." if face_turev > 0 else "alt sınır bu tutardır.")
         )
+    if not exhaustive and face_turev > 0:
+        note += " " + face_derivative_sentence(face_turev, stmt.unit, "borc")
     comps["alt_sinir_pay"] = lower
     comps["alt_sinir_dipnot_dokumu"] = lower_bd
-    comps["alt_sinir_bilanco_adi"] = named.total
+    comps["alt_sinir_turev_bilanco"] = face_turev
     return _Numerator(
         upper=upper, lower=lower, bounded=bounded, note=note, comps=comps,
         dipnot=_dipnot_block(ev, upper - lower, stmt.unit, _NO_NOTES),
@@ -1174,11 +1110,7 @@ def compute_screen(
     if key not in _NUMERATORS:  # pragma: no cover — loader constrains kinds
         raise MarketCapError(f"no numerator rule for {key}")
     ev = dipnot.for_screen(kind) if dipnot is not None else None
-    if screen.denominator_kind == "total_assets":
-        named = face_label_impure(stmt, kind, ev, lexicon_for(ruleset))
-        num = _NUMERATORS[key](stmt, ev, tam, named=named)
-    else:
-        num = _NUMERATORS[key](stmt, ev, tam)
+    num = _NUMERATORS[key](stmt, ev, tam)
     den, den_info = _denominator(stmt, screen, market_cap)
     value_pct = round_pct(num.upper, den)
     lower_pct = round_pct(num.lower, den)
