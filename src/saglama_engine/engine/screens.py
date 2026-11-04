@@ -62,6 +62,7 @@ from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
+from . import bekletme
 from .dipnot import (
     CATEGORY_LABEL_TR,
     FOOTNOTE_NOTE_TR,
@@ -603,6 +604,10 @@ FACE_DERIVATIVE_CLAUSE = {"varlik": "5.1", "borc": "4.1"}
 
 
 def _face_derivatives(stmt: ParsedStatement, kind: str) -> Decimal:
+    # a listed screen keeps its published lower bound until the rest of its
+    # correction is reproduced and confirmed (engine/bekletme.py, the two-reader rule)
+    if bekletme.held(stmt.ticker, bekletme.statement_sha256(stmt), kind, "turev_alt_sinir"):
+        return Decimal(0)
     value = stmt.captions.get(FACE_DERIVATIVE_CAPTION[kind], Decimal(0))
     return value if value > 0 else Decimal(0)
 

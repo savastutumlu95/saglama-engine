@@ -57,6 +57,7 @@ from decimal import Decimal, DecimalException, Inexact, InvalidOperation, Overfl
 from pathlib import Path
 from typing import Any
 
+from . import bekletme as _bekletme
 from .errors import MarketCapError, StatementError
 
 # --------------------------------------------------------------------------- #
@@ -484,7 +485,7 @@ def _caption_key(text: str) -> str:
     return ir_parser.strip_not_ref(key)[0]
 
 
-def is_lease_caption(text: str) -> bool:
+def is_lease_caption(text: str, *, legacy: bool = False) -> bool:
     """A balance-sheet caption that names a lease liability and nothing else:
     the reader's own lease families (``ir.parse._extra_liability_category``:
     «Kiralama İşlemlerinden Borçlar», «… Kaynaklanan Yükümlülükler»,
@@ -497,6 +498,11 @@ def is_lease_caption(text: str) -> bool:
     if ir_parser._extra_liability_category(caption) in ("kiralama_borclari", "finansal_kiralama_borclari"):
         return True
     clean = ir_parser._financial_liability_caption(caption).strip()
+    if legacy:
+        # the published rule before the 04.11.2026 fix round, kept for a screen
+        # on hold (engine/bekletme.py): no prefix, plural wordings only
+        return (clean.startswith(("kiralama ", "finansal kiralama ", "operasyonel kiralama "))
+                and any(w in clean for w in ("borclar", "borclanmalar", "yukumlulukler", "yukumlukler")))
     # a sub-row names its counterparty and its maturity before the lease word
     # (red team 4.11.2026, class U02: TKNSA 30.06.2026 p5 «-İlişkili Olmayan
     # Taraflara Uzun Vadeli Kiralama Yükümlülükleri», PETKM p5 «- İlişkili
@@ -1063,13 +1069,17 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
     # confirmed ones under 6J, Rehber 6.2)
     covered_leases: list[dict[str, Any]] = []
     seen_leases: set[tuple[Any, ...]] = set()
+    # a borç screen on hold reads lease sub-rows with the published rule
+    # (engine/bekletme.py): covered rows only, the published wording test
+    lease_legacy = _bekletme.held(ticker, (src or {}).get("sha256") if isinstance(src, dict) else None,
+                                  "borc", "kiralama_alt_satir")
     for cap in BORROWING_CAPTIONS:
         for code in _parser_codes(cap):
             parent = items.get(code)
             if not isinstance(parent, dict) or parent.get("value") is None:
                 continue
-            for row in _lease_candidate_rows(parent):
-                if not is_lease_caption(str(row.get("caption_text") or "")):
+            for row in _lease_candidate_rows(parent, legacy=lease_legacy):
+                if not is_lease_caption(str(row.get("caption_text") or ""), legacy=lease_legacy):
                     continue
                 key = (row.get("page"), row.get("row_index"), code)
                 if key in seen_leases:
@@ -1138,7 +1148,7 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
     return out
 
 
-def _lease_candidate_rows(parent: dict[str, Any]) -> list[dict[str, Any]]:
+def _lease_candidate_rows(parent: dict[str, Any], *, legacy: bool = False) -> list[dict[str, Any]]:
     """The sub-rows of a retained borrowing caption that may be lease rows:
     the parser's covered rows under a valued caption, and the leaves of an
     amount-less caption the parser valued by its sub-rows (``decomposition``:
@@ -1147,6 +1157,8 @@ def _lease_candidate_rows(parent: dict[str, Any]) -> list[dict[str, Any]]:
     no row number for it, so its place in the caption («d1», «d2» …) names it.
     The leaves sum exactly to the caption's value (the parser's own proof)."""
     rows = [r for r in parent.get("covered_financial_liabilities") or [] if isinstance(r, dict)]
+    if legacy:
+        return rows
     leaves = parent.get("decomposition") or []
     if not isinstance(leaves, list):
         return rows

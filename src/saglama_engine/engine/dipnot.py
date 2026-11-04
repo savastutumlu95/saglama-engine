@@ -70,6 +70,7 @@ unknown note number as a question mark.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 import unicodedata
@@ -80,6 +81,7 @@ from typing import Any
 
 import yaml
 
+from . import bekletme
 from .errors import DipnotError, RulesetError
 from .rulesets import DEFAULT_RULESETS_DIR
 from .statements import (
@@ -384,6 +386,9 @@ class Lexicon:
     default_category: str
     source_path: Path
     raw: dict[str, Any] = field(repr=False)
+    # screens on which the joined-label rule keeps its published behaviour for
+    # one record (engine/bekletme.py, rule «iki_kalem»; set by build_evidence)
+    joined_rule_off: frozenset[str] = frozenset()
 
     def rate_basis(self) -> Basis | None:
         """The Rehber 6.1 basis the rate rule cites (from the faiz rule); None
@@ -529,8 +534,9 @@ class Lexicon:
                 matched,
             )
         rule, category, overridden, mixed = winners[0]
-        if not mixed and ((category == "faiz" and self._joins_other_item(lab, screen))
-                          or (category == "uygun" and self._joins_faiz_item(lab, screen))):
+        if not mixed and screen not in self.joined_rule_off and (
+                (category == "faiz" and self._joins_other_item(lab, screen))
+                or (category == "uygun" and self._joins_faiz_item(lab, screen))):
             return Classification(
                 "belirsiz", MIXED_RULE_ID, None, None,
                 f"{rule.id}: {JOINED_ITEMS_NOTE_TR}.", matched,
@@ -1156,6 +1162,9 @@ def build_evidence(stmt: ParsedStatement, doc: NotesDocument, lexicon: Lexicon) 
         by_caption.setdefault(note.caption, []).append(note)
     source = {"sha256": doc_sha or None, "extractor_version": doc.extractor_version,
               "file": str(doc.source.get("file") or "")}
+    joined_off = bekletme.held_screens(stmt.ticker, stmt_sha or None, "iki_kalem")
+    if joined_off:
+        lexicon = dataclasses.replace(lexicon, joined_rule_off=joined_off)
     screens: dict[str, ScreenEvidence] = {}
     for kind in SCREEN_KINDS:
         caps = {
