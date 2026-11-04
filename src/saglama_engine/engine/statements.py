@@ -1070,6 +1070,26 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
                     "confirmed": current_cell_confirms(row.get("value"), row.get("raw_values"),
                                                        parent.get("period_column")),
                 })
+            # 04.11.2026 (9A adjudication P9): a borrowing heading printed without an
+            # amount is valued by its sub-rows (``decomposition``, summed exactly); its
+            # lease sub-rows are the caption's lease rows like the covered ones above
+            # (TRALT 30.06.2026 p6: «Kısa vadeli borçlanmalar» over «- Kiralama
+            # işlemlerinden borçlar 32.711» alone; TRENJ p6 «… 1.953» beside bank loans)
+            for n, leaf in enumerate(parent.get("decomposition") or []):
+                if not isinstance(leaf, dict) or not is_lease_caption(str(leaf.get("caption") or "")):
+                    continue
+                key = (parent.get("page"), f"d{n + 1}", code)
+                if key in seen_leases:
+                    continue
+                seen_leases.add(key)
+                covered_leases.append({
+                    "caption": cap, "parent_code": code, "parent_value": parent.get("value"),
+                    "caption_text": str(leaf.get("caption") or "").strip(),
+                    "value": leaf.get("value"), "page": parent.get("page"), "row_index": f"d{n + 1}",
+                    "basis": "decomposition_leaf",
+                    "confirmed": current_cell_confirms(leaf.get("value"), leaf.get("raw_values"),
+                                                       parent.get("period_column")),
+                })
     # the debt rows the read placed in each liability section, and the section
     # subtotals it found (engine/okuma.py checks one against the other)
     section_debt: dict[str, Decimal] = {}
