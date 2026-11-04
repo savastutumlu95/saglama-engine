@@ -141,6 +141,7 @@ MIXED_ROW_NOTE_TR = ("satır ya da açıklaması tutarı katılım esaslı kalem
 # the interest of one loan («Uzun vadeli kredilerin anapara taksitleri ve
 # faizleri») are one instrument, not two items, and stay decided.
 _FUND_WORD = re.compile(r"\bfon(?:u|lar\w*)?\b")
+_INTEREST_ONLY = re.compile(r"^(?:\w+ )?faiz\w*(?: tahakkuk\w*| gider\w*)?$")
 _ITEM_SPLIT = re.compile(r"\s(?:ile|ve|veya)\s|,")
 JOINED_ITEMS_NOTE_TR = ("satır adı ayrı kalemleri birlikte adlandırıyor ve tutar kalemlere bölünmemiş; "
                         "satır belirsiz sayıldı")
@@ -162,7 +163,7 @@ FOOTNOTE_NOTE_TR = "satır adı kalemi adlandırmıyor; satırın dipnot açıkl
 # saglama_engine.ir.notes.INFO_CLASSES; a test pins the two together)
 NOTE_INFO_CLASSES = frozenset({
     "ref_derived", "ref_missing", "ref_mismatch", "subtotal_collapsed", "region_open", "table_choice",
-    "joint_reconciled", "rate_rows", "bilanco_rows",
+    "joint_reconciled", "rate_rows", "bilanco_rows", "face_line_excluded",
 })
 # extractor failure class -> Turkish reason (professional register, sentence case)
 NOTE_REASON_TR: dict[str, str] = {
@@ -221,6 +222,16 @@ NOTE_KEY_TO_CAPTION: dict[str, str] = {
 # --------------------------------------------------------------------------- #
 _TR_CASE = str.maketrans({"İ": "i", "I": "ı"})
 _QUOTE_MARKS = str.maketrans({"’": "'", "‘": "'", "`": "'", "´": "'"})
+
+
+# words a PDF text layer prints without the space between them, read as the
+# two words for matching only (the label itself stays as printed): «-Vadelimevduat
+# 1.651.286», «-Vadesizmevduat 735.197» (ZOREN 30.06.2026 Dipnot 4 p29)
+_GLUED_LABEL_WORDS = re.compile(r"\b(vadeli|vadesiz)(?=mevduat)")
+
+
+def _unglue_label(text: str) -> str:
+    return _GLUED_LABEL_WORDS.sub(r"\1 ", text)
 
 
 def normalise_label(text: Any) -> str:
@@ -438,11 +449,30 @@ class Lexicon:
                 return True
         return False
 
+    def _joins_faiz_item(self, lab: str, screen: str) -> bool:
+        """True when ``lab`` joins its clean item with an item the lexicon
+        decides as interest-bearing by a rule of its own («Tahvil ve sukuk»:
+        the bonds are faiz, the sukuk clean, the amount not split; KARSN
+        30.06.2026 Not 7 p38). gelir_kalemleri v3: a participation wording
+        decides a row only when it covers the whole row."""
+        parts = [p.strip(" -–—*()[]") for p in _ITEM_SPLIT.split(f" {lab} ")]
+        parts = [p for p in parts if p]
+        if len(parts) < 2:
+            return False
+        # the interest of the instrument the row names («… finansal kiralama
+        # borçlarının anapara taksitleri ve faizleri», BLUME 30.06.2026 Not 8
+        # p24) is part of that instrument, not a second item
+        # (« / TL»: the reader's parent / child separator, a rate table's
+        # currency row under the same label, MEYSU 30.06.2026)
+        return any(self._part_category(part, screen) == ("faiz", True)
+                   and not _INTEREST_ONLY.match(part.split(" / ")[0].strip())
+                   for part in parts)
+
     def classify(self, label: Any, footnote: Any, screen: str) -> Classification:
         """Classify one note row for one screen (see module docstring)."""
         if screen not in SCREEN_KINDS:
             raise ValueError(f"unknown screen kind {screen!r}")
-        lab = normalise_label(label)
+        lab = _unglue_label(normalise_label(label))
         foot = normalise_label(footnote)
         both = (lab + " " + foot).strip()
         candidates = self._candidates(lab, both, screen, foot)
@@ -469,7 +499,8 @@ class Lexicon:
                 matched,
             )
         rule, category, overridden, mixed = winners[0]
-        if category == "faiz" and not mixed and self._joins_other_item(lab, screen):
+        if not mixed and ((category == "faiz" and self._joins_other_item(lab, screen))
+                          or (category == "uygun" and self._joins_faiz_item(lab, screen))):
             return Classification(
                 "belirsiz", MIXED_RULE_ID, None, None,
                 f"{rule.id}: {JOINED_ITEMS_NOTE_TR}.", matched,
