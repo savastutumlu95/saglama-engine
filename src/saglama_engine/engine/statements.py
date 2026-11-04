@@ -51,7 +51,7 @@ import json
 import re
 from copy import deepcopy
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from decimal import Decimal, DecimalException, Inexact, InvalidOperation, Overflow, localcontext
 from pathlib import Path
@@ -370,6 +370,15 @@ class ParsedStatement:
     # of its own section is not the printed total, PETKM 30.06.2026 p5).
     section_debt: dict[str, Decimal] = field(default_factory=dict)
     section_subtotals: dict[str, Decimal] = field(default_factory=dict)
+    # The finance and investment lines the reader found printed net (AMB-12:
+    # «… (net)», «Gelirler ve Giderler», «Gelirleri / (Giderleri)») or printed as
+    # an expense line only, whose gross income the face does not prove (parser
+    # >= 0.4.21.6.6, ``net_income_evidence`` / ``expense_income_evidence``).
+    # Each: the engine caption, the parser code, presentation, page, caption
+    # text, the current-period net amount (or None) and the note reference. The
+    # engine counts a gross income only through the note of such a line
+    # (engine/dipnot.py ``net_presentation_gross``); the line itself is never income.
+    net_income_lines: tuple[dict[str, Any], ...] = ()
 
     def __post_init__(self) -> None:
         _validate_liability_evidence(self)
@@ -1154,6 +1163,7 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
         "section_debt": {k: str(v) for k, v in section_debt.items()},
         "section_subtotals": {k: str(v) for k, v in section_subtotals.items()},
     }
+    out["net_income_lines"] = _net_income_lines_from_ir(data, ctx)
     component_rows = any(code in items and isinstance(items[code], dict)
                          and items[code].get("value") not in (None, 0)
                          for codes in _IR_PARSER_COMPONENTS.values() for code in codes)
@@ -1357,6 +1367,7 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
         covered_leases=_covered_leases(data.get("covered_leases"), ctx),
         section_debt=_section_amounts(data.get("section_debt"), ctx, "section_debt"),
         section_subtotals=_section_amounts(data.get("section_subtotals"), ctx, "section_subtotals"),
+        net_income_lines=_net_income_lines(data.get("net_income_lines"), ctx),
     )
 
 
@@ -1366,6 +1377,72 @@ def _covered_leases(value: Any, ctx: str) -> tuple[dict[str, Any], ...]:
     if not isinstance(value, list) or any(not isinstance(r, dict) for r in value):
         raise StatementError(f"{ctx}: 'covered_leases' must be a list of mappings")
     return tuple(deepcopy(r) for r in value)
+
+
+# parser code of a net or expense line -> the engine caption whose gross it hides
+_NET_LINE_CAPTIONS = {"finansman_gelirleri": "finansman_gelirleri",
+                      "yatirim_faaliyetlerinden_gelirler": "yatirim_faaliyet_gelirleri"}
+_NET_LINE_KEYS = ("caption", "parser_code", "presentation", "page", "caption_text", "value", "dipnot_ref")
+
+
+def _net_income_lines_from_ir(data: dict[str, Any], ctx: str) -> list[dict[str, Any]]:
+    """The reader's net-only lines whose gross the face does not prove, and its
+    finance/investment expense lines when the face prints neither the gross
+    caption nor a net line of that kind (parser >= 0.4.21.6.6)."""
+    lines: list[dict[str, Any]] = []
+    for key, expense in (("net_income_evidence", False), ("expense_income_evidence", True)):
+        rows = data.get(key) or []
+        if not isinstance(rows, list):
+            raise StatementError(f"{ctx}: {key!r} must be a list")
+        for row in rows:
+            if not isinstance(row, dict) or row.get("gross_income_proven_on_statement"):
+                continue
+            if expense and row.get("net_line_on_statement"):
+                continue
+            code = str(row.get("gross_income_code") or "")
+            if code not in _NET_LINE_CAPTIONS:
+                continue
+            lines.append({
+                "caption": _NET_LINE_CAPTIONS[code], "parser_code": code,
+                "presentation": "expense_line" if expense else "net_line",
+                "page": row.get("page"), "caption_text": str(row.get("caption_text") or ""),
+                "value": row.get("value"), "dipnot_ref": row.get("dipnot_ref"),
+            })
+    return lines
+
+
+def _net_income_lines(value: Any, ctx: str) -> tuple[dict[str, Any], ...]:
+    if value is None:
+        return ()
+    if not isinstance(value, list) or any(not isinstance(r, dict) for r in value):
+        raise StatementError(f"{ctx}: 'net_income_lines' must be a list of mappings")
+    out = []
+    for row in value:
+        if row.get("caption") not in _NET_LINE_CAPTIONS.values():
+            raise StatementError(f"{ctx}: net income line names {row.get('caption')!r}, not a 4C caption")
+        amount = row.get("value")
+        if amount is not None and (isinstance(amount, bool) or not isinstance(amount, int)):
+            raise StatementError(f"{ctx}: net income line amount {amount!r} is not a whole number")
+        out.append({k: deepcopy(row.get(k)) for k in _NET_LINE_KEYS})
+    return tuple(out)
+
+
+def with_net_income_gross(stmt: "ParsedStatement", gross: dict[str, Decimal]) -> "ParsedStatement":
+    """The statement with the gross income a net-only line hides, read from its
+    note (engine/dipnot.py ``net_presentation_gross``), set as the caption the
+    face does not print. Only a caption the statement reads as 0 and names in
+    ``net_income_lines`` is set; anything else is refused."""
+    if not gross:
+        return stmt
+    named = {line["caption"] for line in stmt.net_income_lines}
+    captions = dict(stmt.captions)
+    for cap, value in gross.items():
+        if cap not in named:
+            raise StatementError(f"{stmt.ticker}: {cap} has no net-only line on the statement")
+        if captions.get(cap, Decimal(0)) != 0:
+            raise StatementError(f"{stmt.ticker}: {cap} is printed on the statement; a net line's gross is not added")
+        captions[cap] = _num(value, f"{stmt.ticker} net-line gross {cap}")
+    return replace(stmt, captions=captions)
 
 
 def _section_amounts(value: Any, ctx: str, key: str) -> dict[str, Decimal]:
