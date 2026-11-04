@@ -136,7 +136,10 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
     CaptionSpec("nakit_ve_nakit_benzerleri", "bilanco", None,
                 ("nakit ve nakit benzerleri",
                  # 0.4.20: ECZYT 30.09.2026 p3 prints the singular «Nakit ve nakit benzeri»
-                 "nakit ve nakit benzeri")),
+                 "nakit ve nakit benzeri",
+                 # BESTE 30.09.2026 (KAP 1689906) PDF p3 prints «Nakit ve
+                 # Benzerleri»; unread, the cash anchor was missing (partial)
+                 "nakit ve benzerleri")),
     # «Finansal varlıklar» is the same template line in some issuers' wording
     # (SEGMN 30.06.2026 p5, dönen: note 5 «Finansal varlıklar»; 0.4.20)
     CaptionSpec("finansal_yatirimlar_donen", "bilanco", "donen",
@@ -212,7 +215,12 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
                  # p6 «TOPLAM YÜKÜMLÜKLER VE ÖZKAYNAKLAR» (the issuer's spelling of
                  # «yükümlülükler»); the balance identity still has to hold
                  "toplam kaynaklar ve ozkaynaklar",
-                 "toplam yukumlukler ve ozkaynaklar")),
+                 "toplam yukumlukler ve ozkaynaklar",
+                 # BESTE 30.09.2026 p4, MERKO 30.09.2026 p4 and DOGUB
+                 # 30.06.2026 p5 close the side with the singular «TOPLAM
+                 # YÜKÜMLÜLÜK VE ÖZKAYNAKLAR»; unread, the balance identity
+                 # was never checked (toplam_kaynaklar not found)
+                 "toplam yukumluluk ve ozkaynaklar")),
     # ---- gelir tablosu (4C + 4E) ----
     CaptionSpec("hasilat", "gelir", None, ("hasilat", "satis gelirleri", "hasilat, net",
                                           "net satislar", "net satis gelirleri", "satis gelirleri (net)",
