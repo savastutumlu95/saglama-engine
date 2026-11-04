@@ -57,6 +57,7 @@ from decimal import Decimal, DecimalException, Inexact, InvalidOperation, Overfl
 from pathlib import Path
 from typing import Any
 
+from ..ir import kaynak
 from .errors import MarketCapError, StatementError
 
 # --------------------------------------------------------------------------- #
@@ -387,6 +388,12 @@ class ParsedStatement:
     @property
     def label(self) -> str:
         return self.period_label or derive_period_label(self.period_end)
+
+    @property
+    def kaynak_turu(self) -> str:
+        """The record's source kind: the most cautious of its sources'
+        (``kap`` > ``bilinmiyor`` > ``ir``; ``bilinmiyor`` without a source)."""
+        return kaynak.en_temkinli(s.get("kaynak_turu") for s in self.sources)
 
     @property
     def tl_multiplier(self) -> Decimal | None:
@@ -916,8 +923,20 @@ def _repair_note_number_amounts(
     return repaired, fixed
 
 
+def _kaynak_turu(source: dict[str, Any], ticker: str, ctx: str, etiket_beyani: bool = False) -> str:
+    """The source's kind against the active target book (ir/kaynak.py)."""
+    try:
+        return kaynak.kaynak_turu(source, ticker, etiket_beyani=etiket_beyani)
+    except kaynak.KaynakHatasi as exc:
+        raise StatementError(f"{ctx}: {exc}") from exc
+
+
 def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict[str, Any]:
     """IR-parser output -> the engine statement shape.
+
+    The source's ``kaynak_turu`` and default label come from its provenance and
+    the active target book (``ir/kaynak.py``; ``ir/targets.yaml`` unless a
+    caller set another with ``kaynak.hedef_kitabi``).
 
     Only ``parse_confidence == "full"`` files are accepted: the parser asserts
     all anchor captions + period + (where present) the balance identity — under
@@ -1008,7 +1027,14 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
     # Keep fetched_at, published_at, file/path and legacy source fields exactly
     # as recorded. Neither the report period nor parsed_at proves publication.
     source = dict(src)
-    source.setdefault("label", f"{ticker} finansal rapor {period_end} (şirket IR sitesi)")
+    # The label names where the document came from (ir/kaynak.py): a KAP copy
+    # says «KAP bildirimi <no>», the company's own site «şirket IR sitesi», a
+    # document the target book cannot tie to the company names no publisher.
+    # Before 4 Nov 2026 every source got «şirket IR sitesi».
+    turu = _kaynak_turu(source, ticker, ctx)
+    source["kaynak_turu"] = turu
+    source.setdefault("label", kaynak.kaynak_etiketi(
+        ticker, period_end, turu, kaynak.kaynak_bildirimi(source) if turu == kaynak.KAP else None))
     source.setdefault("url", None)
     source.setdefault("sha256", None)
     if "date" not in source:
@@ -1131,7 +1157,10 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
     Accepts both the canonical engine shape and the IR-parser output shape
     (auto-adapted via :func:`adapt_ir_parser_output`).
     """
-    if looks_like_ir_parser_output(data):
+    # every source gets its kaynak_turu (ir/kaynak.py) below; a label saying
+    # «şirket IR sitesi» on a document not on the company's own site is refused
+    ir_shape = looks_like_ir_parser_output(data)
+    if ir_shape:
         data = adapt_ir_parser_output(data, origin)
     ctx = f"statement {origin}"
     for req in ("ticker", "period_end", "unit", "captions"):
@@ -1243,6 +1272,19 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
         raise StatementError(f"{ctx}: 'sources' must be a list")
     if any(not isinstance(s, dict) for s in sources_in):
         raise StatementError(f"{ctx}: each source must be a mapping")
+    sources: list[dict[str, Any]] = []
+    for s in sources_in:
+        s = dict(s)
+        # a hand-built statement's «(şirket IR sitesi)» is its curator's claim
+        # unless KAP evidence contradicts it; an IR read's label was set above
+        turu = _kaynak_turu(s, str(data["ticker"]), ctx, etiket_beyani=not ir_shape)
+        if kaynak.ir_ibareli(s.get("label")) and turu != kaynak.IR:
+            raise StatementError(
+                f"{ctx}: source {s.get('url')!r} is labelled {s.get('label')!r} but its provenance "
+                f"is {turu!r}; a document is named «{kaynak.IR_IBARESI}» only when it is on the "
+                "company's own site (ir/kaynak.py)")
+        s["kaynak_turu"] = turu
+        sources.append(s)
 
     return ParsedStatement(
         ticker=str(data["ticker"]).upper(),
@@ -1253,7 +1295,7 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
         adjustments=adjustments,
         breakdowns=breakdowns,
         period_label=str(data.get("period_label", "")),
-        sources=tuple(dict(s) for s in sources_in),
+        sources=tuple(sources),
         consolidated=data.get("consolidated"),
         audit=str(data.get("audit", "")),
         note=str(data.get("note", "")),
@@ -1290,17 +1332,27 @@ def _optional_flag(value: Any, ctx: str, key: str) -> bool | None:
     raise StatementError(f"{ctx}: {key!r} must be true, false or absent")
 
 
-def load_statement(path: Path) -> ParsedStatement:
+def load_statement(path: Path, *, raw_ir: Path | None = None,
+                   targets_path: Path | None = None) -> ParsedStatement:
+    """Load one statement file. ``raw_ir``: the archive root holding
+    ``<TICKER>/manifest.json``; an IR read written before the parser recorded
+    its document's provenance gets it from there. ``targets_path``: the target
+    book its sources are named against (default ``ir/targets.yaml``; ``ir/kaynak.py``)."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
         raise StatementError(f"statement {path}: invalid JSON: {exc}") from exc
     if not isinstance(data, dict):
         raise StatementError(f"statement {path}: top level must be a mapping")
-    return parse_statement(data, origin=str(path.name))
+    if raw_ir is not None and looks_like_ir_parser_output(data) and isinstance(data.get("source"), dict):
+        data = {**data, "source": kaynak.manifestten_tamamla(
+            data["source"], str(data.get("ticker", "")), raw_ir)}
+    with kaynak.hedef_kitabi(targets_path):
+        return parse_statement(data, origin=str(path.name))
 
 
-def scan_parsed_dir(parsed_dir: Path) -> tuple[list[ParsedStatement], list[tuple[Path, str]]]:
+def scan_parsed_dir(parsed_dir: Path, *, raw_ir: Path | None = None,
+                    targets_path: Path | None = None) -> tuple[list[ParsedStatement], list[tuple[Path, str]]]:
     """Load every ``*.json`` in the dir; failures are collected, never dropped."""
     ok: list[ParsedStatement] = []
     failed: list[tuple[Path, str]] = []
@@ -1308,7 +1360,7 @@ def scan_parsed_dir(parsed_dir: Path) -> tuple[list[ParsedStatement], list[tuple
         return ok, failed
     for p in sorted(parsed_dir.glob("*.json")):
         try:
-            ok.append(load_statement(p))
+            ok.append(load_statement(p, raw_ir=raw_ir, targets_path=targets_path))
         except StatementError as exc:
             failed.append((p, str(exc)))
     return ok, failed
