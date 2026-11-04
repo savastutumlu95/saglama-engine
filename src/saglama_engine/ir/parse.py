@@ -14,7 +14,7 @@ import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal
 
-PARSER_VERSION = "0.4.21.2"
+PARSER_VERSION = "0.4.21.3"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -145,7 +145,10 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
     CaptionSpec("finansal_yatirimlar_donen", "bilanco", "donen",
                 ("finansal yatirimlar", "finansal varliklar")),
     CaptionSpec("finansal_yatirimlar_duran", "bilanco", "duran",
-                ("finansal yatirimlar", "finansal varliklar")),
+                ("finansal yatirimlar", "finansal varliklar",
+                 # 0.4.21: the older wording of the same line, DYOBY 30.09.2026
+                 # p3 «Satılmaya Hazır Finansal Yatırımlar 4.845.954» (duran)
+                 "satilmaya hazir finansal yatirimlar")),
     CaptionSpec("turev_araclar_varlik_donen", "bilanco", "donen",
                 ("turev araclar", "turev finansal araclar", "turev finansal varliklar")),
     CaptionSpec("turev_araclar_varlik_duran", "bilanco", "duran",
@@ -165,7 +168,10 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
                  "ozkaynak yontemi ile degerlenen yatirimlar",
                  "ozkaynak yontemi ile degerlenen finansal yatirimlar",
                  "ozkaynak yonetimiyle degerlenen yatirimlar",
-                 "ozkaynak yontemiyle muhasebelestirilen yatirimlar")),
+                 "ozkaynak yontemiyle muhasebelestirilen yatirimlar",
+                 # 0.4.21: NATEN 30.06.2026 p5 «Özkaynak yöntemiyle değerlenen
+                 # finansal yatırımlar 17.804.566»
+                 "ozkaynak yontemiyle degerlenen finansal yatirimlar")),
     CaptionSpec("istirakler_yatirimlar", "bilanco", None,
                 ("istirakler, is ortakliklari ve bagli ortakliklardaki yatirimlar",
                  "istirakler is ortakliklari ve bagli ortakliklardaki yatirimlar",
@@ -277,11 +283,13 @@ _TRAILING_NOT_REF = re.compile(r"\s*\(?\bnot[.:]?\s*\d+([.,]\d+)*[a-z]?\)?\s*$")
 # A lettered sub-note reference printed after the caption («Hasılat 14a»,
 # and with a dot, «Esas Faaliyetlerden Diğer Gelirler 25.a», KPEKS 31.03.2026
 # p9, 0.4.20),
-# «Diğer Borçlar 7b», «Kısa Vadeli Karşılıklar 13a», HEKTS 30.06.2026 p4-6).
+# «Diğer Borçlar 7b», «Kısa Vadeli Karşılıklar 13a», HEKTS 30.06.2026 p4-6),
+# and with a hyphen (0.4.21: «Kısa Vadeli Borçlanmalar 25-c», «Türev Araçlar
+# 25-a», MAGEN, NATEN and ESEN 30.06.2026 p6).
 # An amount never carries a letter, so the token is the row's note reference
 # on every row it ends; kept in the caption it hid the revenue anchor and both
 # «Diğer Borçlar» rows of the 6I sum.
-_TRAILING_LETTERED_REF = re.compile(r"\s+([1-9]\d?\.?[a-z])$")
+_TRAILING_LETTERED_REF = re.compile(r"\s+([1-9]\d?[.\-]?[a-z])$")
 
 
 def strip_not_ref(caption_norm: str) -> tuple[str, str | None]:
