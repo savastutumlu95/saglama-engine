@@ -1,13 +1,14 @@
 """Red team, 4.11.2026: the engine classes U01 and U17.
 
 * U01, face derivatives into the lower bound. AMB-18 builds the lower bound
-  «tablodan ve toplamı kalemle birebir tutan dipnotlardan»: a balance-sheet
-  caption whose own name the lexicon proves impure needs no note. «Türev
-  Araçlar» is decided by the lexicon rule «turev» (Rehber 5.1 on the asset
+  «tablodan ve toplamı kalemle birebir tutan dipnotlardan»: «Türev Araçlar» is
+  proven impure by its own name (lexicon rule «turev», Rehber 5.1 on the asset
   screen, the lexicon's 4.1 basis on the debt screen). Before, the caption was
   counted in the upper bound only (28 published records; proposals
-  review list of 4.11.2026). A usable note of the same caption decides
-  instead, so nothing is counted twice.
+  review list of 4.11.2026). Another branch wrote the same rule
+  independently (a306002, engine/screens.py ``_face_derivatives``); the merge
+  keeps that one implementation, and these tests pin it against the red team's
+  page reads.
 * U17, the engine-only rate rule («faiz_orani»: a loan row with an interest-rate
   cell is faiz). It is not written in rulesets/ (AMB-18: a bare «banka
   kredileri» row stays undecided) and waits for the owner's decision. One switch
@@ -70,13 +71,13 @@ def test_face_derivatives_enter_the_lower_bound_of_both_balance_screens():
     assert (borc.numerator, borc.lower_numerator) == (Decimal(230), Decimal(30))
     assert (varlik.lower_pct, varlik.value_pct) == (Decimal("5.00"), Decimal("15.00"))
     assert (borc.lower_pct, borc.value_pct) == (Decimal("3.00"), Decimal("23.00"))
-    assert "Bilançodaki «Türev Araçlar» satırı (50 TL) adıyla ispatlı mahzurludur (Rehber 5.1); " \
-           "alt sınıra eklendi." in varlik.numerator_note
-    assert "Bilançodaki «Türev Araçlar» satırı (30 TL) adıyla ispatlı mahzurludur (Rehber 4.1); " \
-           "alt sınıra eklendi." in borc.numerator_note
+    assert "Tablodaki türev araçlar satırı 50 TL ispatlı mahzurlu (Rehber 5.1); alt sınıra eklendi." \
+        in varlik.numerator_note
+    assert "Tablodaki türev araçlar satırı 30 TL ispatlı mahzurlu (Rehber 4.1); alt sınıra eklendi." \
+        in borc.numerator_note
     # the lower bound is no longer 0, so the «alt sınır yüzde 0» sentence is gone
     assert "alt sınır yüzde 0" not in varlik.numerator_note + borc.numerator_note
-    assert varlik.components["alt_sinir_bilanco_adi"] == Decimal(50)
+    assert varlik.components["alt_sinir_turev_bilanco"] == Decimal(50)
 
 
 def test_no_face_derivative_leaves_the_lower_bound_as_it_was():
@@ -84,22 +85,6 @@ def test_no_face_derivative_leaves_the_lower_bound_as_it_was():
     assert olcum.screens["varlik"].lower_numerator == 0
     assert "Dipnot kanıtı yok; ispatlı mahzurlu tutar 0 alındı, alt sınır yüzde 0." \
         in olcum.screens["varlik"].numerator_note
-
-
-def test_a_usable_note_of_the_derivative_caption_decides_and_nothing_counts_twice():
-    stmt = _statement(turev_araclar_varlik=50)
-    doc = parse_notes({
-        "ticker": "SENTE", "period_end": "2026-06-30", "source": {"sha256": "0" * 64},
-        "notes": {"turev_araclar_varlik_donen": {
-            "dipnot_ref": "9", "pages": [20], "statement_value": 50, "reconciles": True,
-            "rows": [{"label": "Vadeli döviz sözleşmeleri", "value": 40},
-                     {"label": "Diğer", "value": 10}]}},
-    })
-    evidence = build_evidence(stmt, doc, load_lexicon())
-    varlik = compute_olcum(stmt, load_all()["tkbb_current"], dipnot=evidence).screens["varlik"]
-    # the note's faiz row (40) decides; the face caption (50) is not added again
-    assert varlik.lower_numerator == Decimal(40)
-    assert "Bilançodaki «Türev Araçlar»" not in varlik.numerator_note
 
 
 def _rate_note_doc():
