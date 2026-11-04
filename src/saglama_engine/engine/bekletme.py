@@ -12,6 +12,17 @@ apply to every record, re-parsed or not:
 - ``iki_kalem``: a note row whose label joins two items is undecided
   (``dipnot.Lexicon.classify``, gelir_kalemleri v3).
 
+A fourth kind came with the second corrections round (duzeltme-2, 04.11.2026):
+
+- ``dipnot_ekran``: the record's notes evidence is not used on the named screen,
+  so the screen keeps the figure published from the statement alone
+  (``dipnot.build_evidence``). It exists for a record whose re-read is confirmed
+  on its other screens while on this one it moves a bound only part of the way
+  (SASA 30.06.2026: the re-read moves the borç lower bound to 3,70 % from the
+  issued bonds alone, while both blind readers also count the «Faiz tahakkuku»
+  rows of the bank-loan detail table on p.20, 4,25 %; the reader does not read
+  that table yet).
+
 On most records the new figure is exactly the corrected value two blind readers
 derived. On a few the rule moves a bound only part of the way (the rest of the
 correction still needs a reader fix), or moves a bound no reader has checked.
@@ -35,7 +46,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-RULES = ("turev_alt_sinir", "kiralama_alt_satir", "iki_kalem")
+RULES = ("turev_alt_sinir", "kiralama_alt_satir", "iki_kalem", "dipnot_ekran")
 SCREENS = ("gelir", "varlik", "borc")
 PATH_ENV = "SAGLAMA_YAYIN_BEKLETME"
 DEFAULT_PATH = Path(__file__).resolve().parents[2] / "data" / "curated" / "yayin_bekletme.json"

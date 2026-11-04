@@ -186,7 +186,7 @@ FOOTNOTE_NOTE_TR = "satır adı kalemi adlandırmıyor; satırın dipnot açıkl
 NOTE_INFO_CLASSES = frozenset({
     "ref_derived", "ref_missing", "ref_mismatch", "subtotal_collapsed", "region_open", "table_choice",
     "joint_reconciled", "rate_rows", "bilanco_rows", "face_line_excluded", "table_topic", "face_lines",
-    "detail_table",
+    "detail_table", "subtotal_joined",
 })
 # extractor failure class -> Turkish reason (professional register, sentence case)
 NOTE_REASON_TR: dict[str, str] = {
@@ -1165,8 +1165,13 @@ def build_evidence(stmt: ParsedStatement, doc: NotesDocument, lexicon: Lexicon) 
     joined_off = bekletme.held_screens(stmt.ticker, stmt_sha or None, "iki_kalem")
     if joined_off:
         lexicon = dataclasses.replace(lexicon, joined_rule_off=joined_off)
+    # a release hold (engine/bekletme.py, «dipnot_ekran»): the screen keeps the
+    # figure published from the statement alone; the notes feed the other screens
+    notes_off = bekletme.held_screens(stmt.ticker, stmt_sha or None, "dipnot_ekran")
     screens: dict[str, ScreenEvidence] = {}
     for kind in SCREEN_KINDS:
+        if kind in notes_off:
+            continue
         caps = {
             cap: _caption_evidence(cap, kind, notes, stmt, lexicon, doc.condensed)
             for cap, notes in sorted(by_caption.items()) if _CAPTION_SCREEN[cap] == kind
