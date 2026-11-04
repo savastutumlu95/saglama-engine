@@ -147,7 +147,7 @@ FOOTNOTE_NOTE_TR = "satır adı kalemi adlandırmıyor; satırın dipnot açıkl
 # saglama_engine.ir.notes.INFO_CLASSES; a test pins the two together)
 NOTE_INFO_CLASSES = frozenset({
     "ref_derived", "ref_missing", "ref_mismatch", "subtotal_collapsed", "region_open", "table_choice",
-    "joint_reconciled", "rate_rows", "bilanco_rows", "face_lines", "detail_table",
+    "joint_reconciled", "rate_rows", "bilanco_rows", "face_lines", "detail_table", "split_rows",
 })
 # extractor failure class -> Turkish reason (professional register, sentence case)
 NOTE_REASON_TR: dict[str, str] = {
