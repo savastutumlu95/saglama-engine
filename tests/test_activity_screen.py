@@ -12,6 +12,7 @@ files are on this machine.
 from __future__ import annotations
 import hashlib
 import json
+from pathlib import Path
 import pytest
 from saglama_engine.engine import faaliyet as fb
 from saglama_engine.engine.errors import EngineError, RulesetError
@@ -165,9 +166,15 @@ def test_only_a_full_kafif_answer_set_is_evidence():
     assert fb.kafif_cevap_seti(None) is None
 
 
-def _blok(status, cevaplar=None, notlar=None, isaretler=None, period_end="2026-06-30"):
+def _blok(status, cevaplar=None, notlar=None, isaretler=None, period_end="2026-06-30", beyan=None):
     return fb.faaliyet_blogu(status, cevaplar=cevaplar, notlar=notlar, isaretler=isaretler,
-                             period_end=period_end, sozluk=SOZLUK)
+                             period_end=period_end, sozluk=SOZLUK, beyan=beyan)
+
+
+def _beyan(faaliyet, period="2026/6A", url="https://www.kap.org.tr/tr/kfif/4028e4a1ornek"):
+    """A record's KAFİF row as engine/export.py _load_beyan writes it (ratios do not matter here)."""
+    return {"gelir_pct": 1.0, "varlik_pct": 1.0, "borc_pct": 1.0, "period": period, "source_note": "test",
+            "source_url": url, "fetched_at": "2026-10-16T09:59:52Z", "konsolide": "Konsolide", "faaliyet": faaliyet}
 
 
 def _not(**kw):
@@ -186,9 +193,7 @@ def test_no_evidence_holds_only_the_two_positive_headlines():
 
 
 def test_a_full_answer_set_or_a_same_period_note_keeps_the_headline():
-    assert _blok("uygun", cevaplar=HAYIR) is None
-    # an EVET answer is evidence too: the run report lists it for the owner
-    assert _blok("uygun", cevaplar={**HAYIR, "q4": "EVET"}) is None
+    assert _blok("uygun", cevaplar=HAYIR, beyan=_beyan(HAYIR)) is None
     assert _blok("uygun", notlar=[_not()]) is None
     # a note of another period is not evidence for this record (no silent carry-over)
     assert _blok("uygun", notlar=[_not(period_end="2025-12-31")]) == {"durum": fb.DURUM_BEYAN_YOK}
@@ -254,3 +259,112 @@ def test_the_release_audit_accepts_the_activity_lexicon_and_rejects_a_bad_quote(
         'alinti: "Kumar ve kumar hükmündeki faaliyetler"', 'alinti: "Kumar ve şans oyunları"'), encoding="utf-8")
     report = audit_publication(**common, rulesets_dir=kopya)
     assert any(f.code == "LEXICON_ENGINE_REJECTED" and fb.LEXICON_FILE in str(f.path) for f in report.findings)
+
+
+import re as _re
+from saglama_engine.engine import cagri as _cagri
+
+
+def test_the_kafif_questions_are_the_forms_four_in_order_and_quote_the_ruleset():
+    assert SOZLUK.version == 2
+    assert [q.id for q in SOZLUK.kafif_sorulari] == list(fb.SORULAR)
+    assert all(q.evet_aykiri for q in SOZLUK.kafif_sorulari)
+    # the short names are the period call's own (engine/cagri.py FAALIYET_TR), word for word
+    assert {q.id: q.kisa for q in SOZLUK.kafif_sorulari} == _cagri.FAALIYET_TR
+    texts = [" ".join(TKBB.raw["activity_exclusions"]["quote"]["text"].split())]
+    texts += [" ".join(n.split()) for n in TKBB.raw["activity_exclusions"]["notes"]]
+    for q in SOZLUK.kafif_sorulari:
+        assert any(q.alinti in t for t in texts), q.id
+
+
+def _bozuk_sozluk(tmp_path: Path, eski: str, yeni: str) -> None:
+    src = (DEFAULT_RULESETS_DIR / fb.LEXICON_FILE).read_text(encoding="utf-8")
+    assert src.count(eski) == 1, eski
+    (tmp_path / fb.LEXICON_FILE).write_text(src.replace(eski, yeni), encoding="utf-8")
+
+
+@pytest.mark.parametrize("eski,yeni,match", [
+    # a question the form does not have, or the form's order broken
+    ("  - id: q4\n", "  - id: q5\n", "exactly"),
+    ("  - id: q1\n", "  - id: q3\n", "exactly"),
+    # «evet_aykiri» must be an explicit boolean
+    ("    evet_aykiri: true\n    alinti: \"Standart 1.8", "    evet_aykiri: \"evet\"\n    alinti: \"Standart 1.8", "true or false"),
+    # a quote the ruleset does not contain verbatim
+    ("alinti: \"Standart 1.3: Yasak faaliyet ne esas sözleşmede yazmalı ne fiilen yapılmalı.\"",
+     "alinti: \"Standart 1.3: Yasak faaliyet esas sözleşmede yazılmaz.\"", "verbatim"),
+    # the question text cannot be empty
+    ("    soru: \"Şirket esas sözleşmesinde Katılım Finansı İlkelerine uygun olmayan imtiyaz bulunuyor mu?\"",
+     "    soru: \"\"", "question text"),
+    # the basis must name a source the ruleset lists
+    ("    kaynak: kural_seti", "    kaynak: kural_seti_yok", "basis"),
+])
+def test_a_broken_kafif_question_list_cannot_load(tmp_path, eski, yeni, match):
+    _bozuk_sozluk(tmp_path, eski, yeni)
+    with pytest.raises(RulesetError, match=match):
+        fb.load_sozluk(tmp_path, TKBB)
+
+
+def test_a_lexicon_without_the_kafif_questions_cannot_load(tmp_path):
+    src = (DEFAULT_RULESETS_DIR / fb.LEXICON_FILE).read_text(encoding="utf-8")
+    (tmp_path / fb.LEXICON_FILE).write_text(src.split("\nkafif_formu:")[0] + "\n", encoding="utf-8")
+    with pytest.raises(RulesetError, match="kafif_sorulari"):
+        fb.load_sozluk(tmp_path, TKBB)
+
+
+def test_an_evet_to_a_non_compliance_question_holds_both_positive_headlines():
+    evet = {**HAYIR, "q2": "EVET"}
+    for status in ("uygun", "yakin"):
+        blok = _blok(status, cevaplar=fb.kafif_cevap_seti(evet), beyan=_beyan(evet))
+        assert blok == {"durum": fb.DURUM_KAFIF_EVET, "beyan": {
+            "donem": "2026/6A", "kaynak_url": "https://www.kap.org.tr/tr/kfif/4028e4a1ornek",
+            "sorular": [{"soru": "q2", "kisa": _cagri.FAALIYET_TR["q2"], "cevap": "EVET"}]}}
+    # the other headlines claim no ratio-only pass and stay as they are
+    for status in ("beyana_bagli", "degil"):
+        assert _blok(status, cevaplar=fb.kafif_cevap_seti(evet), beyan=_beyan(evet)) is None
+    # several «EVET» answers are listed in the form's order
+    ikili = {**HAYIR, "q4": "Evet", "q1": "EVET "}
+    blok = _blok("uygun", cevaplar=fb.kafif_cevap_seti(ikili), beyan=_beyan(ikili))
+    assert [s["soru"] for s in blok["beyan"]["sorular"]] == ["q1", "q4"]
+
+
+def test_an_evet_counts_on_its_own_even_in_a_partial_answer_set():
+    # fail-closed: an unreadable neighbour is no reason to overlook the company's own «EVET»
+    kismi = {"q1": "", "q2": "EVET", "q3": None, "q4": "okunamadı"}
+    assert fb.kafif_cevap_seti(kismi) is None
+    blok = _blok("uygun", cevaplar=None, beyan=_beyan(kismi))
+    assert blok["durum"] == fb.DURUM_KAFIF_EVET and [s["soru"] for s in blok["beyan"]["sorular"]] == ["q2"]
+    # a partial set without any «EVET» is still no evidence
+    assert _blok("uygun", cevaplar=None, beyan=_beyan({"q1": "HAYIR"})) == {"durum": fb.DURUM_BEYAN_YOK}
+
+
+def test_a_flag_keeps_its_own_state_and_carries_the_declaration_too():
+    flags = fb.satirlari_tara(["Grubun ana faaliyet konusu bira ve malt üretimidir."], SOZLUK)
+    evet = {**HAYIR, "q1": "EVET", "q4": "EVET"}
+    blok = _blok("uygun", cevaplar=fb.kafif_cevap_seti(evet), isaretler=flags, beyan=_beyan(evet))
+    assert blok["durum"] == fb.DURUM_ISARET and blok["isaretler"]
+    assert [s["soru"] for s in blok["beyan"]["sorular"]] == ["q1", "q4"]
+    # a flag with a HAYIR declaration carries no declaration block
+    assert "beyan" not in _blok("uygun", cevaplar=HAYIR, isaretler=flags, beyan=_beyan(HAYIR))
+
+
+def test_a_curated_no_adverse_activity_note_does_not_outweigh_the_companys_own_evet():
+    evet = {**HAYIR, "q2": "EVET"}
+    blok = _blok("uygun", cevaplar=fb.kafif_cevap_seti(evet), notlar=[_not()], beyan=_beyan(evet))
+    assert blok["durum"] == fb.DURUM_KAFIF_EVET
+
+
+def test_a_question_the_lexicon_marks_evet_aykiri_false_does_not_hold(tmp_path):
+    _bozuk_sozluk(tmp_path, "    evet_aykiri: true\n    alinti: \"Faaliyet alanları",
+                  "    evet_aykiri: false\n    alinti: \"Faaliyet alanları")
+    sozluk = fb.load_sozluk(tmp_path, TKBB)
+    evet = {**HAYIR, "q4": "EVET"}
+    assert fb.kafif_evet_sorulari(evet, sozluk) == []
+    assert fb.faaliyet_blogu("uygun", cevaplar=fb.kafif_cevap_seti(evet), notlar=None, isaretler=None,
+                             period_end="2026-06-30", sozluk=sozluk, beyan=_beyan(evet)) is None
+
+
+def test_only_an_https_kap_link_is_carried_and_no_figure_is():
+    evet = {**HAYIR, "q2": "EVET"}
+    blok = _blok("uygun", cevaplar=fb.kafif_cevap_seti(evet), beyan=_beyan(evet, url="http://www.kap.org.tr/x"))
+    assert blok["beyan"]["kaynak_url"] is None
+    assert not _re.search(r"\d+[.,]\d", json.dumps(blok["beyan"], ensure_ascii=False))
