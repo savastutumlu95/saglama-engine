@@ -167,7 +167,7 @@ FOOTNOTE_NOTE_TR = "satır adı kalemi adlandırmıyor; satırın dipnot açıkl
 # saglama_engine.ir.notes.INFO_CLASSES; a test pins the two together)
 NOTE_INFO_CLASSES = frozenset({
     "ref_derived", "ref_missing", "ref_mismatch", "subtotal_collapsed", "region_open", "table_choice",
-    "joint_reconciled", "rate_rows", "bilanco_rows",
+    "joint_reconciled", "rate_rows", "bilanco_rows", "face_line_excluded", "table_topic",
 })
 # extractor failure class -> Turkish reason (professional register, sentence case)
 NOTE_REASON_TR: dict[str, str] = {
@@ -438,6 +438,15 @@ class Lexicon:
             )
         top = max(c[0].priority for c in candidates)
         winners = [c for c in candidates if c[0].priority == top]
+        mixed_below = next((c for c in candidates if c[3] and c not in winners), None)
+        if mixed_below is not None and not any(c[3] for c in winners):
+            # a label that joins two products (one of them participation-based)
+            # splits the row's amount: undecided even when the rule of the
+            # participation product ranks higher («Tahvil ve sukuk», KARSN
+            # 30.06.2026 Dipnot 12: the bond rule sees the joined sukuk, the
+            # sukuk rule alone took the whole row as permissible; red team
+            # 4.11.2026, exposed when the class U03 fix made the note usable)
+            winners = [mixed_below]
         categories = {c[1] for c in winners}
         if len(categories) > 1:
             ids = ", ".join(sorted(c[0].id for c in winners))
