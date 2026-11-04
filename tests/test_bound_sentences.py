@@ -51,5 +51,5 @@ def test_a_participation_wording_decides_a_whole_row_only(lexicon, label, footno
 
 
 def test_the_lexicon_records_the_mixed_row_rule(lexicon):
-    assert lexicon.version == "2026-10.v3"
+    assert lexicon.version == "2026-11.v4"  # sürüm 4 (04.11.2026) keeps the sürüm 3 rules
     assert any("sürüm 3" in line for line in lexicon.raw["changelog"])
