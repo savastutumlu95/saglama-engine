@@ -87,6 +87,7 @@ from .rulesets import DEFAULT_RULESETS_DIR
 from .statements import (
     BORC_SUSPECTS,
     GELIR_SUSPECTS,
+    OTHER_EXTRA_LIABILITY_CAPTIONS,
     TR_CAPTIONS,
     VARLIK_SUSPECTS,
     AdjustmentItem,
@@ -1211,6 +1212,26 @@ def _caption_evidence(
     )
 
 
+def separate_line_evidence(evidence: CaptionEvidence) -> CaptionEvidence | None:
+    """A separate face line that is not a lease caption («Diğer Finansal
+    Yükümlülükler»: added whole to 6I as a precaution, method version 3) read
+    against its own note, which ties to it exactly (notes reader 0.2.4.9). The
+    note is evidence like any caption's note (AMB-14, AMB-18; the readers'
+    template: separate-line leases and the other uygun rows go to 6J, the rows
+    proven faiz to the lower bound): GMTAS 30.09.2026 Not 5 p25 «Kira
+    yükümlülükleri (Kısa vade) 17.002.543» is deducted; EKGYO 30.06.2026 Not 5
+    p23 «Faktoring işlemlerinden borçlar (*) 8.753.252» and RALYH Not 9 p30
+    «Faktoring Borçları 293.400.000» enter the lower bound (red team class U14,
+    review list of 4.11.2026, CONFIRMED by second blind readings). A row
+    decides only by the lexicon: «Kullanım hakkı yükümlülüğü (*)» (GOLDA Not 47
+    p54) proves nothing until the lexicon says so (L1). A note that decides
+    nothing is left out of the evidence, exactly as when no note was read: the
+    whole line stays in 6I and no sentence changes. None in that case."""
+    if not evidence.usable or (evidence.proven_clean <= 0 and evidence.proven_impure <= 0):
+        return None
+    return evidence
+
+
 def build_evidence(stmt: ParsedStatement, doc: NotesDocument, lexicon: Lexicon) -> DipnotEvidence:
     """Cross the notes document with the statement and the lexicon.
 
@@ -1255,6 +1276,10 @@ def build_evidence(stmt: ParsedStatement, doc: NotesDocument, lexicon: Lexicon) 
             cap: _caption_evidence(cap, kind, notes, stmt, lexicon, doc.condensed)
             for cap, notes in sorted(by_caption.items()) if _CAPTION_SCREEN[cap] == kind
         }
+        # a separate line's note is used only when it decides a row
+        for cap in OTHER_EXTRA_LIABILITY_CAPTIONS:
+            if cap in caps and separate_line_evidence(caps[cap]) is None:
+                del caps[cap]
         if caps:
             screens[kind] = ScreenEvidence(
                 kind=kind, captions=caps,
