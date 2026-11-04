@@ -105,8 +105,10 @@ def test_six_extra_codes_add_once_without_rewriting_base_captions(ir_extra, key,
     assert result.caption("kisa_vadeli_borclanmalar" if section == "kv"
                           else "uzun_vadeli_borclanmalar") == 100
     assert borc_i_sum(result) == 350
+    # a source without a URL cannot be tied to the company's site (ir/kaynak.py)
     assert result.sources[0] == ir_extra["source"] | {"url": None, "date": "2026-03-31",
-                                                   "date_basis": "statement_period"}
+                                                   "date_basis": "statement_period",
+                                                   "kaynak_turu": "bilinmiyor"}
     assert result.liability_evidence["line_items"][f"{key}_{section}"] == extra
 
 

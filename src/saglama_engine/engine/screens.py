@@ -91,6 +91,7 @@ from .statements import (
     ParsedStatement,
     _exact_sum,
 )
+from ..ir import kaynak
 
 _PCT_2 = Decimal("0.01")
 _RATIO_4 = Decimal("0.0001")
@@ -248,9 +249,20 @@ class OlcumResult:
     certainty: str = CERTAINTY_KESIN       # beyana_bagli when the roll-up is undecided
     beyana_bagli_screens: tuple[str, ...] = ()
 
+    @property
+    def kaynak_turu(self) -> str:
+        """Where the measured document came from (``ir/kaynak.py``): ``kap``,
+        ``bilinmiyor`` or ``ir``, the most cautious of the sources' (a source that
+        never passed the provenance check counts as ``bilinmiyor``)."""
+        return kaynak.en_temkinli(s.get("kaynak_turu") for s in self.sources)
+
     def to_contract_olcum(self) -> dict[str, Any]:
-        """The export contract's ``olcum`` block (universe.json companies[])."""
-        return {
+        """The export contract's ``olcum`` block (universe.json companies[]).
+
+        ``kaynak_turu`` is written only for a record not measured on the
+        company's own site (``kap`` or ``bilinmiyor``): a company-site record's
+        block, and so its page and sitemap date, stay as before. Absent = ``ir``."""
+        out = {
             "status": self.status,
             "period": self.period_label,
             "period_end": self.period_end,
@@ -262,8 +274,11 @@ class OlcumResult:
             # every screen's read is proven complete (engine/okuma.py, 17.10.2026)
             "okuma_tam": all(s.okuma_tam for s in self.screens.values()),
             "ratios": {k: s.to_contract_ratio() for k, s in self.screens.items()},
-            "sources": [dict(s) for s in self.sources],
+            "sources": [kaynak.site_kaynagi(s) for s in self.sources],
         }
+        if self.sources and self.kaynak_turu != kaynak.IR:
+            out["kaynak_turu"] = self.kaynak_turu
+        return out
 
 
 @dataclass(frozen=True)
