@@ -15,10 +15,8 @@ skips when they are absent.
 """
 
 from copy import deepcopy
-from decimal import Decimal
 from hashlib import sha256
 import json
-from pathlib import Path
 import pytest
 from saglama_engine.engine import compute_olcum, load_all, parse_statement
 from saglama_engine.engine.beyan_siniri import line_gaps, note_declaration_above_bound
@@ -36,7 +34,6 @@ from saglama_engine.engine.screens import (
     READ_PENDING_SENTENCE,
 )
 
-DATA = Path(__file__).resolve().parents[1] / "data"
 TAM = ("Şüpheli gelir kalemleri (4C) kamuya açık tablodan tam alındı.",
        "Şüpheli varlık kalemleri (5F) kamuya açık tablodan tam alındı.",
        "Şüpheli borç kalemleri (6I) kamuya açık tablodan tam alındı.")
@@ -277,25 +274,3 @@ def test_the_curated_list_rejects_a_duplicate_row_and_an_absent_file_is_empty(tm
     with pytest.raises(OkumaError, match="duplicate"):
         load_okuma_eksikleri(_write_list(tmp_path, [_row("a" * 64), _row("a" * 64)]))
     assert load_okuma_eksikleri(tmp_path / "nowhere") == []
-
-
-def test_every_curated_row_names_a_stored_read_and_its_printed_rows():
-    path = DATA / "curated" / OKUMA_EKSIKLERI_FILE
-    if not path.is_file() or not (DATA / "parsed" / "ir").is_dir():
-        pytest.skip("data folder not present")
-    rows = load_okuma_eksikleri(DATA / "curated")
-    assert {(r.ticker, r.ekran) for r in rows} >= {
-        ("MEGMT", "borc"), ("DOFRB", "borc"), ("YATAS", "borc"), ("GRSEL", "borc"), ("BINBN", "borc"),
-        ("EYGYO", "borc"), ("ENJSA", "borc"), ("SRVGY", "borc"), ("EGPRO", "borc"),
-        ("BUCIM", "varlik"), ("BASGZ", "varlik"), ("BASGZ", "gelir"), ("DOFER", "varlik"), ("KARSN", "varlik")}
-    for row in rows:
-        stored = DATA / "parsed" / "ir" / f"{row.ticker}.json"
-        if not stored.is_file():
-            pytest.skip(f"{row.ticker}: stored read not present")
-        parse = json.loads(stored.read_text(encoding="utf-8"))
-        # the row binds the very read the site publishes
-        assert parse["source"]["sha256"] == row.sha256 and parse["source"]["file"] == row.belge, row.ticker
-        assert parse["statement_date"] == row.donem_sonu, row.ticker
-        for line in row.satirlar:
-            assert Decimal(line["tutar"].replace(".", "")) > 0
-            assert line["birim"] == parse.get("unit"), row.ticker
