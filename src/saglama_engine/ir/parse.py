@@ -14,7 +14,7 @@ import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal
 
-PARSER_VERSION = "0.4.20.1"
+PARSER_VERSION = "0.4.21"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
