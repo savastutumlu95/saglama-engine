@@ -187,6 +187,7 @@ NOTE_INFO_CLASSES = frozenset({
     "ref_derived", "ref_missing", "ref_mismatch", "subtotal_collapsed", "region_open", "table_choice",
     "joint_reconciled", "rate_rows", "bilanco_rows", "face_line_excluded", "table_topic", "face_lines",
     "detail_table", "sub_line_note", "subtotal_joined", "split_rows", "participation_rate",
+    "subtotal_kept",
 })
 # extractor failure class -> Turkish reason (professional register, sentence case)
 NOTE_REASON_TR: dict[str, str] = {
