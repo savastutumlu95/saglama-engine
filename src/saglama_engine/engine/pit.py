@@ -175,6 +175,36 @@ def _source_time(source: dict[str, Any], field: str, explicit: str | None) -> st
     return existing if explicit is None else explicit
 
 
+def run_okuma_bekliyor(result_json: Any) -> bool:
+    """Was a stored run's statement read pending? The same test as the page
+    (web lib/okuma.ts kayitOkumaBekliyor, engine/okuma.py): the record's
+    certainty is «okuma_bekliyor», or, unless it is «kesin», a screen's read is
+    not proven complete (``okuma_tam`` false; results stored without that field
+    say so by the screen's certainty «okuma_bekliyor» or by the pending sentence
+    in its note). An unreadable result counts as not pending (the line keeps
+    the status it always printed)."""
+    try:
+        d = json.loads(result_json) if isinstance(result_json, str) else result_json
+    except (TypeError, ValueError):
+        return False
+    if not isinstance(d, dict):
+        return False
+    if d.get("certainty") == "okuma_bekliyor":
+        return True
+    if d.get("certainty") == "kesin":
+        return False
+    for s in (d.get("screens") or {}).values():
+        if not isinstance(s, dict):
+            continue
+        if isinstance(s.get("okuma_tam"), bool):
+            if not s["okuma_tam"]:
+                return True
+            continue
+        if s.get("certainty") == "okuma_bekliyor" or "tablo yeniden okunacaktır" in str(s.get("numerator_note") or ""):
+            return True
+    return False
+
+
 def _jsonable(x: Any) -> Any:
     if isinstance(x, Decimal):
         return float(x)
@@ -330,15 +360,22 @@ class PitStore:
     def runs_for(self, ticker: str, ruleset_id: str) -> list[dict[str, Any]]:
         """Every recorded run for one ticker and ruleset, oldest first, as plain
         dicts of the summary columns (the page history is built from these; the
-        full result_json stays in the store)."""
+        full result_json stays in the store), plus ``okuma_bekliyor``: whether the
+        run's statement read was pending (:func:`run_okuma_bekliyor`, release 1j,
+        05.11.2026), so the history line can name the state the page showed."""
         rows = self.conn.execute(
             "SELECT computed_at, period_end, period_label, method_version, status,"
-            " gelir_pct, varlik_pct, borc_pct, bounded, statement_sha256"
+            " gelir_pct, varlik_pct, borc_pct, bounded, statement_sha256, result_json"
             " FROM olcum_runs WHERE ticker=? AND ruleset_id=?"
             " ORDER BY computed_at ASC, id ASC",
             (ticker.upper(), ruleset_id),
         )
-        return [dict(r) for r in rows]
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["okuma_bekliyor"] = run_okuma_bekliyor(d.pop("result_json"))
+            out.append(d)
+        return out
 
     def previous_run_breached(
         self, ticker: str, ruleset_id: str, before_period_end: str, *,
