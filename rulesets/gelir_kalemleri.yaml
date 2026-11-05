@@ -275,7 +275,10 @@ rules:
     note: >
       Rehber kredinin mahzurunu krediyi veren bankanın türüne bağlar; yalnız «banka kredileri»
       yazan satır bunu göstermez. Bu yüzden çıplak kredi satırı ne alt sınıra girer ne üst
-      sınırdan düşülür; karar şirketin beyanına bağlı kalır. Krediyi veren banka adıyla
+      sınırdan düşülür; karar şirketin beyanına bağlı kalır. Dipnot satırı kendi faiz
+      oranıyla fiyatlıyorsa faiz oranı kuralı karar verir: kredi faizli borç sayılır ve
+      ispatlı alt sınıra girer (tkbb_current.yaml, faizli_borclar, numerator.rate_rule;
+      basılı oran aralığı da oran sayılır). Krediyi veren banka adıyla
       yazılıysa banka adı kuralları karar verir; satırda faiz veya faiz tahakkuku yazıyorsa
       faiz kuralı ispatlı mahzurlu sayar. Kredi kartı borçları ayrı kuralla belirsiz kalır.
 

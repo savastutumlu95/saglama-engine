@@ -241,7 +241,9 @@ screens:
         aralik: >
           Basılı oran bir aralık olabilir (ör. «49-63»). Rakam taşıyan her oran hücresi, tek
           değer ya da aralık, basılı faiz oranı sayılır. Rakamsız hücre («--», «-») oran
-          değildir; satır etiketiyle değerlendirilir.
+          değildir; satır etiketiyle değerlendirilir. Okuma aracı bir satırın oran hücresini
+          okuyamazsa satır belirsiz kalır (üst sınırda tutulur, alt sınıra girmez): alt sınır
+          yine doğrudur, ama olabileceği kadar sıkı olmayabilir.
         sinir: >
           Sütun başlığı tek başına kanıt değildir: bazı dipnotlar katılım hesabının kâr payı
           oranını «Faiz Oranı» başlığı altında basar (KRVGD 30.06.2026, Not 5, PDF s.22: «TL
@@ -250,10 +252,12 @@ screens:
           kira sertifikası diyen satırı oranla karara bağlamaz. Böyle bir satır belirsiz
           kalır ve oran ile etiket arasındaki çelişki satırın notuna yazılır.
         beyan: >
-          Şirketin KAFİF beyanı bir krediyi katılım bankasından alınmış gösterse de dipnot
-          aynı krediyi faiz oranıyla fiyatlıyorsa ölçüm dipnotu esas alır; beyan kayıtta
-          ölçümün yanında gösterilir ve iki hesap arasındaki fark gizlenmez (Rehber 9,
-          Kural Seti 6.8.c; kafif_interplay.committee_override).
+          Ölçüm şirketin KAFİF formundaki J-2 satırını («Katılım bankalarından alınmış
+          krediler») kullanmaz; krediyi kamuya açık finansal tablo ve dipnotlardan okur.
+          Şirketin KAFİF beyanı kayıtta ölçümün yanında gösterilir ve iki hesap arasındaki
+          fark gizlenmez. Bir dipnotun basılı faiz oranı ile şirketin beyanı çeliştiğinde
+          karar ölçümü yapanın değil, KAFİF Komitesinindir (Rehber 9, Kural Seti 6.8.c;
+          kafif_interplay.committee_override).
     denominator:
       definition: "Toplam varlıklar (5H), gelir ekranı hariç iki ekranın ortak paydası."
       averaging: none
