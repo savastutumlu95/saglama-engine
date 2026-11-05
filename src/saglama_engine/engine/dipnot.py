@@ -120,20 +120,26 @@ CATEGORY_LABEL_TR = {
 MIXED_RULE_ID = "karisik"
 RATE_RULE_ID = "faiz_orani"          # debt priced with an interest rate in the note (Rehber 6.1)
 RATE_RULE_SOURCE = "faiz_gelirleri"  # the lexicon rule whose 6.1 basis the rate rule cites
-# OWNER DECISION PENDING (red team 4.11.2026): the rate rule
-# is written in the engine only, not in rulesets/ (AMB-18 and the lexicon say a
-# bare «banka kredileri» row stays undecided). One switch keeps both behaviours
-# until the owner decides; it decides OTKAR (hand breakdown) and SSAAT (Not 13):
-#   SAGLAMA_FAIZ_ORANI=acik   (default: the behaviour published since 16.09.2026)
-#   SAGLAMA_FAIZ_ORANI=kapali (rulesets as written: a rate cell decides nothing)
+# The rate rule (Rehber 6.1) is method, written in rulesets/: tkbb_current.yaml,
+# screens faizli_borclar, numerator.rate_rule (its quote, the printed-range and
+# column-header limits, «ayar: acik»), and AMBIGUITIES.md madde 18. Decision 53
+# (04.11.2026) kept the stricter behaviour published since 16.09.2026; release 1i
+# (05.11.2026) wrote it there and reconciled kafif_interplay.self_declared and
+# AMB-18 with it (tests/test_yayin_1i.py pins RATE_RULE_DEFAULT to the ruleset).
+# The switch stays for comparison reads only (the red team and the reviewers
+# report both readings); publication always measures with the ruleset's setting:
+#   SAGLAMA_FAIZ_ORANI=acik   (default = rate_rule.ayar: a debt row the note prices
+#                              with its own interest rate is interest-bearing)
+#   SAGLAMA_FAIZ_ORANI=kapali (comparison only: a rate cell decides nothing)
 RATE_RULE_ENV = "SAGLAMA_FAIZ_ORANI"
 RATE_RULE_VALUES = ("acik", "kapali")
 RATE_RULE_DEFAULT = "acik"
 
 
 def rate_rule_enabled() -> bool:
-    """The switch of the engine-only rate rule (see :data:`RATE_RULE_ENV`); an
-    unknown value is refused, never read as either behaviour."""
+    """The switch of the rate rule (rulesets/tkbb_current.yaml rate_rule; see
+    :data:`RATE_RULE_ENV`); an unknown value is refused, never read as either
+    behaviour."""
     import os
 
     value = os.environ.get(RATE_RULE_ENV, RATE_RULE_DEFAULT).strip().casefold()

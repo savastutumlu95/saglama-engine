@@ -3,7 +3,7 @@
 Bu liste yöntem sayfasında olduğu gibi yayımlanır. Her madde üç şeyi söyler: neyin
 belirsiz olduğu, bu belirsizlik çözülene kadar hesabın ne yaptığı ve maddeyi neyin
 kapatacağı. Sessiz varsayım yoktur; her sürüm 0 kararı burada yazılıdır. Son güncelleme:
-15.09.2026.
+05.11.2026.
 
 ## 1. 29.08.2024 öncesi BIST Katılım kural metni (YÜKSEK)
 Borsa İstanbul 29.08.2024'te faizli borç oranının paydasını değiştirdi. Eski rejimde borç,
@@ -134,8 +134,15 @@ kural varlık ve borç kalemlerine Rehber 5.1, 5.2, 6.1 ve 6.2 ile uygulanır. E
 içinde kalıyorsa karar şirketin KAFİF beyanına bağlıdır ve kayıt sapma değil, beyana bağlı
 kayıt olarak listelenir. Sınıflandırma sözlüğü kural dosyasında Rehber alıntılarıyla
 yayımlanır; sözlükte olmayan satır belirsiz sayılır ve üst sınırda kalır. Yalnız «banka
-kredileri» yazan satır da belirsizdir, çünkü Rehber kredinin mahzurunu bankanın türüne
-bağlar. Temettü, reeskont, gecikme faizi ve likit fon gelirleri gibi mahiyeti belgeden
+kredileri» yazan satır etiketinden karar verilemez, çünkü Rehber kredinin mahzurunu
+bankanın türüne bağlar (6.1, 6.2). Dipnot böyle bir krediyi kendi faiz oranıyla
+fiyatlıyorsa kredi faizli borç sayılır ve ispatlı alt sınıra girer (faiz oranı kuralı:
+ölçümde 16.09.2026'dan beri uygulanır, 05.11.2026'da kaynak metniyle kural dosyasına
+yazıldı). Basılı oran aralığı da (ör. «49-63») oran sayılır. «Faiz oranı» sütun başlığı
+tek başına kanıt değildir, çünkü bazı dipnotlar katılım hesabının kâr payı oranını bu
+başlıkla basar; kural yalnız borç satırlarına ve etiketi kâr payı, katılım, murabaha,
+sukuk ya da kira sertifikası demeyen satırlara uygulanır. Faiz oranı basılmayan kredi
+belirsiz kalır. Temettü, reeskont, gecikme faizi ve likit fon gelirleri gibi mahiyeti belgeden
 anlaşılamayan satırlar belirsiz bırakılmıştır; Komite görüşü bu satırları sınıflandırdığında
 sözlük sürümlenir. Şirketin dipnotundaki uygunluk iddiası sınıfı değiştirmez, satır notuna
 yazılır.

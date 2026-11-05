@@ -214,6 +214,46 @@ screens:
         Rehber 6.1: Ticari borçların faiz unsuru barındırmadığı değerlendirilir;
         yazılı sözleşme gereği faiz içerenler mahzurlu borçtur. Ticari Borçlar
         kalemi şüpheli listede değildir; Diğer Borçlar şüpheli listededir.
+      # Faiz oranı kuralı (faiz_orani). Ölçümde 16.09.2026'dan beri uygulanır; 04.11.2026 tarihli
+      # yöntem kararıyla (karar 53) korunur ve 05.11.2026'da kaynak metniyle buraya yazıldı.
+      # Motor: engine/dipnot.py (RATE_RULE_ID, RATE_RULE_DEFAULT = ayar). «kapali» yalnız
+      # karşılaştırma okumaları içindir; yayın her zaman «acik» ile ölçülür.
+      rate_rule:
+        id: faiz_orani
+        ayar: acik
+        yururluk: "2026-09-16"
+        yazildi: "2026-11-05"
+        quote:
+          text: "Bu kapsamda şirketlerin katılım bankaları hariç kullandıkları krediler, … içinde faiz barındıran tüm ilişkili veya ilişkili olmayan taraflara borçlar Standart hükümleri çerçevesinde katılım finansı ilkelerine uygun olmayan borçlar olarak değerlendirilir."
+          source: rehber
+          clause: "6.1"
+          pdf_page: 11
+        kural: >
+          Rehber 6.1, katılım bankaları dışından kullanılan her krediyi katılım finansı
+          ilkelerine uygun olmayan borç sayar; Rehber 6.2 kredilerden yalnız katılım
+          bankalarından alınmış olanları uygun borç sayar. Bir kredi satırını dipnotu kendi
+          faiz oranıyla fiyatlıyorsa (satırın kendi faiz oranı hücresi ya da dipnotun bu
+          satırlar için verdiği faiz oranı sütunu), o kredi faizli borç sayılır ve ispatlı
+          alt sınıra girer. Kural yalnız borç ekranında ve yalnız sözlüğün etiketinden karar
+          veremediği satırlarda uygulanır: kiralama ya da katılım bankası kredisi olduğu
+          ispatlanan satır öyle kalır. Faiz oranı basılmayan çıplak «banka kredileri»
+          satırı belirsiz kalır (üst sınırda tutulur, alt sınıra girmez).
+        aralik: >
+          Basılı oran bir aralık olabilir (ör. «49-63»). Rakam taşıyan her oran hücresi, tek
+          değer ya da aralık, basılı faiz oranı sayılır. Rakamsız hücre («--», «-») oran
+          değildir; satır etiketiyle değerlendirilir.
+        sinir: >
+          Sütun başlığı tek başına kanıt değildir: bazı dipnotlar katılım hesabının kâr payı
+          oranını «Faiz Oranı» başlığı altında basar (KRVGD 30.06.2026, Not 5, PDF s.22: «TL
+          katılım hesapları % 31»). Bu yüzden kural yalnız borç satırlarına uygulanır, varlık
+          satırlarına uygulanmaz; etiketi kâr payı, katılım, katılma, murabaha, sukuk ya da
+          kira sertifikası diyen satırı oranla karara bağlamaz. Böyle bir satır belirsiz
+          kalır ve oran ile etiket arasındaki çelişki satırın notuna yazılır.
+        beyan: >
+          Şirketin KAFİF beyanı bir krediyi katılım bankasından alınmış gösterse de dipnot
+          aynı krediyi faiz oranıyla fiyatlıyorsa ölçüm dipnotu esas alır; beyan kayıtta
+          ölçümün yanında gösterilir ve iki hesap arasındaki fark gizlenmez (Rehber 9,
+          Kural Seti 6.8.c; kafif_interplay.committee_override).
     denominator:
       definition: "Toplam varlıklar (5H), gelir ekranı hariç iki ekranın ortak paydası."
       averaging: none
@@ -283,7 +323,7 @@ grace_band:
 # ---------------------------------------------------------------------------
 kafif_interplay:
   self_declared:            # yalnız şirket beyanından bilinebilir
-    - "Katılım bankalarından alınmış krediler (J-2), IFRS tablosunda kredinin faizli/katılım ayrımı görünmez"
+    - "Katılım bankalarından alınmış krediler (J-2): IFRS tablosu krediyi veren bankanın türünü çoğu zaman göstermez. Dipnotu kendi faiz oranıyla fiyatladığı kredi faizli borç sayılır (faiz oranı kuralı, Rehber 6.1; screens faizli_borclar, numerator.rate_rule); oran basılmayan kredinin katılım bankasından alınıp alınmadığı yalnız şirket beyanından bilinir (05.11.2026)"
     - "Faaliyet-bazlı mahzurlu gelir kalemleri (B tablosu) ve D/G/J 'diğer' satırlarının içerikleri"
     - "Rehber 1.B/1.D beyanları (yayıncılık/eğlence uygunluğu; insan hakları)"
     - "İştirak KAFİF'i olmayan iştiraklerin durumu (Rehber 3.3 son cümle: şirket beyanı esas alınır)"
@@ -407,3 +447,4 @@ changelog:
   - "17.07.2026: Bant toleransı (eşiğin yüzde 10'u) kural dosyasına sayısal alan olarak eklendi; Standart 3.5 ve Kural Seti 6.8.f alıntılarının birebir karşılığıdır. Hesap motoru bu değeri dosyadan okur; kodda gömülü eşik yoktur. Kural değişikliği değildir."
   - "15.09.2026, sürüm 2: dipnot ayrıştırması ve aralıklı ölçüm. Her oran için ispatlı alt sınır ve ihtiyatlı üst sınır hesaplanır; eşik aralığın içindeyse karar beyana bağlıdır ve kayıt sapma sayılmaz. Gelir, varlık ve borç kalemleri için sınıflandırma sözlüğü Rehber 4.1, 4.2, 5.1, 5.2, 6.1 ve 6.2 alıntılarıyla eklendi. Eşikler ve kural metni değişmedi."
   - "17.10.2026, sürüm 3: bilançoda gösterilen kiralama yükümlülükleri (ayrı satırda ya da borçlanma kaleminin alt satırında) Rehber 6.2 gereği uygun borç sayılır ve 6J'de düşülür; önceki sürümde ayrı satırdakiler borç payına ihtiyaten ekleniyor, alt satırdakiler yalnız dipnot ayrıca gösterdiğinde düşülüyordu. Değişiklik yalnız borç oranını etkiler ve bu oranı yalnız düşürebilir. Eşikler ve kural metni değişmedi."
+  - "05.11.2026: faiz oranı kuralı kaynak metniyle bu dosyaya yazıldı (04.11.2026 tarihli yöntem kararı). Ölçüm bu kuralla 16.09.2026'dan beri yapılıyordu; kural yalnız hesap motorunda yazılıydı. Kural: dipnotu bir krediyi kendi faiz oranıyla fiyatlıyorsa kredi faizli borç sayılır ve ispatlı alt sınıra girer (Rehber 6.1: katılım bankaları dışından kullanılan krediler uygun olmayan borçtur). Basılı oran aralığı da (ör. «49-63») oran sayılır. «Faiz oranı» sütun başlığı tek başına kanıt değildir: kural yalnız borç satırlarına ve etiketi kâr payı ya da katılım demeyen satırlara uygulanır. Açık sorular madde 18 bu kurala göre düzeltildi. Eşikler, kural metni, sürüm numarası ve yayımlanmış ölçümler değişmedi."
