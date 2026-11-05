@@ -102,6 +102,21 @@ def _verify_published_figure(figure: Any, where: str) -> None:
         raise CorrectionIntegrityError(f"{where}.ust_sinir_pct: percentage required")
 
 
+def _verify_purification(move: Any, where: str) -> None:
+    """``arindirma`` (release 1k, 06.11.2026; 1j check #8): the record's purification rate before and after the
+    publication this entry announces, in percent, read from the exports before and after it. The home page ranks a
+    purification-rate change from these two figures, not from the closing line's wording (web lib/sonDuzeltmeler.ts).
+    Optional; when present both figures are required and they differ."""
+    if not isinstance(move, dict) or set(move) != {"once_pct", "sonra_pct"}:
+        raise CorrectionIntegrityError(f"{where}: once_pct and sonra_pct required")
+    for key in ("once_pct", "sonra_pct"):
+        value = move[key]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 100:
+            raise CorrectionIntegrityError(f"{where}.{key}: percentage required")
+    if round(float(move["once_pct"]), 2) == round(float(move["sonra_pct"]), 2):
+        raise CorrectionIntegrityError(f"{where}: the rate does not move")
+
+
 _DONEM = re.compile(r"(\d{4})/(?:([369])A|(Yıllık)|(\d{2}))")
 
 
@@ -228,6 +243,8 @@ def load_corrections(
         _verify_evidence(entry.get("kanit"), root, f"{where}.kanit")
         if "yayimlanan" in entry:
             _verify_published_figure(entry["yayimlanan"], f"{where}.yayimlanan")
+        if "arindirma" in entry:
+            _verify_purification(entry["arindirma"], f"{where}.arindirma")
         if effective_date <= cutoff:
             out.append(entry)
     return out
