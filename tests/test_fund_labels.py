@@ -147,7 +147,7 @@ def test_pit_stores_new_runs_under_the_same_rule():
 
 
 from saglama_engine.engine.fon_etiketi import (  # noqa: E402
-    _FON_ADI_ARDINDA, _YONETICI, _YONETICI_CUMLEDE, dipnot_metni, fon_kodlari, log_girdisi, log_metni,
+    ACIK_ROLLER, _YONETICI, _YONETICI_CUMLEDE, dipnot_metni, fon_kodlari, log_girdisi, log_metni,
 )
 
 # the seven records' footnotes of the 1o review (finding 1), as printed; the names are other managers', never the pilot's
@@ -177,59 +177,68 @@ DIPNOTLAR_1P = {
               "%13,65 pay karşılığında 537.901.314 TL tutarındaki hisseden oluşmaktadır. […] tarafından 15 Aralık 2025 "
               "tarihinde hazırlanmış değerleme raporuna göre değer düşüklüğü yoktur."),
 }
-# release 1q (the 1p review's minor 1): a name is left out only where it stands before the name of the fund it manages
-FON_ONUNDE = ("NETCD", "KBORU", "LOGO", "AKFIS")
-# … and a company named in another role is printed as the company wrote it: GENIL's valuer, BKRGY's and KFEIN's names
-BASKA_ROLDE = ("GENIL", "BKRGY", "KFEIN")
+# release 1q (after a review): a record page names no fund manager, by construction. In a footnote sentence every
+# portfolio management company's name prints as «[…]», as in 1p; it prints as written only in a role on the closed list
+# ACIK_ROLLER, which today has one entry, the author of a valuation or expert report (GENIL's form)
+MASKELI = ("NETCD", "KBORU", "LOGO", "AKFIS", "KFEIN", "BKRGY")
 
 
-def _fon_onunde_yonetici(metin: str) -> bool:
-    """True when the text still prints a manager's name right before the name of a fund it manages."""
-    return any(_FON_ADI_ARDINDA.match(metin, m.end()) for m in _YONETICI_CUMLEDE.finditer(metin)) or bool(
+def _listesiz_yonetici(metin: str) -> bool:
+    """True when the text still prints a manager's name outside a role on the closed list, or a label naming one."""
+    return any(not any(d.match(metin, m.end()) for _, d in ACIK_ROLLER) for m in _YONETICI_CUMLEDE.finditer(metin)) or bool(
         _YONETICI.search(metin) and not re.search(r"[.:;!?](?:\s|$)", re.sub(r"A\.?\s?[ŞS]\.", "", metin)))
 
 
-@pytest.mark.parametrize("kod", FON_ONUNDE)
+@pytest.mark.parametrize("kod", MASKELI)
 def test_footnotes_print_without_the_managers_name(kod):
+    """The six records' footnotes print exactly as live 1p prints them: «[…]» for every manager outside a listed role
+    (KFEIN's «[…], […]» once), NETCD's label."""
     basili, beklenen = DIPNOTLAR_1P[kod]
     goster = dipnot_metni(basili)
     assert goster == beklenen
-    assert not _fon_onunde_yonetici(goster)
+    assert not _listesiz_yonetici(goster)
     # every figure of the printed footnote stays, in order
     sayi = re.compile(r"\d[\d.,]*")
     assert sayi.findall(goster) == sayi.findall(basili)
 
 
-@pytest.mark.parametrize("kod", BASKA_ROLDE)
-def test_a_company_named_in_another_role_is_printed_as_written(kod):
-    """1q: GENIL's valuer («… Portföy Yönetimi A.Ş. tarafından … hazırlanmış değerleme raporuna göre»), BKRGY's «Atlas
-    Portföy dışındakileri» and KFEIN's list of companies name no fund after the name: the footnote prints as read."""
-    basili, _eski = DIPNOTLAR_1P[kod]
+def test_the_closed_list_of_roles_has_one_entry():
+    """A new role is a new entry with its own test, never a looser pattern: this test names every entry."""
+    assert [rol for rol, _ in ACIK_ROLLER] == ["degerleme_raporu_yazari"]
+
+
+def test_genil_prints_its_valuer_the_one_listed_role():
+    """GENIL: «… Portföy Yönetimi A.Ş. tarafından 15 Aralık 2025 tarihinde hazırlanmış değerleme raporuna göre» names the
+    author of a valuation report, the one role on the list: the footnote prints as the company wrote it."""
+    basili, _eski = DIPNOTLAR_1P["GENIL"]
     assert dipnot_metni(basili) == basili
-    assert sorted(set(DIPNOTLAR_1P)) == sorted(FON_ONUNDE + BASKA_ROLDE)
+    assert not _listesiz_yonetici(dipnot_metni(basili))
 
 
 @pytest.mark.parametrize("metin, beklenen", [
-    # the forms of a fund's name after its manager: «… Fonu», «… Fon», «GSYF», «GYF», with «tarafından kurulan/yönetilen»
+    # the listed role, in made-up sentences: a valuation report and an expert report, each dated, print as written
+    ("Değer, Örnek Portföy Yönetimi A.Ş. tarafından 3 Mart 2026 tarihinde hazırlanmış değerleme raporuna dayanır.",
+     "Değer, Örnek Portföy Yönetimi A.Ş. tarafından 3 Mart 2026 tarihinde hazırlanmış değerleme raporuna dayanır."),
+    ("Arsa, Örnek Portföy tarafından 9 Ekim 2025 tarihinde hazırlanmış ekspertiz raporunda yer alan değerle izlenir.",
+     "Arsa, Örnek Portföy tarafından 9 Ekim 2025 tarihinde hazırlanmış ekspertiz raporunda yer alan değerle izlenir."),
+    # roles that are not on the list: «[…]», whatever the company does
+    ("Mevduatlar, Örnek Portföy aracılığıyla tutulmaktadır.", "Mevduatlar, […] aracılığıyla tutulmaktadır."),
     ("Şirket, Örnek Portföy Yönetimi A.Ş. tarafından yönetilen Birinci Serbest Fon paylarını almıştır.",
      "Şirket, […] tarafından yönetilen Birinci Serbest Fon paylarını almıştır."),
-    ("Yatırım, Örnek Portföy Yönetimi A.Ş. Teknoloji GSYF paylarından oluşur.", "Yatırım, […] Teknoloji GSYF paylarından oluşur."),
-    ("Örnek Portföy Yönetimi A.Ş. Kira GYF payları satılmıştır.", "[…] Kira GYF payları satılmıştır."),
-    # another role: a valuer, an auditor's words, a counterparty: printed as written
-    ("Değer, Örnek Portföy Yönetimi A.Ş. tarafından hazırlanan rapora dayanır.",
-     "Değer, Örnek Portföy Yönetimi A.Ş. tarafından hazırlanan rapora dayanır."),
-    ("Mevduatlar Örnek Portföy aracılığıyla tutulmaktadır.", "Mevduatlar Örnek Portföy aracılığıyla tutulmaktadır."),
-    # a sentence end between the name and a fund word: not the same phrase
-    ("Rapor Örnek Portföy Yönetimi A.Ş. ile imzalandı. Fon payları satıldı.",
-     "Rapor Örnek Portföy Yönetimi A.Ş. ile imzalandı. Fon payları satıldı."),
+    # near the listed form but not it (no date, «hazırlanan rapora»): not on the list, «[…]»
+    ("Değer, Örnek Portföy Yönetimi A.Ş. tarafından hazırlanan rapora dayanır.", "Değer, […] tarafından hazırlanan rapora dayanır."),
+    # two companies joined by «ve» are one run of capitalised words, as in 1p: one «[…]»
+    ("Örnek Portföy ve Başka Portföy gibi çeşitli fonlardan oluşur.", "[…] gibi çeşitli fonlardan oluşur."),
 ])
-def test_only_a_name_before_its_fund_is_left_out(metin, beklenen):
+def test_a_name_prints_only_in_a_listed_role(metin, beklenen):
     assert dipnot_metni(metin) == beklenen
 
 
 @pytest.mark.parametrize("metin", [
     "Portföy yönetim ücretleri gider olarak kaydedilmiştir.",           # no proper name before «Portföy»
     "Kısa vadeli banka mevduatlarından oluşmaktadır.",                   # no manager at all
+    # KRGYO: «Portföyünün» is a word, not a company
+    "Portföyünün tamamı devamlı olarak, kira sertifikaları ve katılma hesaplarından oluşan fonlardır.",
     "",
 ])
 def test_footnotes_without_a_manager_print_unchanged(metin):

@@ -22,11 +22,12 @@ Portföy», with a following «Yönetimi A.Ş.») is left out and marked «[…]
 reader sees that the company's text was shortened. In a log entry, a quoted fund row «<manager's short name>- KOD
 <amount>» (s. N) of a fund whose code the record's own rows print keeps «[…]- KOD <amount>».
 
-Release 1q (11.11.2026, the 1p review's minor 1): in a footnote sentence a name is left out only where it stands, as a
-fund's manager, before the fund's name: right after it (and its «Yönetimi A.Ş.»), with «tarafından kurulan» or
-«tarafından yönetilen» between them or nothing, comes a run of capitalised words that ends a fund's name («… Fonu»,
-«… Fon», «GSYF», «GYF»). A company named in any other role stays as printed: a valuer («… Portföy Yönetimi A.Ş.
-tarafından … hazırlanmış değerleme raporuna göre»), a list of companies, «… Portföy dışındakileri».
+Release 1q (11.11.2026, after a review): a record page names no fund manager, by
+construction. In a footnote sentence every portfolio management company's name («… Portföy», «… Portföy Yönetimi
+A.Ş.») prints as «[…]», whatever it stands for, exactly as in 1p; it prints as written only in a role on a closed list
+(``ACIK_ROLLER``). Today the list has one entry: the author of a valuation or expert report («… Portföy Yönetimi A.Ş.
+tarafından 15 Aralık 2025 tarihinde hazırlanmış değerleme raporuna göre», GENIL). A second role is one more entry with
+its own test, never a looser pattern.
 """
 from __future__ import annotations
 
@@ -159,24 +160,28 @@ _YONETICI_CUMLEDE = re.compile(
 )
 
 
-# release 1q: what must follow a manager's name in a sentence for the name to be left out: the fund it manages
-_FON_ADI_ARDINDA = re.compile(
-    r"\s*(?:tarafından\s+(?:kurulan|yönetilen)\s+)?[“\"«(]?"
-    r"(?:[A-ZÇĞİÖŞÜ0-9][0-9A-Za-zÇĞİÖŞÜçğıöşü&.'’+-]*\s+){0,8}?"
-    r"(?:Fonu|Fon|Fonları|GSYF|GYF)(?![0-9A-Za-zÇĞİÖŞÜçğıöşü])"
+# release 1q: the closed list of roles in which a portfolio management company's name prints in a footnote sentence.
+# Each entry: (role, what must follow the name). A new role is a new entry with its own test, never a looser pattern.
+_AYLAR = "Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık"
+ACIK_ROLLER: tuple[tuple[str, re.Pattern[str]], ...] = (
+    # the author of a valuation or expert report, dated: «… tarafından 15 Aralık 2025 tarihinde hazırlanmış değerleme
+    # raporuna göre» (GENIL, two footnotes)
+    ("degerleme_raporu_yazari", re.compile(
+        r"\s+tarafından\s+\d{1,2}\s+(?:" + _AYLAR + r")\s+\d{4}\s+tarihinde\s+hazırlanmış\s+(?:değerleme|ekspertiz)\s+"
+        r"rapor(?:u|una|unda|unu)(?![0-9A-Za-zÇĞİÖŞÜçğıöşü])")),
 )
 
 
-def _fon_yoneticisi(m: re.Match[str]) -> str:
-    """A manager's name in a sentence: «[…]» where it stands before the name of the fund it manages, else as printed."""
-    return _ATLANAN if _FON_ADI_ARDINDA.match(m.string, m.end()) else m.group(0)
+def _rolde_yazilir(m: re.Match[str]) -> str:
+    """A portfolio management company's name in a sentence: as written in a role on :data:`ACIK_ROLLER`, else «[…]»."""
+    return m.group(0) if any(desen.match(m.string, m.end()) for _, desen in ACIK_ROLLER) else _ATLANAN
 
 
 def dipnot_metni(metin: str) -> str:
     """The text a page prints for a row's footnote: unchanged unless it names a fund manager («… Portföy …»). A
-    footnote that is a fund label prints as :func:`fon_etiketi` prints the label; in a sentence each manager's name that
-    stands before the fund's name is replaced by «[…]» (adjacent omissions «[…], […]» print once), and a company named in
-    any other role stays (release 1q)."""
+    footnote that is a fund label prints as :func:`fon_etiketi` prints the label; in a sentence each portfolio
+    management company's name is replaced by «[…]» (adjacent omissions «[…], […]» print once), except in a role on the
+    closed list :data:`ACIK_ROLLER` (release 1q)."""
     if not metin or not (_YONETICI.search(metin) or _YONETICI_CUMLEDE.search(metin)):
         return metin
     kisa = re.sub(r"A\.?\s?[ŞS]\.", "", metin)
@@ -187,7 +192,7 @@ def dipnot_metni(metin: str) -> str:
         etiket = fon_etiketi(metin)
         if etiket != metin and not _YONETICI.search(etiket):
             return etiket
-    out = _YONETICI_CUMLEDE.sub(_fon_yoneticisi, metin)
+    out = _YONETICI_CUMLEDE.sub(_rolde_yazilir, metin)
     return re.sub(re.escape(_ATLANAN) + r"(?:\s*,\s*" + re.escape(_ATLANAN) + r")+", _ATLANAN, out)
 
 
