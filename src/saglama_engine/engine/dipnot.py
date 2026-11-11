@@ -283,7 +283,7 @@ LEASE_SURUM_5_FRAGMENTS = frozenset({"kullanım hakkı yükümlülü", "kullanı
 NOTE_INFO_CLASSES = frozenset({
     "ref_derived", "ref_missing", "ref_mismatch", "subtotal_collapsed", "region_open", "table_choice",
     "joint_reconciled", "rate_rows", "bilanco_rows", "face_line_excluded", "table_topic", "face_lines",
-    "detail_table", "sub_line_note", "subtotal_joined", "split_rows", "participation_rate",
+    "detail_table", "sub_line_note", "subtotal_joined", "split_rows", "participation_rate", "participation_rows",
     "subtotal_kept", "net_presentation",
 })
 # extractor failure class -> Turkish reason (professional register, sentence case)
