@@ -25,6 +25,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Iterable
 
+from .fon_etiketi import fon_etiketlerini_uygula
+
 _PIPELINE_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB_PATH = _PIPELINE_ROOT / "data" / "pit" / "saglama.db"
 
@@ -338,6 +340,9 @@ class PitStore:
             "certainty": olcum.certainty,
             "beyana_bagli_screens": list(olcum.beyana_bagli_screens),
         }
+        # release 1o: the stored run carries fund-row labels the way the site prints them, without the fund's managing
+        # company (engine/fon_etiketi.py; strings only, every number as computed). Rows recorded before stay as written
+        result, _ = fon_etiketlerini_uygula(result)
         cur = self.conn.execute(
             "INSERT INTO olcum_runs (ticker, period_end, period_label, ruleset_id,"
             " method_version, computed_at, status, gelir_pct, varlik_pct, borc_pct,"

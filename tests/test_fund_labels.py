@@ -132,3 +132,14 @@ def test_publication_audit_compares_under_the_same_rule():
 
     kaynak = inspect.getsource(publication)
     assert "expected_contract, _ = fon_etiketlerini_uygula(expected.to_contract_olcum())" in kaynak
+
+
+def test_pit_stores_new_runs_under_the_same_rule():
+    """The point-in-time store keeps each run's result as computed, with fund labels the way the site prints them
+    (engine/pit.py record_olcum); runs recorded before release 1o stay as written."""
+    import inspect
+
+    from saglama_engine.engine import pit
+
+    assert "result, _ = fon_etiketlerini_uygula(result)" in inspect.getsource(pit.PitStore.record_olcum
+                                                                              if hasattr(pit, "PitStore") else pit)
