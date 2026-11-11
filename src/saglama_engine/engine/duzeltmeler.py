@@ -18,7 +18,19 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 ACTIONS = ("olcum_geri_cekildi", "not")
+# The first sentence of a note's timeline row (engine/export.py). A note without ``baslik`` is headed «Düzeltme
+# notu.»; ``baslik`` names another heading for a note that corrects nothing (release 1o, 11.11.2026: KRVGD's open
+# note reports a verified reading that the record does not show yet). Closed list: the web translates each heading
+# (web lib/i18n/motor.ts DUZELTME_CUMLELERI) and marks the row as a note (web lib/hisseView.ts).
+NOT_BASLIKLARI = {"kayit_notu": "Kayıt notu."}
 _REPO_ROOT = Path(__file__).resolve().parents[4]
+
+
+def not_basi(entry: dict[str, Any]) -> str:
+    """The first sentence of the timeline row for a log entry."""
+    if entry["action"] == "olcum_geri_cekildi":
+        return "Ölçüm ihtiyaten geri çekildi."
+    return NOT_BASLIKLARI.get(entry.get("baslik"), "Düzeltme notu.")
 
 
 class CorrectionIntegrityError(ValueError):
@@ -239,6 +251,9 @@ def load_corrections(
             raise CorrectionIntegrityError(f"{where}.action: unknown correction action")
         for key in ("status", "ozet", "gerekce"):
             _text(entry, key, where)
+        if "baslik" in entry and (not isinstance(entry["baslik"], str) or entry["baslik"] not in NOT_BASLIKLARI
+                                  or action != "not"):
+            raise CorrectionIntegrityError(f"{where}.baslik: a note's heading must be one of {sorted(NOT_BASLIKLARI)}")
         effective_date = _iso_date(entry.get("date"), f"{where}.date")
         _verify_evidence(entry.get("kanit"), root, f"{where}.kanit")
         if "yayimlanan" in entry:

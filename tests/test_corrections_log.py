@@ -312,3 +312,25 @@ def test_closed_retraction_does_not_retract_either(case):
     _save(case, [dict(entry, status="kapandi")])
     entries = load_corrections(curated, as_of=date(2020, 1, 2), repo_root=root)
     assert retraction_reasons(entries) == {}
+
+
+def test_note_heading_is_a_closed_list_and_only_for_notes(case):
+    """Release 1o (11.11.2026): ``baslik`` names the first sentence of a note's timeline row (engine/export.py), for a
+    note that corrects nothing. Unknown values, non-strings and a heading on a retraction stop the export."""
+    from saglama_engine.engine.duzeltmeler import NOT_BASLIKLARI, not_basi
+    note = copy.deepcopy(case[3])
+    note["action"] = "not"
+    plain = copy.deepcopy(note)
+    note["baslik"] = "kayit_notu"
+    _save(case, [plain, note])
+    assert _load(case) == [plain, note]
+    assert [not_basi(e) for e in (case[3], plain, note)] == [
+        "Ölçüm ihtiyaten geri çekildi.", "Düzeltme notu.", "Kayıt notu."]
+    assert NOT_BASLIKLARI == {"kayit_notu": "Kayıt notu."}
+    for bad in ("bilinmeyen", "", None, 1, ["kayit_notu"], {"k": 1}):
+        _save(case, [dict(note, baslik=bad)])
+        with pytest.raises(CorrectionIntegrityError, match="baslik"):
+            _load(case)
+    _save(case, [dict(case[3], baslik="kayit_notu")])
+    with pytest.raises(CorrectionIntegrityError, match="baslik"):
+        _load(case)
