@@ -147,7 +147,7 @@ def test_pit_stores_new_runs_under_the_same_rule():
 
 
 from saglama_engine.engine.fon_etiketi import (  # noqa: E402
-    _YONETICI, _YONETICI_CUMLEDE, dipnot_metni, fon_kodlari, log_girdisi, log_metni,
+    _FON_ADI_ARDINDA, _YONETICI, _YONETICI_CUMLEDE, dipnot_metni, fon_kodlari, log_girdisi, log_metni,
 )
 
 # the seven records' footnotes of the 1o review (finding 1), as printed; the names are other managers', never the pilot's
@@ -177,17 +177,54 @@ DIPNOTLAR_1P = {
               "%13,65 pay karşılığında 537.901.314 TL tutarındaki hisseden oluşmaktadır. […] tarafından 15 Aralık 2025 "
               "tarihinde hazırlanmış değerleme raporuna göre değer düşüklüğü yoktur."),
 }
+# release 1q (the 1p review's minor 1): a name is left out only where it stands before the name of the fund it manages
+FON_ONUNDE = ("NETCD", "KBORU", "LOGO", "AKFIS")
+# … and a company named in another role is printed as the company wrote it: GENIL's valuer, BKRGY's and KFEIN's names
+BASKA_ROLDE = ("GENIL", "BKRGY", "KFEIN")
 
 
-@pytest.mark.parametrize("kod", sorted(DIPNOTLAR_1P))
+def _fon_onunde_yonetici(metin: str) -> bool:
+    """True when the text still prints a manager's name right before the name of a fund it manages."""
+    return any(_FON_ADI_ARDINDA.match(metin, m.end()) for m in _YONETICI_CUMLEDE.finditer(metin)) or bool(
+        _YONETICI.search(metin) and not re.search(r"[.:;!?](?:\s|$)", re.sub(r"A\.?\s?[ŞS]\.", "", metin)))
+
+
+@pytest.mark.parametrize("kod", FON_ONUNDE)
 def test_footnotes_print_without_the_managers_name(kod):
     basili, beklenen = DIPNOTLAR_1P[kod]
     goster = dipnot_metni(basili)
     assert goster == beklenen
-    assert not _YONETICI.search(goster) and not _YONETICI_CUMLEDE.search(goster)
+    assert not _fon_onunde_yonetici(goster)
     # every figure of the printed footnote stays, in order
     sayi = re.compile(r"\d[\d.,]*")
     assert sayi.findall(goster) == sayi.findall(basili)
+
+
+@pytest.mark.parametrize("kod", BASKA_ROLDE)
+def test_a_company_named_in_another_role_is_printed_as_written(kod):
+    """1q: GENIL's valuer («… Portföy Yönetimi A.Ş. tarafından … hazırlanmış değerleme raporuna göre»), BKRGY's «Atlas
+    Portföy dışındakileri» and KFEIN's list of companies name no fund after the name: the footnote prints as read."""
+    basili, _eski = DIPNOTLAR_1P[kod]
+    assert dipnot_metni(basili) == basili
+    assert sorted(set(DIPNOTLAR_1P)) == sorted(FON_ONUNDE + BASKA_ROLDE)
+
+
+@pytest.mark.parametrize("metin, beklenen", [
+    # the forms of a fund's name after its manager: «… Fonu», «… Fon», «GSYF», «GYF», with «tarafından kurulan/yönetilen»
+    ("Şirket, Örnek Portföy Yönetimi A.Ş. tarafından yönetilen Birinci Serbest Fon paylarını almıştır.",
+     "Şirket, […] tarafından yönetilen Birinci Serbest Fon paylarını almıştır."),
+    ("Yatırım, Örnek Portföy Yönetimi A.Ş. Teknoloji GSYF paylarından oluşur.", "Yatırım, […] Teknoloji GSYF paylarından oluşur."),
+    ("Örnek Portföy Yönetimi A.Ş. Kira GYF payları satılmıştır.", "[…] Kira GYF payları satılmıştır."),
+    # another role: a valuer, an auditor's words, a counterparty: printed as written
+    ("Değer, Örnek Portföy Yönetimi A.Ş. tarafından hazırlanan rapora dayanır.",
+     "Değer, Örnek Portföy Yönetimi A.Ş. tarafından hazırlanan rapora dayanır."),
+    ("Mevduatlar Örnek Portföy aracılığıyla tutulmaktadır.", "Mevduatlar Örnek Portföy aracılığıyla tutulmaktadır."),
+    # a sentence end between the name and a fund word: not the same phrase
+    ("Rapor Örnek Portföy Yönetimi A.Ş. ile imzalandı. Fon payları satıldı.",
+     "Rapor Örnek Portföy Yönetimi A.Ş. ile imzalandı. Fon payları satıldı."),
+])
+def test_only_a_name_before_its_fund_is_left_out(metin, beklenen):
+    assert dipnot_metni(metin) == beklenen
 
 
 @pytest.mark.parametrize("metin", [

@@ -21,6 +21,12 @@ Portföy Yönetimi A.Ş. Agro … Fonu») prints as a label; in a footnote that 
 Portföy», with a following «Yönetimi A.Ş.») is left out and marked «[…]», the way a quotation marks an omission, so the
 reader sees that the company's text was shortened. In a log entry, a quoted fund row «<manager's short name>- KOD
 <amount>» (s. N) of a fund whose code the record's own rows print keeps «[…]- KOD <amount>».
+
+Release 1q (11.11.2026, the 1p review's minor 1): in a footnote sentence a name is left out only where it stands, as a
+fund's manager, before the fund's name: right after it (and its «Yönetimi A.Ş.»), with «tarafından kurulan» or
+«tarafından yönetilen» between them or nothing, comes a run of capitalised words that ends a fund's name («… Fonu»,
+«… Fon», «GSYF», «GYF»). A company named in any other role stays as printed: a valuer («… Portföy Yönetimi A.Ş.
+tarafından … hazırlanmış değerleme raporuna göre»), a list of companies, «… Portföy dışındakileri».
 """
 from __future__ import annotations
 
@@ -153,10 +159,24 @@ _YONETICI_CUMLEDE = re.compile(
 )
 
 
+# release 1q: what must follow a manager's name in a sentence for the name to be left out: the fund it manages
+_FON_ADI_ARDINDA = re.compile(
+    r"\s*(?:tarafından\s+(?:kurulan|yönetilen)\s+)?[“\"«(]?"
+    r"(?:[A-ZÇĞİÖŞÜ0-9][0-9A-Za-zÇĞİÖŞÜçğıöşü&.'’+-]*\s+){0,8}?"
+    r"(?:Fonu|Fon|Fonları|GSYF|GYF)(?![0-9A-Za-zÇĞİÖŞÜçğıöşü])"
+)
+
+
+def _fon_yoneticisi(m: re.Match[str]) -> str:
+    """A manager's name in a sentence: «[…]» where it stands before the name of the fund it manages, else as printed."""
+    return _ATLANAN if _FON_ADI_ARDINDA.match(m.string, m.end()) else m.group(0)
+
+
 def dipnot_metni(metin: str) -> str:
     """The text a page prints for a row's footnote: unchanged unless it names a fund manager («… Portföy …»). A
-    footnote that is a fund label prints as :func:`fon_etiketi` prints the label; in a sentence each manager's name is
-    replaced by «[…]» (adjacent omissions «[…], […]» print once)."""
+    footnote that is a fund label prints as :func:`fon_etiketi` prints the label; in a sentence each manager's name that
+    stands before the fund's name is replaced by «[…]» (adjacent omissions «[…], […]» print once), and a company named in
+    any other role stays (release 1q)."""
     if not metin or not (_YONETICI.search(metin) or _YONETICI_CUMLEDE.search(metin)):
         return metin
     kisa = re.sub(r"A\.?\s?[ŞS]\.", "", metin)
@@ -167,7 +187,7 @@ def dipnot_metni(metin: str) -> str:
         etiket = fon_etiketi(metin)
         if etiket != metin and not _YONETICI.search(etiket):
             return etiket
-    out = _YONETICI_CUMLEDE.sub(_ATLANAN, metin)
+    out = _YONETICI_CUMLEDE.sub(_fon_yoneticisi, metin)
     return re.sub(re.escape(_ATLANAN) + r"(?:\s*,\s*" + re.escape(_ATLANAN) + r")+", _ATLANAN, out)
 
 
