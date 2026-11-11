@@ -8,6 +8,7 @@ The labels below are printed in companies' own statements as the live records qu
 from __future__ import annotations
 import copy
 import json
+import re
 import pytest
 from saglama_engine.engine.fon_etiketi import fon_etiketi, fon_etiketlerini_uygula
 
@@ -143,3 +144,84 @@ def test_pit_stores_new_runs_under_the_same_rule():
 
     assert "result, _ = fon_etiketlerini_uygula(result)" in inspect.getsource(pit.PitStore.record_olcum
                                                                               if hasattr(pit, "PitStore") else pit)
+
+
+from saglama_engine.engine.fon_etiketi import (  # noqa: E402
+    _YONETICI, _YONETICI_CUMLEDE, dipnot_metni, fon_kodlari, log_girdisi, log_metni,
+)
+
+# the seven records' footnotes of the 1o review (finding 1), as printed; the names are other managers', never the pilot's
+DIPNOTLAR_1P = {
+    "NETCD": ("IRP - İş Portföy Yönetimi A.Ş. Agro Girişim Sermayesi Yatırım Fonu", "IRP - Agro Girişim Sermayesi Yatırım Fonu"),
+    "KBORU": ("Bu kapsamda Şirket, yükümlülüğünü yerine getirmek amacıyla Albaraka Portföy Yönetimi A.Ş. tarafından kurulan "
+              "SGLOBE Girişim Sermayesi Yatırım Fonu paylarına yatırım gerçekleştirmiştir.",
+              "Bu kapsamda Şirket, yükümlülüğünü yerine getirmek amacıyla […] tarafından kurulan SGLOBE Girişim Sermayesi "
+              "Yatırım Fonu paylarına yatırım gerçekleştirmiştir."),
+    "LOGO": ("Şirket, İstanbul Portföy Yönetimi AŞ. Logo Ventures II Girişim Sermayesi Yönetim Fonu’na 11.200 bin ABD doları "
+             "kaynak taahhüdünde bulunmuştur.",
+             "Şirket, […] Logo Ventures II Girişim Sermayesi Yönetim Fonu’na 11.200 bin ABD doları kaynak taahhüdünde bulunmuştur."),
+    "AKFIS": ("Şirket’e ait bazı gayrimenkullerin Akfen Gayrimenkul ve Girişim Sermayesi Portföy Yönetimi A.Ş. Birinci "
+              "Gayrimenkul Yatırım Fonu (“Akfen Fon”)’na devredilmesi karşılığında alınan katılım fonu tutarları",
+              "Şirket’e ait bazı gayrimenkullerin […] Birinci Gayrimenkul Yatırım Fonu (“Akfen Fon”)’na devredilmesi "
+              "karşılığında alınan katılım fonu tutarları"),
+    "KFEIN": ("Söz konusu fonlar ölçülmektedir. Azimut Portföy, İş Portföy, Piramit Menkul Kıymetler gibi çeşitli fonlardan "
+              "ve hisse senetlerinden oluşmaktadır.",
+              "Söz konusu fonlar ölçülmektedir. […], Piramit Menkul Kıymetler gibi çeşitli fonlardan ve hisse senetlerinden "
+              "oluşmaktadır."),
+    "BKRGY": ("Şirket, kısa vadeli finansal yatırımlarını Atlas Portföy dışındakileri gerçeğe uygun değer ile finansal "
+              "tablolarına yansıtmış olup para piyasası fonlarından oluşmaktadır.",
+              "Şirket, kısa vadeli finansal yatırımlarını […] dışındakileri gerçeğe uygun değer ile finansal tablolarına "
+              "yansıtmış olup para piyasası fonlarından oluşmaktadır."),
+    "GENIL": ("%13,65 pay karşılığında 537.901.314 TL tutarındaki hisseden oluşmaktadır. İstanbul Portföy Yönetimi A.Ş. "
+              "tarafından 15 Aralık 2025 tarihinde hazırlanmış değerleme raporuna göre değer düşüklüğü yoktur.",
+              "%13,65 pay karşılığında 537.901.314 TL tutarındaki hisseden oluşmaktadır. […] tarafından 15 Aralık 2025 "
+              "tarihinde hazırlanmış değerleme raporuna göre değer düşüklüğü yoktur."),
+}
+
+
+@pytest.mark.parametrize("kod", sorted(DIPNOTLAR_1P))
+def test_footnotes_print_without_the_managers_name(kod):
+    basili, beklenen = DIPNOTLAR_1P[kod]
+    goster = dipnot_metni(basili)
+    assert goster == beklenen
+    assert not _YONETICI.search(goster) and not _YONETICI_CUMLEDE.search(goster)
+    # every figure of the printed footnote stays, in order
+    sayi = re.compile(r"\d[\d.,]*")
+    assert sayi.findall(goster) == sayi.findall(basili)
+
+
+@pytest.mark.parametrize("metin", [
+    "Portföy yönetim ücretleri gider olarak kaydedilmiştir.",           # no proper name before «Portföy»
+    "Kısa vadeli banka mevduatlarından oluşmaktadır.",                   # no manager at all
+    "",
+])
+def test_footnotes_without_a_manager_print_unchanged(metin):
+    assert dipnot_metni(metin) == metin
+
+
+def test_the_block_rule_reaches_footnotes_and_moves_no_number():
+    blok = {"ratios": {"varlik": {"lower_pct": 0.0, "upper_pct": 1.5, "dipnot": {"captions": {"finansal_yatirimlar": {
+        "rows": [{"label": "Fon yatırımları (*)", "value": 1063.0,
+                  "footnote": DIPNOTLAR_1P["NETCD"][0]},
+                 {"label": "Diğer", "value": 12.0, "footnote": DIPNOTLAR_1P["KBORU"][0]}]}}}}}}
+    yeni, degisen = fon_etiketlerini_uygula(blok)
+    rows = yeni["ratios"]["varlik"]["dipnot"]["captions"]["finansal_yatirimlar"]["rows"]
+    assert [r["footnote"] for r in rows] == [DIPNOTLAR_1P["NETCD"][1], DIPNOTLAR_1P["KBORU"][1]]
+    assert [r["value"] for r in rows] == [1063.0, 12.0] and yeni["ratios"]["varlik"]["upper_pct"] == 1.5
+    assert set(degisen) == {DIPNOTLAR_1P["NETCD"][0], DIPNOTLAR_1P["KBORU"][0]}
+
+
+def test_a_log_quote_of_a_fund_row_drops_the_managers_short_name():
+    """SSAAT's closed varlık note (05.11.2026) quotes «Vakıf Katılım- VKV 104.990.914» (s. 20): the record's own rows
+    print the fund as «VKV - …», so the log prints «[…]- VKV 104.990.914» (s. 20). The log file keeps the text as
+    published; only the pages print the shorter quote."""
+    metin = ("Belgede basılı satırlar: «Finansal Yatırımlar 6 934.604.933» (s. 3); «Vakıf Katılım- VKV 104.990.914» (s. 20); "
+             "«- Vadesiz mevduatlar 128.171.821» (s. 20).")
+    kodlar = fon_kodlari({"x": "VKV - Bir Katılım Fonu", "y": "KKT"})
+    assert kodlar == {"VKV", "KKT"}
+    assert log_metni(metin, kodlar) == metin.replace("«Vakıf Katılım- VKV 104.990.914»", "«[…]- VKV 104.990.914»")
+    assert log_metni(metin, {"KKT"}) == metin and log_metni(metin, set()) == metin
+    girdi = {"ticker": "SSAAT", "date": "2026-11-05", "ozet": "Özet.", "gerekce": metin, "kanit": {"pages": [3, 20]}}
+    yeni = log_girdisi(girdi, kodlar)
+    assert yeni["gerekce"] != metin and yeni["ozet"] == "Özet." and yeni["kanit"] == girdi["kanit"]
+    assert log_girdisi(girdi, set()) is girdi
