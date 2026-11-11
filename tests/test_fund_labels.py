@@ -11,7 +11,7 @@ import json
 import pytest
 from saglama_engine.engine.fon_etiketi import fon_etiketi, fon_etiketlerini_uygula
 
-# (printed label, shown label): seven managers from real records (OZATD 30.09.2026, ASTOR, RALYH, EMPAE)
+# (printed label, shown label): eleven managers from real records (OZATD 30.09.2026, ASTOR, RALYH, EMPAE, SSAAT)
 GERCEK = [
     ("- Ak Portföy Birinci Para Piyasası Serbest Fonu - PUR", "PUR - Birinci Para Piyasası Serbest Fonu"),
     ("- Ak Portföy Para Piyasası Fonu - ALE", "ALE - Para Piyasası Fonu"),
@@ -20,13 +20,22 @@ GERCEK = [
     ("Hedef Portföy Yönetim A.Ş. Kıymet Girişim Sermayesi Yatırım Fonu", "Kıymet Girişim Sermayesi Yatırım Fonu"),
     ("Re-Pie Portföy Yönetimi A.Ş. Arf Girişim Sermayesi Yatırım Fonu", "Arf Girişim Sermayesi Yatırım Fonu"),
     ("Rota Portföy Yönetimi A.Ş. Girişim Sermayesi Yatırım Fonu", "Girişim Sermayesi Yatırım Fonu"),
-    ("Finansal Yatırımlar / Deniz Portföy Onüçüncü Serbest Fon -Döviz-Avro)",
-     "Finansal Yatırımlar / Onüçüncü Serbest Fon -Döviz-Avro)"),
+    # a parent caption before the fund is not printed: the row sits under its caption on the page
+    ("Finansal Yatırımlar / Deniz Portföy Onüçüncü Serbest Fon -Döviz-Avro)", "Onüçüncü Serbest Fon -Döviz-Avro)"),
     ("Finansal Yatırımlar / Pandus Portföy Yönetim A.Ş. Beşinci Hisse Senedi Serbest Fon",
-     "Finansal Yatırımlar / Beşinci Hisse Senedi Serbest Fon"),
-    ("Finansal Yatırımlar / Tera Portföy TLY Yatırım Fonu", "Finansal Yatırımlar / TLY Yatırım Fonu"),
+     "Beşinci Hisse Senedi Serbest Fon"),
+    ("Finansal Yatırımlar / Tera Portföy TLY Yatırım Fonu", "TLY Yatırım Fonu"),
     ("Ziraat Portföy-Halkbank Kısa Vadeli Kira Sertifikası Katılım Fonu",
      "Halkbank Kısa Vadeli Kira Sertifikası Katılım Fonu"),
+    # SSAAT 30.09.2026 Not 6 (p.20): a table with two text columns, the manager's short name beside the code, then the
+    # fund under its manager (notes 0.2.5.9 joins them with « / »); a distributor bank may stand first
+    ("Albaraka Portföy -PVK / Albaraka Portföy Kısa Vadeli Katılım Serbest (TL) Fon",
+     "PVK - Kısa Vadeli Katılım Serbest (TL) Fon"),
+    ("Emlak Katılım -EP1 / Emlak Katılım Portföy Para Piyasası Katılım (TL) Fonu", "EP1 - Para Piyasası Katılım (TL) Fonu"),
+    ("Vakıf Katılım- VKV / Vakıf Katılım Portföy Kısa Vadeli Kira Sertifikaları Katılım Fonu",
+     "VKV - Kısa Vadeli Kira Sertifikaları Katılım Fonu"),
+    ("Garanti Portföy -GPN / Garanti Portföy Para Piyasası Katılım (TL) Fonu", "GPN - Para Piyasası Katılım (TL) Fonu"),
+    ("Nurolbank / Nurol Portföy - NSP / Nurol Portföy Para Piyasası Katılım Fonu", "NSP - Para Piyasası Katılım Fonu"),
 ]
 
 
@@ -34,8 +43,17 @@ GERCEK = [
 def test_real_fund_rows_lose_the_managers_name(basili, gosterilen):
     assert fon_etiketi(basili) == gosterilen
     yonetici = basili.split(" / ")[-1].split("Portföy")[0].strip(" -")
-    assert yonetici and yonetici not in fon_etiketi(basili)
+    assert yonetici and yonetici.split()[0] not in fon_etiketi(basili)
     assert fon_etiketi(gosterilen) == gosterilen          # idempotent
+
+
+def test_a_short_name_column_beside_the_code_is_left_out_too():
+    # invented manager «Örnek Türk»: its short name prints beside the code without «Portföy»
+    assert fon_etiketi("Örnek Türk- KKT / Örnek Türk Portföy İkinci Kısa Vadeli Katılım Serbest (TL) Fon") == \
+        "KKT - İkinci Kısa Vadeli Katılım Serbest (TL) Fon"
+    # a row that prints only the manager and the code: the code alone, never the manager
+    assert fon_etiketi("Örnek Portföy -ABC") == "ABC"
+    assert fon_etiketi("Örnek Portföy - ABC") == "ABC"
 
 
 def test_code_first_in_every_printed_form():

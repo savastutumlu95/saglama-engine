@@ -5,9 +5,11 @@ notes, the label shows the fund's code and the fund's own name without the compa
 fund manager alike. A fund's code and name identify it; the manager's name is not needed to read a balance-sheet line.
 
 What is left out: the words of the manager's name, up to and including «Portföy», and a following «Yönetimi A.Ş.» or
-«Yönetim A.Ş.» when printed. The code comes first when the row prints one («KOD - Fon adı»). A label without
-«Portföy», or one whose «Portföy» is not preceded by a name (e.g. «Portföy yönetim ücretleri»), or one where nothing
-names a fund after it, is printed unchanged.
+«Yönetim A.Ş.» when printed. The code comes first when the row prints one («KOD - Fon adı»), wherever in the label it
+stands. A label read from a table with several text columns («<manager's short name>- KOD / <manager> Portföy <fund>»)
+prints the same «KOD - Fon adı»: the other columns repeat the manager or name a distributor, and the row sits under its
+caption anyway. A label without «Portföy», or one whose «Portföy» is not preceded by a name (e.g. «Portföy yönetim
+ücretleri»), or one where nothing names a fund after it, is printed unchanged.
 
 Display only: the measurement reads the label as printed (the lexicon classifies the row by its full words, so a
 participation bank's portfolio company still decides the row's class) and this module runs after it, in the export
@@ -26,52 +28,65 @@ _YONETICI = re.compile(
     r"\s+Portf[öo]y(?![a-zçğıöşü])"
     r"(?:\s+Y[öo]netim(?:i)?\s+A\.?\s?[ŞS]\.?)?"
 )
-_KOD_ON = re.compile(r"^\s*[-–]?\s*(?P<kod>[A-Z0-9]{3})\s*[-–]\s*\(?\s*")        # «KKT - (…» / «KKT - …»
-_KOD_SON = re.compile(r"\s*[-–]\s*(?P<kod>[A-Z0-9]{3})\s*$")                     # «… - PUR»
+# a fund's code: three letters or digits at a part's edge, beside a dash or in parentheses
+_KOD_SONDA = re.compile(r"\s*[-–]\s*(?P<kod>[A-Z0-9]{3})\s*$")                    # «… - PUR», «… -PVK», «…- KKT»
+_KOD_BASTA = re.compile(r"^\s*[-–]?\s*(?P<kod>[A-Z0-9]{3})\s*[-–]\s*\(?\s*")      # «KKT - (…», «KKT - …»
 _KOD_PARANTEZ = re.compile(r"\s*\((?P<kod>[A-Z0-9]{3})\)\s*$")                   # «… (PUR)»
-_BOS_KOD_SON = re.compile(r"\s*[-–]\s*$")                                        # «… - » (no code printed)
 
 
-def _bolum(s: str) -> str:
-    """One « / »-separated part of a label."""
-    m = _YONETICI.search(s)
+def _kod(parca: str) -> str | None:
+    for desen in (_KOD_SONDA, _KOD_PARANTEZ, _KOD_BASTA):
+        m = desen.search(parca)
+        if m:
+            return m.group("kod")
+    return None
+
+
+def _fon_adi(parca: str) -> tuple[str, str | None] | None:
+    """(the fund's own name, a code printed in the same part) when this part names a fund after its manager."""
+    m = _YONETICI.search(parca)
     if not m:
-        return s
-    kalan = s[m.end():]
-    ad = re.sub(r"^[\s\-–]+", "", kalan)
-    # something must name a fund after the manager's words, starting like a name
-    if not ad or not re.match(r"[A-ZÇĞİÖŞÜ0-9]", ad):
-        return s
-    on = s[: m.start("ad")]
+        return None
+    ad = re.sub(r"^[\s\-–]+", "", parca[m.end():])
+    if not ad or not re.match(r"[A-ZÇĞİÖŞÜ0-9]", ad) or _KOD_SONDA.fullmatch(" -" + ad):
+        return None                                          # nothing, or only a code, after the manager's words
     kod = None
-    mk = _KOD_ON.match(on)
-    if mk:
-        kod = mk.group("kod")
-        on = ""
-    else:
-        on = re.sub(r"^\s*[-–]\s*$", "", on)              # a list dash alone before the manager
-        if on.strip() in ("(", "- (", "-("):
-            on = ""
-    for desen in (_KOD_SON, _KOD_PARANTEZ):
+    for desen in (_KOD_SONDA, _KOD_PARANTEZ):
         ms = desen.search(ad)
-        if ms and kod is None:
-            kod = ms.group("kod")
-            ad = ad[: ms.start()]
+        if ms:
+            kod, ad = ms.group("kod"), ad[: ms.start()]
             break
-    ad = _BOS_KOD_SON.sub("", ad)
-    if kod and on == "" and ad.endswith(")") and ad.count(")") > ad.count("("):
-        ad = ad[:-1]                                       # «KKT - (… Fonu)»: the closing parenthesis of the code's group
-    ad = ad.strip()
-    if not ad:
-        return s
-    return f"{on}{kod} - {ad}" if kod else f"{on}{ad}"
+    mb = _KOD_BASTA.match(parca[: m.start("ad")])
+    if mb:
+        kod = kod or mb.group("kod")
+        if ad.endswith(")") and ad.count(")") > ad.count("("):
+            ad = ad[:-1]                                     # «KKT - (… Fonu)»: the code group's closing parenthesis
+    ad = re.sub(r"\s*[-–]\s*$", "", ad).strip()           # an empty code slot «… Fonu - »
+    return (ad, kod) if ad else None
 
 
 def fon_etiketi(etiket: str) -> str:
-    """The label a page prints for a row: unchanged unless it names a fund's managing company (see the module)."""
+    """The label a page prints for a row: unchanged unless it names a fund under its managing company; then the fund's
+    code (when printed anywhere in the label) and the fund's own name, «KOD - Fon adı». The label's other parts (a
+    column that repeats the manager's short name beside the code, a distributor, a parent caption) are not printed."""
     if not etiket or not re.search(r"Portf[öo]y", etiket):
         return etiket
-    return " / ".join(_bolum(p) for p in etiket.split(" / "))
+    parcalar = etiket.split(" / ")
+    for i in range(len(parcalar) - 1, -1, -1):
+        bulunan = _fon_adi(parcalar[i])
+        if bulunan:
+            ad, kod = bulunan
+            if kod is None:
+                kod = next((k for k in (_kod(p) for p in parcalar) if k), None)
+            return f"{kod} - {ad}" if kod else ad
+    # a row that prints only the manager and the fund's code (no fund name): the code alone
+    for parca in parcalar:
+        m = _YONETICI.search(parca)
+        if m:
+            yalniz_kod = _KOD_SONDA.fullmatch(" -" + re.sub(r"^[\s\-–]+", "", parca[m.end():]))
+            if yalniz_kod:
+                return yalniz_kod.group("kod")
+    return etiket
 
 
 def _satir_etiketleri(o: Any, acc: dict[str, str]) -> None:
