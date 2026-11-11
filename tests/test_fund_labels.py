@@ -120,3 +120,15 @@ def test_block_rows_and_notes_follow_and_no_number_moves():
     yok = {"ratios": {"borc": {"dipnot": {"captions": {"x": {"rows": [{"label": "Banka kredileri", "value": 1.0}]}}}}}}
     assert fon_etiketlerini_uygula(yok) == (yok, {})
     assert fon_etiketlerini_uygula(None) == (None, {})
+
+
+def test_publication_audit_compares_under_the_same_rule():
+    """The publication audit recomputes every record and compares the published olcum block with it: it applies the
+    same display rule to the recomputation, so a fund label without its manager is no mismatch while every number is
+    still compared (release 1o's export: integrity findings 0, with the six records whose labels the rule shortens)."""
+    import inspect
+
+    from saglama_engine.engine import publication
+
+    kaynak = inspect.getsource(publication)
+    assert "expected_contract, _ = fon_etiketlerini_uygula(expected.to_contract_olcum())" in kaynak

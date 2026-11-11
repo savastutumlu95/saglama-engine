@@ -29,6 +29,7 @@ from typing import Any
 import yaml
 
 from .dipnot import Lexicon, build_evidence, is_lexicon_file, load_notes, notes_path_for, parse_lexicon
+from .fon_etiketi import fon_etiketlerini_uygula
 from .errors import EngineError, RulesetError
 from .faaliyet import is_faaliyet_sozlugu, load_sozluk as load_faaliyet_sozlugu
 from .okuma import load_okuma_eksikleri, okuma_durumu
@@ -570,7 +571,10 @@ class _Audit:
                     evidence = build_evidence(statement["statement"], load_notes(notes_path), self.lexicon)
             okuma = okuma_durumu(statement["statement"], self.okuma_eksikleri)
             expected = compute_olcum(statement["statement"], rule, dipnot=evidence, okuma_tam=okuma.okuma_tam)
-            expected_contract = expected.to_contract_olcum()
+            # release 1o: the export prints a fund row's label without its managing company's name
+            # (engine/fon_etiketi.py, display only); the published block is compared with the recomputation under the
+            # same rule, which changes strings only, so every number is still checked as before
+            expected_contract, _ = fon_etiketlerini_uygula(expected.to_contract_olcum())
         except (EngineError, ValueError, TypeError, KeyError, ArithmeticError, AttributeError) as exc:
             self.add("MEASUREMENT_ENGINE_REJECTED", path, str(exc), ticker, period)
             return
