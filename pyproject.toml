@@ -1,0 +1,76 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "saglama-engine"
+version = "1.0.0"
+description = "Measures listed companies against the published rules of Islamic finance, from their own statements"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Savaş Tutumlu" }]
+keywords = ["islamic finance", "financial statements", "auditability", "bist", "sharia screening"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Office/Business :: Financial",
+    "Typing :: Typed",
+]
+dependencies = ["PyYAML>=6.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.15", "mypy>=1.18", "types-PyYAML"]
+
+[project.scripts]
+saglama-engine = "saglama_engine.cli:main"
+
+[project.urls]
+Homepage = "https://www.saglama.com/en"
+Source = "https://github.com/savastutumlu95/saglama-engine"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/saglama_engine"]
+
+[tool.hatch.build.targets.wheel.force-include]
+rulesets = "saglama_engine/rulesets"
+companies = "saglama_engine/companies"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+
+# engine/, ir/ and the tests that came with them are published as they run on saglama.com, so the
+# linter may find bugs in them (F, B, W) and may not ask for another style.
+[tool.ruff.lint.per-file-ignores]
+"src/saglama_engine/{engine,ir}/*" = ["E501", "E702", "I001", "UP", "SIM", "B023", "B905"]
+"tests/*" = ["E402", "E501", "I001", "UP", "SIM", "B905"]
+
+[tool.mypy]
+python_version = "3.11"
+packages = ["saglama_engine"]
+mypy_path = "src"
+strict = true
+
+# Known findings in ten modules of the running engine, mostly a missing "is not None" that a check a
+# few lines above already guarantees. They wait for the next change of the running code. To see them:
+#   mypy --config-file /dev/null --strict src/saglama_engine
+[[tool.mypy.overrides]]
+module = [
+    "saglama_engine.engine.bekletme", "saglama_engine.engine.beyan_siniri", "saglama_engine.engine.duzeltmeler",
+    "saglama_engine.engine.faaliyet", "saglama_engine.engine.okuma", "saglama_engine.engine.pit",
+    "saglama_engine.engine.publication", "saglama_engine.engine.screens", "saglama_engine.engine.statements",
+    "saglama_engine.ir.parse",
+]
+disable_error_code = ["arg-type", "assignment", "union-attr", "attr-defined", "call-overload", "index",
+                      "operator", "comparison-overlap", "var-annotated", "no-any-return"]
+[[tool.mypy.overrides]]
+module = "saglama_engine.engine"
+implicit_reexport = true

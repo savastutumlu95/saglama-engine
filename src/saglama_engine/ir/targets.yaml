@@ -1,0 +1,52 @@
+# The company sites this repository's statements come from.
+# ir/kaynak.py says «from the company's own site» only for a document on one of these hosts.
+targets:
+  ALKIM:
+    ir_url: https://www.alkim.com.tr/donemsel-mali-tablolar
+    name: Alkim Alkali Kimya A.Ş.
+  ASELS:
+    ir_url: https://www.aselsan.com/tr/yatirimci-iliskileri/finansal-raporlar
+    name: Aselsan Elektronik San. ve Tic. A.Ş.
+  BIMAS:
+    ir_url: https://www.bim.com.tr/Categories/653/donemsel_finansal_sonuclar.aspx
+    name: BİM Birleşik Mağazalar A.Ş.
+  CIMSA:
+    ir_url: https://cimsa.com.tr/yatirimci-iliskileri/konsolide-finansal-raporlar/
+    name: Çimsa Çimento San. ve Tic. A.Ş.
+  EKSUN:
+    ir_url: https://www.eksun.com.tr/yatirimci-iliskileri/finansal-raporlar-ve-sunumlar
+    name: Eksun Gıda Tarım Sanayi ve Ticaret A.Ş.
+  LKMNH:
+    ir_url: https://ir.lokmanhekim.com.tr/finansal-sonuclar/
+    name: Lokman Hekim Engürüsağ Sağlık, Turizm, Eğitim Hizmetleri ve İnşaat Taahhüt A.Ş.
+  MARBL:
+    ir_url: https://www.marblesystemstureks.com.tr/yatirimci-iliskileri/finansal-tablolar/
+    name: Tureks Turunç Madencilik İç ve Dış Ticaret A.Ş.
+  MGROS:
+    ir_url: https://www.migroskurumsal.com/yatirimci-iliskileri/finansal-bilgiler
+    name: Migros Ticaret A.Ş.
+    report_url: https://migroskurumsalstr.blob.core.windows.net/migroskurumsalstr/migros-ticaret-a-s-30-06-2026-tr-639220824130126338.pdf
+  OTKAR:
+    ir_url: https://www.otokar.com.tr/yatirim-iliskileri/finansal-bilgiler/finansal-tablolar-bagimsiz-denetim-raporlari
+    name: Otokar Otomotiv ve Savunma Sanayi A.Ş.
+  RNPOL:
+    ir_url: https://rainbowpc.com.tr/sayfa/raporlar
+    name: Rainbow Polikarbonat Sanayi Ticaret A.Ş.
+  SOKM:
+    ir_url: https://sokmarketyatirimciiliskileri.com/tr/finansal-raporlar
+    name: Şok Marketler Ticaret A.Ş.
+  THYAO:
+    ir_url: https://investor.turkishairlines.com/tr/mali-ve-operasyonel-veriler/finansal-raporlar
+    name: Türk Hava Yolları A.O.
+  TKNSA:
+    ir_url: https://yatirimci.teknosa.com/mali-tablolar-ve-dipnotlar
+    name: Teknosa İç ve Dış Ticaret A.Ş.
+  TTKOM:
+    ir_url: https://www.ttyatirimciiliskileri.com.tr/tr-tr/mali-operasyonel-veriler/sayfalar/finansallar
+    name: Türk Telekomünikasyon A.Ş.
+  TUPRS:
+    ir_url: https://www.tupras.com.tr/tr/finansal-bilgiler
+    name: Türkiye Petrol Rafinerileri A.Ş.
+  YEOTK:
+    ir_url: https://yeo.com.tr/yatirimci-iliskileri/finansal-tablolar-ve-raporlar
+    name: YEO Teknoloji Enerji ve Endüstri A.Ş.

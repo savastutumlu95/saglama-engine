@@ -1,0 +1,191 @@
+{
+ "_schema_note": "A worked example of the statement format (engine/statements.py), entered from the company's own report below and from rulesets/fixtures/otkar_2024h1_tkbb_current.yaml. Prepared with a coding agent outside the engine.",
+ "ticker": "OTKAR",
+ "name": "Otokar Otomotiv ve Savunma Sanayi A.Ş.",
+ "period_end": "2024-06-30",
+ "period_label": "2024/6A",
+ "unit": "bin TL",
+ "consolidated": true,
+ "audit": "sınırlı denetimden geçmiş ara dönem özet konsolide",
+ "note": "TMS-29: 30.06.2024 satın alma gücü",
+ "sources": [
+  {
+   "label": "Otokar 30.06.2024 ara dönem özet konsolide finansal tablolar (şirket IR sitesi)",
+   "url": "https://www.otokar.com.tr/getmedia/f7a356ac-dcf4-410a-9fe4-2f053d05d122/otokar-30-06-2024",
+   "sha256": "eb4eea5746b0cfc11bf381997c0b62901960695294b72b482318716b81e81cc2",
+   "date": "2024-06-30"
+  }
+ ],
+ "captions": {
+  "hasilat": {
+   "value": 12971195,
+   "page": 6
+  },
+  "esas_faaliyet_diger_gelirler": {
+   "value": 1777995,
+   "page": 6,
+   "note": "dipnot 17 dökümü adjustments.D içinde"
+  },
+  "finansman_gelirleri": {
+   "value": 573997,
+   "page": 6,
+   "note": "dipnot 18 dökümü adjustments.D içinde"
+  },
+  "yatirim_faaliyet_gelirleri": {
+   "value": 821,
+   "page": 6,
+   "note": "dipnotta dökümü YOK — ihtiyat: mahzurlu"
+  },
+  "finans_sektoru_hasilati": {
+   "value": 0,
+   "note": "kalem yok"
+  },
+  "ozkaynak_yontemi_kar_zarar": {
+   "value": -26009,
+   "page": 6,
+   "note": "ZARAR → toplam gelirde 0 (Rehber 4.3)"
+  },
+  "nakit_ve_nakit_benzerleri": {
+   "value": 2903363,
+   "page": 4,
+   "note": "dipnot 4"
+  },
+  "finansal_yatirimlar": {
+   "value": 63655,
+   "page": 4,
+   "note": "dipnot 7: Otokar Central Asia 763 + Özel GSYF 62.892"
+  },
+  "turev_araclar_varlik": {
+   "value": 0,
+   "note": "varlık tarafında türev kalemi yok"
+  },
+  "finans_sektoru_alacaklar": {
+   "value": 0,
+   "note": "kalem yok"
+  },
+  "ozkaynak_yontemi_yatirimlar": {
+   "value": 71178,
+   "page": 4,
+   "note": "dipnot 5: Al Jasoor (Umman) %49 iş ortaklığı"
+  },
+  "istirak_yatirimlari": {
+   "value": 0,
+   "note": "ayrı iştirak kalemi yok"
+  },
+  "toplam_varliklar": {
+   "value": 37725795,
+   "page": 4
+  },
+  "kisa_vadeli_borclanmalar": {
+   "value": 7785380,
+   "page": 5,
+   "note": "banka kredileri 7.715.431 + kiralama borçları 69.949"
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "value": 1628074,
+   "page": 5,
+   "note": "banka 545.813 + ihraç edilmiş tahvil 1.082.261"
+  },
+  "uzun_vadeli_borclanmalar": {
+   "value": 10428513,
+   "page": 5,
+   "note": "banka 9.819.106 + kiralama 109.407 + tahvil 500.000"
+  },
+  "turev_araclar_yukumluluk": {
+   "value": 9376,
+   "page": 5,
+   "note": "dipnot 8: vadeli döviz (forward) sözleşmeleri"
+  },
+  "finans_sektoru_borclar": {
+   "value": 0,
+   "note": "kalem yok"
+  },
+  "diger_borclar": {
+   "value": 227620,
+   "page": 5
+  }
+ },
+ "adjustments": {
+  "B": {
+   "total": 0,
+   "basis": "faaliyet-bazlı mahzurlu gelir beyanı yok; şirketin kendi FY2025 KAFİF B tablosu da 0 (emsal)",
+   "items": [],
+   "exhaustive": false
+  },
+  "D": {
+   "total": 1683155,
+   "basis": "dipnot 17 + dipnot 18 (ispatlanabilir uygun gelirler)",
+   "items": [
+    {
+     "label": "ticari kur farkı geliri",
+     "value": 1184065,
+     "note": "dipnot 17 — kur farkı → uygun (Rehber 4.2)"
+    },
+    {
+     "label": "kredili satış vade farkı",
+     "value": 427252,
+     "note": "dipnot 17 — vade farkı → uygun (Rehber 4.2)"
+    },
+    {
+     "label": "banka mevduatı kur farkı",
+     "value": 48447,
+     "note": "dipnot 18"
+    },
+    {
+     "label": "banka kredileri kur farkı",
+     "value": 21916,
+     "note": "dipnot 18"
+    },
+    {
+     "label": "teşvik gelirleri (D-16)",
+     "value": 1475,
+     "note": "OTKAR'ın kendi FY2025 KAFİF'i de teşviki D-16'ya yazmış (emsal)"
+    }
+   ],
+   "exhaustive": false
+  },
+  "G": {
+   "total": 891625,
+   "basis": "dipnot 4 (vadesiz mevduat + diğer nakit); Al Jasoor 71.178 ile GSYF 62.892 uygunluğu kamu verisinden İSPATLANAMAZ → ihtiyatla şüpheli bırakıldı",
+   "items": [
+    {
+     "label": "vadesiz mevduat",
+     "value": 891560,
+     "note": "dipnot 4"
+    },
+    {
+     "label": "diğer nakit",
+     "value": 65,
+     "note": "dipnot 4"
+    }
+   ],
+   "exhaustive": false
+  },
+  "J": {
+   "total": 179356,
+   "basis": "dipnot 6 kiralama borçları (69.949 KV + 109.407 UV); katılım bankası kredisi beyanı yok — şirketin FY2025 KAFİF J-2'si de 0",
+   "items": [
+    {
+     "label": "kiralama işlemlerinden borçlar",
+     "value": 179356,
+     "note": "69.949 KV + 109.407 UV"
+    }
+   ],
+   "exhaustive": false
+  }
+ },
+ "breakdowns": {
+  "nakit": {
+   "vadeli_mevduat": 2004884,
+   "vadesiz_mevduat": 891560,
+   "diger_nakit": 65,
+   "faiz_gelir_tahakkuku": 6854
+  },
+  "borclanmalar": {
+   "banka_kredileri": 18080350,
+   "tahvil_ihraclari": 1582261,
+   "kiralama_borclari": 179356
+  },
+  "faizli_menkul_kiymetler": 0
+ }
+}

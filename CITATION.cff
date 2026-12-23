@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: If you use this engine or its figures, please cite it as below.
+type: software
+title: "Sağlama's calculation engine"
+abstract: >-
+  Measures listed companies against the published rules of Islamic finance from their own financial
+  statements. Gives a proven lower and a cautious upper bound for each ratio, refuses a statement it
+  cannot place completely, and recomputes every published figure before a release.
+authors:
+  - family-names: Tutumlu
+    given-names: Savaş
+    orcid: "https://orcid.org/0009-0007-6570-9036"
+version: 1.0.0
+date-released: "2026-12-23"
+license: AGPL-3.0-or-later
+url: "https://www.saglama.com/en"
+repository-code: "https://github.com/savastutumlu95/saglama-engine"
+keywords:
+  - islamic finance
+  - sharia screening
+  - financial statements
+  - auditability
