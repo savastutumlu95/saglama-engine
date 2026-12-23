@@ -1,0 +1,291 @@
+{
+ "ticker": "ASELS",
+ "statement_date": "2026-09-30",
+ "period": "2026/9",
+ "fiscal_note": null,
+ "konsolide": true,
+ "unit": "bin TL",
+ "parse_confidence": "full",
+ "parser_version": "0.4.21.4",
+ "warnings": [],
+ "source": {
+  "url": "https://cdn.aselsan.com/aselsanweb-prod/documents/investor-relations/reports/finansal/tr/report-finansal-09-2026-2026-tr.pdf",
+  "sha256": "0429b99673419939199e6b5c6713761cb95db48967e0bca7aecc331b8b19708b",
+  "fetched_at": "2026-11-03T21:00:43Z",
+  "file": "report-finansal-09-2026-2026-tr.pdf"
+ },
+ "net_income_evidence": [],
+ "line_items": {
+  "nakit_ve_nakit_benzerleri": {
+   "value": 31845162,
+   "page": 3,
+   "caption_text": "Nakit ve Nakit Benzerleri",
+   "raw_values": [
+    "3",
+    "31.845.162",
+    "36.159.144"
+   ],
+   "dipnot_ref": "3",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "donen",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   }
+  },
+  "finansal_yatirimlar_duran": {
+   "value": 39221160,
+   "page": 3,
+   "caption_text": "Finansal Yatırımlar",
+   "raw_values": [
+    "39.221.160",
+    "39.307.307"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "duran",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "ozkaynak_yontemi_yatirimlar": {
+   "value": 2395552,
+   "page": 3,
+   "caption_text": "Özkaynak Yöntemiyle Değerlenen Yatırımlar",
+   "raw_values": [
+    "2.395.552",
+    "1.810.428"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "duran",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "toplam_varliklar": {
+   "value": 618870910,
+   "page": 3,
+   "caption_text": "TOPLAM VARLIKLAR",
+   "raw_values": [
+    "618.870.910",
+    "536.532.103"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "duran",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "toplam_kv_yukumlulukler": {
+   "value": 193955131,
+   "page": 4,
+   "caption_text": "bölüm ara toplamı (yükümlülük tarafı tarama kanıtı)",
+   "raw_values": [
+    "193.955.131",
+    "156.923.254"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "kv_borclanmalar": {
+   "value": 25688821,
+   "page": 4,
+   "caption_text": "Kısa Vadeli Borçlanmalar",
+   "raw_values": [
+    "20",
+    "25.688.821",
+    "16.317.607"
+   ],
+   "dipnot_ref": "20",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   }
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "value": 42408432,
+   "page": 4,
+   "caption_text": "Uzun Vadeli Borçlanmaların Kısa Vadeli Kısımları",
+   "raw_values": [
+    "20",
+    "42.408.432",
+    "30.957.513"
+   ],
+   "dipnot_ref": "20",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   }
+  },
+  "diger_borclar_kv": {
+   "value": 3894059,
+   "page": 4,
+   "caption_text": "Diğer Borçlar",
+   "raw_values": [
+    "3.894.059",
+    "1.173.589"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "toplam_uv_yukumlulukler": {
+   "value": 84847406,
+   "page": 4,
+   "caption_text": "bölüm ara toplamı (yükümlülük tarafı tarama kanıtı)",
+   "raw_values": [
+    "84.847.406",
+    "66.598.200"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "uv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "uv_borclanmalar": {
+   "value": 18910830,
+   "page": 4,
+   "caption_text": "Uzun Vadeli Borçlanmalar",
+   "raw_values": [
+    "20",
+    "18.910.830",
+    "6.251.061"
+   ],
+   "dipnot_ref": "20",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "uv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   }
+  },
+  "diger_borclar_uv": {
+   "value": 74414,
+   "page": 4,
+   "caption_text": "Diğer Borçlar",
+   "raw_values": [
+    "74.414",
+    "16.215"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "uv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "toplam_kaynaklar": {
+   "value": 618870910,
+   "page": 5,
+   "caption_text": "TOPLAM KAYNAKLAR",
+   "raw_values": [
+    "618.870.910",
+    "536.532.103"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "ozkaynak",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "hasilat": {
+   "value": 151486106,
+   "page": 6,
+   "caption_text": "Hasılat",
+   "raw_values": [
+    "14",
+    "151.486.106",
+    "58.062.724",
+    "117.890.283",
+    "42.982.813"
+   ],
+   "dipnot_ref": "14",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   }
+  },
+  "esas_faaliyetlerden_diger_gelirler": {
+   "value": 30189360,
+   "page": 6,
+   "caption_text": "Esas Faaliyetlerden Diğer Gelirler",
+   "raw_values": [
+    "15",
+    "30.189.360",
+    "9.972.505",
+    "31.652.357",
+    "6.599.770"
+   ],
+   "dipnot_ref": "15",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   }
+  },
+  "yatirim_faaliyetlerinden_gelirler": {
+   "value": 2309538,
+   "page": 6,
+   "caption_text": "Yatırım Faaliyetlerinden Gelirler",
+   "raw_values": [
+    "2.309.538",
+    "546.128",
+    "392.012",
+    "108.480"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "finansman_gelirleri": {
+   "value": 2975067,
+   "page": 6,
+   "caption_text": "Finansman Gelirleri",
+   "raw_values": [
+    "16",
+    "2.975.067",
+    "1.240.404",
+    "3.362.764",
+    "696.381"
+   ],
+   "dipnot_ref": "16",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   }
+  }
+ }
+}

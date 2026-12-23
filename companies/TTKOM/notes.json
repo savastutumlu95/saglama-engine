@@ -1,0 +1,274 @@
+{
+ "ticker": "TTKOM",
+ "period_end": "2026-06-30",
+ "source": {
+  "sha256": "5b4027839cb905cd485249a55bd27a8e3896860399f21aa0d1469a920da10135",
+  "file": "30062026-spk-raporu.pdf"
+ },
+ "extractor_version": "0.2.4.4",
+ "condensed": true,
+ "notes": {
+  "esas_faaliyetlerden_diger_gelirler": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 3183190,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "yatirim_faaliyetlerinden_gelirler": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 907778,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "finansman_gelirleri": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 6844015,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "nakit_ve_nakit_benzerleri": {
+   "dipnot_ref": "6",
+   "pages": [
+    23
+   ],
+   "heading": "6. NAKİT VE NAKİT BENZERLERİ",
+   "statement_value": 25640597,
+   "rows": [
+    {
+     "label": "Nakit mevcudu",
+     "value": 12939
+    },
+    {
+     "label": "Bankadaki nakit - Vadesiz hesap",
+     "value": 3798707
+    },
+    {
+     "label": "Bankadaki nakit - Vadeli hesap",
+     "value": 4743139
+    },
+    {
+     "label": "Likit Fon (*)",
+     "value": 17085812,
+     "footnote": "Önemli tutarda değer değişikliği riski taşımayan, yüksek likiditeye sahip, kısa vadeli likit fondan oluşmaktadır."
+    }
+   ],
+   "total_row": 25640597,
+   "reconciles": true,
+   "warnings": []
+  },
+  "finansal_yatirimlar_donen": {
+   "dipnot_ref": "16",
+   "pages": [
+    39
+   ],
+   "heading": "16. FİNANSAL YATIRIMLAR",
+   "statement_value": 10202,
+   "rows": [
+    {
+     "label": "Para piyasası fonları",
+     "value": 10202
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": []
+  },
+  "finansal_yatirimlar_duran": {
+   "dipnot_ref": "16",
+   "pages": [
+    39
+   ],
+   "heading": "16. FİNANSAL YATIRIMLAR",
+   "statement_value": 1073320,
+   "rows": [
+    {
+     "label": "Yatırım fonları (*)",
+     "value": 707528,
+     "footnote": "Grup şirketlerinin TT Ventures Girişim Sermayesi Yatırım Fonu yatırımlarından oluşmaktadır. Söz konusu fon, global büyüme potansiyeline sahip inovatif teknoloji girişimlerine yatırım yapmayı ve yatırımcılarına finansal getiri sağlamayı hedeflemektedir."
+    },
+    {
+     "label": "Diğer (**)",
+     "value": 365792,
+     "footnote": "Diğer içerisinde yer alan 112.150 TL tutarındaki kısmı büyüme sermayesi fon yatırımından oluşmaktadır."
+    }
+   ],
+   "total_row": 1083522,
+   "reconciles": true,
+   "warnings": [
+    "ref_derived: reference taken from the leading raw token"
+   ]
+  },
+  "kv_borclanmalar": {
+   "dipnot_ref": "7",
+   "pages": [
+    24
+   ],
+   "heading": "7. FİNANSAL BORÇLAR",
+   "statement_value": 3421866,
+   "rows": [
+    {
+     "label": "TL cinsinden sabit faizli teminatsız banka kredileri",
+     "value": 487000,
+     "rate": "48,54"
+    },
+    {
+     "label": "Avro cinsinden sabit faizli teminatsız banka kredileri",
+     "value": 50000,
+     "rate": "4,40"
+    }
+   ],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "ref_missing: statement carries no reference; caption-name search found note 7",
+    "ambiguous_columns: more amounts (5) than columns (2) (row 'TL cinsinden sabit faizli teminatsız banka kredileri')",
+    "ambiguous_columns: more amounts (5) than columns (2) (row 'Avro cinsinden sabit faizli teminatsız banka kredileri')"
+   ]
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "dipnot_ref": "7",
+   "pages": [
+    24
+   ],
+   "heading": "7. FİNANSAL BORÇLAR",
+   "statement_value": 14118938,
+   "rows": [
+    {
+     "label": "TL cinsinden sabit faizli teminatsız banka kredileri",
+     "value": 487000,
+     "rate": "48,54"
+    },
+    {
+     "label": "Avro cinsinden sabit faizli teminatsız banka kredileri",
+     "value": 50000,
+     "rate": "4,40"
+    }
+   ],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "ref_missing: statement carries no reference; caption-name search found note 7",
+    "table_choice: first of 10 tables without a decisive sub-caption; none reconciles to the statement value 14118938",
+    "ambiguous_columns: more amounts (5) than columns (2) (row 'TL cinsinden sabit faizli teminatsız banka kredileri')",
+    "ambiguous_columns: more amounts (5) than columns (2) (row 'Avro cinsinden sabit faizli teminatsız banka kredileri')"
+   ]
+  },
+  "uv_borclanmalar": {
+   "dipnot_ref": "7",
+   "pages": [
+    24
+   ],
+   "heading": "7. FİNANSAL BORÇLAR",
+   "statement_value": 127523422,
+   "rows": [
+    {
+     "label": "kredileri (*)",
+     "footnote": "30 Haziran 2026 tarihi itibarıyla, faiz oranı SOFR +%0,52 ve %2,35 aralığındadır (31 Aralık 2025: SOFR +%0,57 ve %2,73 aralığında)."
+    },
+    {
+     "label": "Avro cinsinden değişken faizli teminatsız banka kredileri (**)",
+     "footnote": "30 Haziran 2026 tarihi itibarıyla, faiz oranı EURIBOR +%0,25 ve %1,5 aralığındadır (31 Aralık 2025: EURIBOR +%0,25 ve %1,5 aralığında)."
+    },
+    {
+     "label": "Uzun vadeli banka kredileri"
+    }
+   ],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "ref_missing: statement carries no reference; caption-name search found note 7",
+    "non_integer_amount: row 'kredileri (*)' value 4.96",
+    "non_integer_amount: row 'Avro cinsinden değişken faizli teminatsız banka kredileri (**)' value 3.55",
+    "blank_current_cell: row 'Uzun vadeli banka kredileri' has no amount in the current period column"
+   ]
+  },
+  "diger_borclar_kv": {
+   "dipnot_ref": "10",
+   "pages": [
+    30
+   ],
+   "heading": "10. DİĞER BORÇLAR",
+   "statement_value": 65611250,
+   "rows": [
+    {
+     "label": "BTK'ya ödenecek lisans ve imtiyaz borçları (**)",
+     "value": 57713175,
+     "footnote": "İmtiyaz uzatım sözleşmesi ve mobil 5G lisans ihalesi kapsamında BTK’ya ödenecek borçların iskonto edilmiş tutarlarından oluşmaktadır. Cari dönemde ilgili borçlar için 8.198.731 TL kur farkı ve 2.283.282 TL iskonto gideri kar veya zarar tablosuna yansıtılmıştır."
+    },
+    {
+     "label": "Ödenecek vergi ve borçlar",
+     "value": 2998313
+    },
+    {
+     "label": "Hazine Payı tahakkukları",
+     "value": 1785317
+    },
+    {
+     "label": "BTK katılım payı tahakkukları",
+     "value": 1577003
+    },
+    {
+     "label": "Evrensel Hizmet Fonu tahakkuku (*)",
+     "value": 930123,
+     "footnote": "16 Haziran 2005 tarihinde yayımlanan 5369 sayılı Evrensel Hizmet Fonu’na ilişkin yasaya göre, Türk Telekom ve TTNet her yıl Nisan ayının sonuna kadar bir önceki yıllık net gelirlerinden %1’ini Evrensel Hizmet Fonu adı altında T.C. Ulaştırma ve Altyapı Bakanlığı’na ödemekle yükümlüdür."
+    },
+    {
+     "label": "Diğer borçlar",
+     "value": 607319
+    }
+   ],
+   "total_row": 65611250,
+   "reconciles": true,
+   "warnings": [
+    "ref_derived: reference taken from the leading raw token"
+   ]
+  },
+  "diger_borclar_uv": {
+   "dipnot_ref": "10",
+   "pages": [
+    30
+   ],
+   "heading": "10. DİĞER BORÇLAR",
+   "statement_value": 70680801,
+   "rows": [
+    {
+     "label": "BTK'ya ödenecek lisans ve imtiyaz borçları (**)",
+     "value": 70543847,
+     "footnote": "İmtiyaz uzatım sözleşmesi ve mobil 5G lisans ihalesi kapsamında BTK’ya ödenecek borçların iskonto edilmiş tutarlarından oluşmaktadır. Cari dönemde ilgili borçlar için 8.198.731 TL kur farkı ve 2.283.282 TL iskonto gideri kar veya zarar tablosuna yansıtılmıştır."
+    },
+    {
+     "label": "Alınan depozito ve teminatlar",
+     "value": 133585
+    },
+    {
+     "label": "Diğer Borçlar",
+     "value": 3369
+    }
+   ],
+   "total_row": 70680801,
+   "reconciles": true,
+   "warnings": [
+    "ref_derived: reference taken from the leading raw token"
+   ]
+  }
+ },
+ "bilanco": {}
+}

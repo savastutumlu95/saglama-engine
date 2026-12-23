@@ -1,0 +1,20 @@
+{
+ "page": "https://www.saglama.com/hisse/BIMAS",
+ "read_at": "2026-12-23T16:04:41Z",
+ "period_end": "2026-06-30",
+ "document_url": "https://www.bim.com.tr/DonemselFinansalSonuclar/2026/6%20Ayl%C4%B1k%20Sonu%C3%A7lar.pdf",
+ "ratios": {
+  "debt": {
+   "lower": "0.00",
+   "upper": "1.55"
+  },
+  "assets": {
+   "lower": "0.00",
+   "upper": "7.68"
+  },
+  "income": {
+   "lower": "0.00",
+   "upper": "1.30"
+  }
+ }
+}

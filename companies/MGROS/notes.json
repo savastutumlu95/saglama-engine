@@ -1,0 +1,181 @@
+{
+ "ticker": "MGROS",
+ "period_end": "2026-06-30",
+ "source": {
+  "sha256": "0d349d5ce635b76d60009d32c0da35dd8b25a86eb6e4a25934e43eaea1637ea8",
+  "file": "migros-ticaret-a-s-30-06-2026-tr-639220824130126338.pdf"
+ },
+ "extractor_version": "0.2.1",
+ "condensed": true,
+ "notes": {
+  "esas_faaliyetlerden_diger_gelirler": {
+   "dipnot_ref": "12",
+   "pages": [
+    32
+   ],
+   "heading": "NOT 12 - ESAS FAALİYETLERDEN DİĞER GELİRLER VE GİDERLER",
+   "statement_value": 2104642,
+   "rows": [
+    {
+     "label": "Vadeli satış faiz geliri",
+     "value": 1882656
+    },
+    {
+     "label": "Diğer",
+     "value": 221986
+    }
+   ],
+   "total_row": 2104642,
+   "reconciles": true,
+   "warnings": []
+  },
+  "yatirim_faaliyetlerinden_gelirler": {
+   "dipnot_ref": "13",
+   "pages": [
+    32
+   ],
+   "heading": "NOT 13 - YATIRIM FAALİYETLERİNDEN GELİRLER VE GİDERLER",
+   "statement_value": 91673,
+   "rows": [
+    {
+     "label": "Maddi duran varlık satış karları",
+     "value": 91673
+    }
+   ],
+   "total_row": 91673,
+   "reconciles": true,
+   "warnings": []
+  },
+  "finansman_gelirleri": {
+   "dipnot_ref": "14",
+   "pages": [
+    32
+   ],
+   "heading": "NOT 14 - FİNANSMAN GELİRLERİ",
+   "statement_value": 2670976,
+   "rows": [
+    {
+     "label": "Mevduat faiz geliri",
+     "value": 2584929
+    },
+    {
+     "label": "Kur farkı geliri",
+     "value": 86047
+    }
+   ],
+   "total_row": 2670976,
+   "reconciles": true,
+   "warnings": []
+  },
+  "nakit_ve_nakit_benzerleri": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 32550445,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "finansal_yatirimlar_donen": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 27126,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "finansal_yatirimlar_duran": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 4489656,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "dipnot_ref": "7",
+   "pages": [
+    24
+   ],
+   "heading": "NOT 7 - BORÇLANMALAR",
+   "statement_value": 4974529,
+   "rows": [
+    {
+     "label": "Sabit faiz oranlı - USD",
+     "value": 971
+    },
+    {
+     "label": "Değişken faiz oranlı – EUR",
+     "value": 2424
+    }
+   ],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "ref_missing: statement carries no reference; caption-name search found note 7",
+    "table_choice: first of 13 tables without a decisive sub-caption; none reconciles to the statement value 4974529",
+    "ambiguous_columns: more amounts (2) than columns (1) (row 'Sabit faiz oranlı - USD')",
+    "ambiguous_columns: more amounts (2) than columns (1) (row 'Değişken faiz oranlı – EUR')"
+   ]
+  },
+  "uv_borclanmalar": {
+   "dipnot_ref": "7",
+   "pages": [
+    24
+   ],
+   "heading": "NOT 7 - BORÇLANMALAR",
+   "statement_value": 34053178,
+   "rows": [
+    {
+     "label": "Sabit faiz oranlı - USD",
+     "value": 1
+    },
+    {
+     "label": "Değişken faiz oranlı - EUR"
+    }
+   ],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "ref_missing: statement carries no reference; caption-name search found note 7",
+    "non_integer_amount: row 'Değişken faiz oranlı - EUR' value 4.74"
+   ]
+  },
+  "diger_borclar_kv": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 4860748,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "diger_borclar_uv": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 46161,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  }
+ },
+ "bilanco": {}
+}

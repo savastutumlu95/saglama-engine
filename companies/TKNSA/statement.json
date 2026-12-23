@@ -1,0 +1,272 @@
+{
+ "ticker": "TKNSA",
+ "statement_date": "2026-06-30",
+ "period": "2026/6",
+ "fiscal_note": null,
+ "konsolide": null,
+ "unit": "bin TL",
+ "parse_confidence": "full",
+ "parser_version": "0.4.21.3",
+ "warnings": [],
+ "source": {
+  "url": "https://yatirimci.teknosa.com/images/uploads/original/24e8e3c86de64608afa8be54b071ec1a.pdf",
+  "sha256": "c7dd6aaf57f3028dc05f25eab5a5097aa3acb7ea555c6a108d7e305d4cd59262",
+  "fetched_at": "2026-09-15T20:18:32Z",
+  "file": "24e8e3c86de64608afa8be54b071ec1a.pdf"
+ },
+ "net_income_evidence": [],
+ "line_items": {
+  "nakit_ve_nakit_benzerleri": {
+   "value": 608716,
+   "page": 4,
+   "caption_text": "Nakit ve Nakit Benzerleri",
+   "raw_values": [
+    "5",
+    "608.716",
+    "2.913.389"
+   ],
+   "dipnot_ref": "5",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "donen",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   }
+  },
+  "toplam_varliklar": {
+   "value": 25095351,
+   "page": 4,
+   "caption_text": "TOPLAM VARLIKLAR",
+   "raw_values": [
+    "25.095.351",
+    "26.237.308"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "duran",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "kv_borclanmalar": {
+   "value": 7062920,
+   "page": 5,
+   "caption_text": "Kısa Vadeli Borçlanmalar",
+   "raw_values": [
+    "6",
+    "7.062.920",
+    "5.429.956"
+   ],
+   "dipnot_ref": "6",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   }
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "value": 682082,
+   "page": 5,
+   "caption_text": "Uzun Vadeli Borçlanmaların Kısa Vadeli Kısımları",
+   "raw_values": [
+    "6",
+    "682.082",
+    "675.842"
+   ],
+   "dipnot_ref": "6",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "covered_financial_liabilities": [
+    {
+     "page": 5,
+     "row_index": 18,
+     "caption_text": "-İlişkili taraflara Uzun Vadeli Kiralama Yükümlülüklerinin Kısa Vadeli Kısımları",
+     "value": 6678,
+     "raw_values": [
+      "4",
+      "6.678",
+      "3.316"
+     ],
+     "section": "kv",
+     "parent_code": "uv_borclanmalarin_kv_kisimlari",
+     "treatment": "included_in_retained_debt_parent",
+     "basis": "wrapped_child_row"
+    },
+    {
+     "page": 5,
+     "row_index": 21,
+     "caption_text": "-İlişkili Olmayan Taraflara Uzun Vadeli Kiralama Yükümlülüklerinin Kısa Vadeli Kısımları",
+     "value": 675404,
+     "raw_values": [
+      "675.404",
+      "672.526"
+     ],
+     "section": "kv",
+     "parent_code": "uv_borclanmalarin_kv_kisimlari",
+     "treatment": "included_in_retained_debt_parent",
+     "basis": "wrapped_child_row"
+    }
+   ]
+  },
+  "diger_borclar_kv": {
+   "value": 23110,
+   "page": 5,
+   "caption_text": "Diğer Borçlar",
+   "raw_values": [
+    "8",
+    "23.110",
+    "24.104"
+   ],
+   "dipnot_ref": "8",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   }
+  },
+  "toplam_kv_yukumlulukler": {
+   "value": 24534636,
+   "page": 5,
+   "caption_text": "bölüm ara toplamı (yükümlülük tarafı tarama kanıtı)",
+   "raw_values": [
+    "24.534.636",
+    "24.004.368"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "uv_borclanmalar": {
+   "value": 993241,
+   "page": 5,
+   "caption_text": "Uzun Vadeli Borçlanmalar",
+   "raw_values": [
+    "6",
+    "993.241",
+    "1.122.250"
+   ],
+   "dipnot_ref": "6",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "uv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "covered_financial_liabilities": [
+    {
+     "page": 5,
+     "row_index": 38,
+     "caption_text": "-İlişkili Olmayan Taraflara Uzun Vadeli Kiralama Yükümlülükleri",
+     "value": 993241,
+     "raw_values": [
+      "993.241",
+      "1.122.250"
+     ],
+     "section": "uv",
+     "parent_code": "uv_borclanmalar",
+     "treatment": "included_in_retained_debt_parent"
+    }
+   ]
+  },
+  "toplam_uv_yukumlulukler": {
+   "value": 1209180,
+   "page": 5,
+   "caption_text": "bölüm ara toplamı (yükümlülük tarafı tarama kanıtı)",
+   "raw_values": [
+    "1.209.180",
+    "1.382.803"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "uv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "toplam_kaynaklar": {
+   "value": 25095351,
+   "page": 5,
+   "caption_text": "TOPLAM KAYNAKLAR",
+   "raw_values": [
+    "25.095.351",
+    "26.237.308"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "ozkaynak",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "hasilat": {
+   "value": 46402485,
+   "page": 6,
+   "caption_text": "Hasılat",
+   "raw_values": [
+    "19",
+    "46.402.485",
+    "22.602.991",
+    "46.454.821",
+    "23.340.352"
+   ],
+   "dipnot_ref": "19",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   }
+  },
+  "esas_faaliyetlerden_diger_gelirler": {
+   "value": 282076,
+   "page": 6,
+   "caption_text": "Esas Faaliyetlerden Diğer Gelirler",
+   "raw_values": [
+    "21",
+    "282.076",
+    "136.795",
+    "569.422",
+    "315.609"
+   ],
+   "dipnot_ref": "21",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   }
+  },
+  "finansman_gelirleri": {
+   "value": 54364,
+   "page": 6,
+   "caption_text": "Finansman Gelirleri (+)",
+   "raw_values": [
+    "23",
+    "54.364",
+    "34.419",
+    "133.892",
+    "52.483"
+   ],
+   "dipnot_ref": "23",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   }
+  }
+ }
+}

@@ -1,0 +1,280 @@
+{
+ "ticker": "YEOTK",
+ "period_end": "2026-06-30",
+ "source": {
+  "sha256": "7fe1c85f88f4c06c217e2435c48e64b4abe14d5dcd4fb0043c97bfe566a22e6c",
+  "file": "Yeo-Teknoloji-30.06.2026_BDR-4.pdf"
+ },
+ "extractor_version": "0.2.4.4",
+ "condensed": false,
+ "notes": {
+  "esas_faaliyetlerden_diger_gelirler": {
+   "dipnot_ref": "not.32",
+   "pages": [
+    50
+   ],
+   "heading": "32 ESAS FAALİYETLERDEN DİĞER GELİRLER / GİDERLER",
+   "statement_value": 1367716712,
+   "rows": [
+    {
+     "label": "Konusu Kalmayan Karşılık",
+     "value": 4305505
+    },
+    {
+     "label": "Hurda ve Hasar Tanzim Satış Gelirleri",
+     "value": 937080
+    },
+    {
+     "label": "Satışlardan Elimine Edilen Faiz",
+     "value": 5276683
+    },
+    {
+     "label": "Reeskont Geliri",
+     "value": 34343858
+    },
+    {
+     "label": "Kur Farkı Gelirleri",
+     "value": 1095866205
+    },
+    {
+     "label": "Yansıtılan Gelirler",
+     "value": 58351426
+    },
+    {
+     "label": "Faiz Geliri",
+     "value": 0
+    },
+    {
+     "label": "Diğer Gelir ve Karlar",
+     "value": 168635955
+    }
+   ],
+   "total_row": 1367716712,
+   "reconciles": true,
+   "warnings": []
+  },
+  "yatirim_faaliyetlerinden_gelirler": {
+   "dipnot_ref": "not.33",
+   "pages": [
+    50
+   ],
+   "heading": "33 YATIRIM FAALİYETLERİNDEN GELİRLER / GİDERLER",
+   "statement_value": 38576143,
+   "rows": [
+    {
+     "label": "Vadeli mevduat faiz gelirleri",
+     "value": 28573465
+    },
+    {
+     "label": "Menkul kıymet satış geliri",
+     "value": 10002678
+    }
+   ],
+   "total_row": 38576143,
+   "reconciles": true,
+   "warnings": []
+  },
+  "finansman_gelirleri": {
+   "dipnot_ref": "not.34",
+   "pages": [
+    51
+   ],
+   "heading": "34 FİNANSMAN GELİRLERİ / GİDERLERİ",
+   "statement_value": 1517265336,
+   "rows": [
+    {
+     "label": "Faiz Gelirleri",
+     "value": 120835193
+    },
+    {
+     "label": "Kur Farkı Gelirleri",
+     "value": 1372839998
+    },
+    {
+     "label": "Faiz Gelirleri",
+     "value": 23590145
+    }
+   ],
+   "total_row": 1517265336,
+   "reconciles": true,
+   "warnings": []
+  },
+  "nakit_ve_nakit_benzerleri": {
+   "dipnot_ref": "not.6",
+   "pages": [
+    36
+   ],
+   "heading": "6 NAKİT VE NAKİT BENZERLERİ",
+   "statement_value": 3263015670,
+   "rows": [
+    {
+     "label": "Kasa",
+     "value": 142758449
+    },
+    {
+     "label": "Banka / -Vadesiz Mevduat",
+     "value": 2650821383
+    },
+    {
+     "label": "Banka / -Vadeli Mevduat",
+     "value": 364737067
+    },
+    {
+     "label": "Banka / -Bloke Mevduat",
+     "value": 0
+    },
+    {
+     "label": "Türev Piyasa Teminatları",
+     "value": 104698771
+    }
+   ],
+   "total_row": 3263015670,
+   "reconciles": true,
+   "warnings": []
+  },
+  "finansal_yatirimlar_donen": {
+   "dipnot_ref": "not.7",
+   "pages": [
+    37
+   ],
+   "heading": "7 FİNANSAL YATIRIMLAR",
+   "statement_value": 103401285,
+   "rows": [
+    {
+     "label": "Hisse Senetleri",
+     "value": 1151034
+    }
+   ],
+   "total_row": 1242439,
+   "reconciles": false,
+   "warnings": [
+    "total_mismatch: note total 1242439 differs from statement value 103401285",
+    "sum_mismatch: rows sum 1151034 differs from note total 1242439"
+   ]
+  },
+  "finansal_yatirimlar_duran": {
+   "dipnot_ref": "not.7",
+   "pages": [
+    37
+   ],
+   "heading": "7 FİNANSAL YATIRIMLAR",
+   "statement_value": 28789463,
+   "rows": [
+    {
+     "label": "Nicat Batarya Teknolojileri Ticaret A.Ş.",
+     "value": 17521445
+    },
+    {
+     "label": "Ion Membran Teknolojileri A.Ş.",
+     "value": 11268018
+    }
+   ],
+   "total_row": 28789463,
+   "reconciles": true,
+   "warnings": []
+  },
+  "kv_borclanmalar": {
+   "dipnot_ref": "not.8",
+   "pages": [
+    37
+   ],
+   "heading": "8 KISA VE UZUN VADELİ BORÇLANMALAR VE KISA VADELİ KISIMLARI",
+   "statement_value": 2760367246,
+   "rows": [
+    {
+     "label": "Banka Kredileri",
+     "value": 1770125657
+    },
+    {
+     "label": "Leasing",
+     "value": 301589664
+    },
+    {
+     "label": "Çıkarılmış Tahviller",
+     "value": 688571610
+    },
+    {
+     "label": "Diğer Mali Borçlar",
+     "value": 80315
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "joint_reconciled: table totalling 3813426434 covers kv_borclanmalar, uv_borclanmalarin_kv_kisimlari; rows split by subset_sum, less the statement's own separate lines ek_kiralama_borclari_kv (2203598)"
+   ],
+   "joint_captions": [
+    "kv_borclanmalar",
+    "uv_borclanmalarin_kv_kisimlari"
+   ]
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "dipnot_ref": "not.8",
+   "pages": [
+    37
+   ],
+   "heading": "8 KISA VE UZUN VADELİ BORÇLANMALAR VE KISA VADELİ KISIMLARI",
+   "statement_value": 1053059188,
+   "rows": [
+    {
+     "label": "Uzun Vadeli Kredilerin Anapara Taksitleri ve Faizleri",
+     "value": 1053059188
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "joint_reconciled: table totalling 3813426434 covers kv_borclanmalar, uv_borclanmalarin_kv_kisimlari; rows split by subset_sum, less the statement's own separate lines ek_kiralama_borclari_kv (2203598)"
+   ],
+   "joint_captions": [
+    "kv_borclanmalar",
+    "uv_borclanmalarin_kv_kisimlari"
+   ]
+  },
+  "uv_borclanmalar": {
+   "dipnot_ref": "not.8",
+   "pages": [
+    37
+   ],
+   "heading": "8 KISA VE UZUN VADELİ BORÇLANMALAR VE KISA VADELİ KISIMLARI",
+   "statement_value": 5560397212,
+   "rows": [
+    {
+     "label": "Banka Kredileri",
+     "value": 3544770756
+    },
+    {
+     "label": "Leasing",
+     "value": 2015626456
+    }
+   ],
+   "total_row": 5707716339,
+   "reconciles": true,
+   "warnings": [
+    "face_line_excluded: note row 'Kiralama İşlemlerinden Borçlar' 147319127 is the statement's own line ek_kiralama_borclari_uv; left out of this caption"
+   ]
+  },
+  "diger_borclar_kv": {
+   "dipnot_ref": "not.11",
+   "pages": [
+    39
+   ],
+   "heading": "11 DİĞER ALACAK VE BORÇLAR",
+   "statement_value": 2172745049,
+   "rows": [
+    {
+     "label": "İlişkili Olmayan Taraflara Diğer Borçlar / -Ödenecek Vergi,Harç ve Diğer Kesintiler",
+     "value": 896476917
+    },
+    {
+     "label": "İlişkili Taraflara Diğer Borçlar (Not:38)",
+     "value": 1276268132
+    }
+   ],
+   "total_row": 2172745049,
+   "reconciles": true,
+   "warnings": []
+  }
+ },
+ "bilanco": {}
+}

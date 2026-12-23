@@ -1,0 +1,20 @@
+{
+ "page": "https://www.saglama.com/hisse/ASELS",
+ "read_at": "2026-12-23T16:04:41Z",
+ "period_end": "2026-09-30",
+ "document_url": "https://cdn.aselsan.com/aselsanweb-prod/documents/investor-relations/reports/finansal/tr/report-finansal-09-2026-2026-tr.pdf",
+ "ratios": {
+  "debt": {
+   "lower": "0.00",
+   "upper": "14.70"
+  },
+  "assets": {
+   "lower": "3.74",
+   "upper": "10.89"
+  },
+  "income": {
+   "lower": "1.30",
+   "upper": "4.89"
+  }
+ }
+}

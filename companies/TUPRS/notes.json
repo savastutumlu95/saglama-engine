@@ -1,0 +1,283 @@
+{
+ "ticker": "TUPRS",
+ "period_end": "2026-06-30",
+ "source": {
+  "sha256": "e020237ab6c2e645d3eeb33d07e9c6e66df711f8541b183ebe8dcddea6b517b8",
+  "file": "tupras-konsolide-spk-30062026.pdf"
+ },
+ "extractor_version": "0.2.4.4",
+ "condensed": true,
+ "notes": {
+  "esas_faaliyetlerden_diger_gelirler": {
+   "dipnot_ref": "22",
+   "pages": [
+    38
+   ],
+   "heading": "22. Esas faaliyetlerden diğer gelirler/(giderler)",
+   "statement_value": 10412127,
+   "rows": [
+    {
+     "label": "Vadeli satışlardan kaynaklanan vade farkı gelirleri",
+     "value": 8143647
+    },
+    {
+     "label": "Ticari alacaklardan oluşan kur farkı karı",
+     "value": 731373
+    },
+    {
+     "label": "Sigorta hasar tazminat gelirleri",
+     "value": 665882
+    },
+    {
+     "label": "Teşvik gelirleri",
+     "value": 118350
+    },
+    {
+     "label": "Kira gelirleri",
+     "value": 59562
+    },
+    {
+     "label": "kazanç (*)",
+     "value": 0,
+     "footnote": "Söz konusu tutar Eco Sun ve Euromec şirketlerinin iktisap edilmesine ilişkindir."
+    },
+    {
+     "label": "Diğer",
+     "value": 693313
+    }
+   ],
+   "total_row": 10412127,
+   "reconciles": true,
+   "warnings": []
+  },
+  "finansman_gelirleri": {
+   "dipnot_ref": "24",
+   "pages": [
+    38
+   ],
+   "heading": "24. Finansman gelirleri/(giderleri)",
+   "statement_value": 19543564,
+   "rows": [
+    {
+     "label": "Mevduat faiz gelirleri",
+     "value": 14816452
+    },
+    {
+     "label": "Mevduatlardan oluşan kur farkı karı",
+     "value": 4533263
+    },
+    {
+     "label": "Türev araçlardan kaynaklanan karlar",
+     "value": 193849
+    },
+    {
+     "label": "Diğer",
+     "value": 0
+    }
+   ],
+   "total_row": 19543564,
+   "reconciles": true,
+   "warnings": []
+  },
+  "nakit_ve_nakit_benzerleri": {
+   "dipnot_ref": "5",
+   "pages": [
+    21
+   ],
+   "heading": "5. Nakit ve nakit benzerleri",
+   "statement_value": 195840940,
+   "rows": [
+    {
+     "label": "Vadesiz mevduat",
+     "value": 6368824
+    },
+    {
+     "label": "Vadeli mevduat",
+     "value": 158216182
+    },
+    {
+     "label": "Vadesiz bloke mevduat",
+     "value": 13191614
+    },
+    {
+     "label": "Vadeli bloke mevduat",
+     "value": 729
+    },
+    {
+     "label": "Gelir payı (bloke)",
+     "value": 15293311
+    },
+    {
+     "label": "Vadeli mevduat faiz tahakkukları",
+     "value": 2770280
+    }
+   ],
+   "total_row": 195840940,
+   "reconciles": true,
+   "warnings": []
+  },
+  "finansal_yatirimlar_donen": {
+   "dipnot_ref": "5",
+   "pages": [
+    21
+   ],
+   "heading": "5. Nakit ve nakit benzerleri",
+   "statement_value": 3077642,
+   "rows": [
+    {
+     "label": "Vadesiz mevduat",
+     "value": 6368824
+    },
+    {
+     "label": "Vadeli mevduat",
+     "value": 158216182
+    },
+    {
+     "label": "Vadesiz bloke mevduat",
+     "value": 13191614
+    },
+    {
+     "label": "Vadeli bloke mevduat",
+     "value": 729
+    },
+    {
+     "label": "Gelir payı (bloke)",
+     "value": 15293311
+    },
+    {
+     "label": "Vadeli mevduat faiz tahakkukları",
+     "value": 2770280
+    }
+   ],
+   "total_row": 195840940,
+   "reconciles": false,
+   "warnings": [
+    "heading_topic_mismatch: heading '5. Nakit ve nakit benzerleri' does not name the caption",
+    "table_choice: first of 2 tables without a decisive sub-caption; none reconciles to the statement value 3077642",
+    "total_mismatch: note total 195840940 differs from statement value 3077642"
+   ]
+  },
+  "finansal_yatirimlar_duran": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 1172008,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "kv_borclanmalar": {
+   "dipnot_ref": "6",
+   "pages": [
+    22
+   ],
+   "heading": "6. Borçlanmalar",
+   "statement_value": 17579248,
+   "rows": [
+    {
+     "label": "Kısa vadeli banka kredileri",
+     "value": 17577027
+    },
+    {
+     "label": "Kredi faiz tahakkukları",
+     "value": 2221
+    },
+    {
+     "label": "Diğer kısa vadeli borçlanmalar (*)",
+     "value": 0,
+     "footnote": "Diğer kısa vadeli borçlanmalar, kredi kartı kullanımı kaynaklı oluşan finansal yükümlülükleri içermektedir."
+    }
+   ],
+   "total_row": 17579248,
+   "reconciles": true,
+   "warnings": []
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "dipnot_ref": "6",
+   "pages": [
+    22
+   ],
+   "heading": "6. Borçlanmalar",
+   "statement_value": 14178331,
+   "rows": [
+    {
+     "label": "Uzun vadeli banka kredilerinin kısa vadeli kısımları",
+     "value": 5779817
+    },
+    {
+     "label": "Uzun vadeli tahvil ihraçlarının kısa vadeli kısımları",
+     "value": 6800000
+    },
+    {
+     "label": "Kredi faiz tahakkukları",
+     "value": 949245
+    },
+    {
+     "label": "Tahvil faiz tahakkukları",
+     "value": 488169
+    },
+    {
+     "label": "Kiralama işlemlerinden borçlar",
+     "value": 161100
+    }
+   ],
+   "total_row": 14178331,
+   "reconciles": true,
+   "warnings": []
+  },
+  "uv_borclanmalar": {
+   "dipnot_ref": "6",
+   "pages": [
+    22
+   ],
+   "heading": "6. Borçlanmalar",
+   "statement_value": 36443100,
+   "rows": [
+    {
+     "label": "Uzun vadeli banka kredileri",
+     "value": 35977757
+    },
+    {
+     "label": "Kiralama işlemlerinden borçlar",
+     "value": 465343
+    }
+   ],
+   "total_row": 36443100,
+   "reconciles": true,
+   "warnings": []
+  },
+  "diger_borclar_kv": {
+   "dipnot_ref": "16",
+   "pages": [
+    31
+   ],
+   "heading": "16. Diğer alacaklar ve borçlar",
+   "statement_value": 13641486,
+   "rows": [
+    {
+     "label": "İlişkili taraflara temettü borçları (Not 28)",
+     "value": 6648913
+    },
+    {
+     "label": "İlişkili olmayan taraflara temettü borçları",
+     "value": 6353322
+    },
+    {
+     "label": "Alınan depozito ve teminatlar",
+     "value": 639251
+    },
+    {
+     "label": "İlişkili taraflara diğer borçlar (Not 28)",
+     "value": 0
+    }
+   ],
+   "total_row": 13641486,
+   "reconciles": true,
+   "warnings": []
+  }
+ },
+ "bilanco": {}
+}

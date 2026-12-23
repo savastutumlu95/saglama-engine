@@ -1,0 +1,201 @@
+{
+ "ticker": "ASELS",
+ "period_end": "2026-09-30",
+ "source": {
+  "sha256": "0429b99673419939199e6b5c6713761cb95db48967e0bca7aecc331b8b19708b",
+  "file": "report-finansal-09-2026-2026-tr.pdf"
+ },
+ "extractor_version": "0.2.4.6",
+ "condensed": true,
+ "notes": {
+  "esas_faaliyetlerden_diger_gelirler": {
+   "dipnot_ref": "15",
+   "pages": [
+    37
+   ],
+   "heading": "15. ESAS FAALİYETLERDEN DİĞER GELİRLER VE GİDERLER",
+   "statement_value": 30189360,
+   "rows": [
+    {
+     "label": "Faaliyetlerden kaynaklanan kur farkları",
+     "value": 25790117
+    },
+    {
+     "label": "Ticari borçların itfa edilmiş maliyet etkisi",
+     "value": 1612510
+    },
+    {
+     "label": "Diğer gelirler",
+     "value": 2786733
+    }
+   ],
+   "total_row": 30189360,
+   "reconciles": true,
+   "warnings": []
+  },
+  "yatirim_faaliyetlerinden_gelirler": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 2309538,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "finansman_gelirleri": {
+   "dipnot_ref": "16",
+   "pages": [
+    37
+   ],
+   "heading": "16. FİNANSMAN GELİRLERİ",
+   "statement_value": 2975067,
+   "rows": [
+    {
+     "label": "Faiz gelirleri",
+     "value": 2433230
+    },
+    {
+     "label": "Banka kredilerinden kaynaklanan kur farkı gelirleri",
+     "value": 541837
+    }
+   ],
+   "total_row": 2975067,
+   "reconciles": true,
+   "warnings": []
+  },
+  "nakit_ve_nakit_benzerleri": {
+   "dipnot_ref": "3",
+   "pages": [
+    21
+   ],
+   "heading": "3. NAKİT VE NAKİT BENZERLERİ",
+   "statement_value": 31845162,
+   "rows": [
+    {
+     "label": "Kasa",
+     "value": 3246
+    },
+    {
+     "label": "Banka / - Vadeli mevduat",
+     "value": 23172603
+    },
+    {
+     "label": "Banka / - Vadesiz mevduat",
+     "value": 6050783
+    },
+    {
+     "label": "Yatırım fonları",
+     "value": 2452372
+    },
+    {
+     "label": "Diğer",
+     "value": 166158
+    },
+    {
+     "label": "Faiz geliri tahakkukları",
+     "value": 0
+    }
+   ],
+   "total_row": 31845162,
+   "reconciles": true,
+   "warnings": [
+    "subtotal_collapsed: 'Nakit Akış tablosundaki nakit ve nakit benzerleri' 31845162 equals the sum of the 5 rows above it and was dropped as a subtotal"
+   ]
+  },
+  "finansal_yatirimlar_duran": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 39221160,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "kv_borclanmalar": {
+   "dipnot_ref": "20",
+   "pages": [
+    39
+   ],
+   "heading": "20. FİNANSAL BORÇLAR",
+   "statement_value": 25688821,
+   "rows": [
+    {
+     "label": "Kısa vadeli finansal borçlar Teminatsız Kredi",
+     "value": 25688821
+    },
+    {
+     "label": "Kısa vadeli diğer finansal borçlar Teminatsız Kredi",
+     "value": 0
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": []
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "dipnot_ref": "20",
+   "pages": [
+    39
+   ],
+   "heading": "20. FİNANSAL BORÇLAR",
+   "statement_value": 42408432,
+   "rows": [
+    {
+     "label": "kısımları Teminatsız Kredi",
+     "value": 42408432
+    }
+   ],
+   "total_row": 68097253,
+   "reconciles": true,
+   "warnings": []
+  },
+  "uv_borclanmalar": {
+   "dipnot_ref": "20",
+   "pages": [
+    39
+   ],
+   "heading": "20. FİNANSAL BORÇLAR",
+   "statement_value": 18910830,
+   "rows": [
+    {
+     "label": "Uzun vadeli diğer finansal borçlar Teminatsız Kredi",
+     "value": 18910830
+    }
+   ],
+   "total_row": 18910830,
+   "reconciles": true,
+   "warnings": []
+  },
+  "diger_borclar_kv": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 3894059,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "diger_borclar_uv": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 74414,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  }
+ },
+ "bilanco": {}
+}

@@ -1,0 +1,761 @@
+{
+ "ticker": "CIMSA",
+ "statement_date": "2026-06-30",
+ "period": "2026/6",
+ "fiscal_note": null,
+ "konsolide": true,
+ "unit": "bin TL",
+ "parse_confidence": "full",
+ "parser_version": "0.4.21.3",
+ "warnings": [],
+ "source": {
+  "url": "https://cimsa.com.tr/wp-content/uploads/2026/08/Cimsa-Cimento-30.06.2026-Finansal-Tablo-ve-Dipnotlar.pdf",
+  "sha256": "d5be7e70b73a6281c1bed1b85d0b6e00e551368de5e6db2d67a6f888b2572550",
+  "fetched_at": "2026-09-15T20:04:57Z",
+  "file": "Cimsa-Cimento-30.06.2026-Finansal-Tablo-ve-Dipnotlar.pdf"
+ },
+ "net_income_evidence": [],
+ "line_items": {
+  "nakit_ve_nakit_benzerleri": {
+   "value": 4805495,
+   "page": 5,
+   "caption_text": "Nakit ve nakit benzerleri",
+   "raw_values": [
+    "5",
+    "4.805.495",
+    "11.465.705"
+   ],
+   "dipnot_ref": "5",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "donen",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   }
+  },
+  "turev_araclar_varlik_donen": {
+   "value": 55472,
+   "page": 5,
+   "caption_text": "Türev finansal varlıklar",
+   "raw_values": [
+    "22",
+    "55.472",
+    "31.121"
+   ],
+   "dipnot_ref": "22",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "donen",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   }
+  },
+  "finansal_yatirimlar_duran": {
+   "value": 2969494,
+   "page": 5,
+   "caption_text": "Finansal yatırımlar",
+   "raw_values": [
+    "6",
+    "2.969.494",
+    "3.070.705"
+   ],
+   "dipnot_ref": "6",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "duran",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   }
+  },
+  "toplam_varliklar": {
+   "value": 99316252,
+   "page": 5,
+   "caption_text": "TOPLAM VARLIKLAR",
+   "raw_values": [
+    "99.316.252",
+    "109.044.930"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "kv_borclanmalar": {
+   "value": 3457355,
+   "page": 6,
+   "caption_text": "Kısa vadeli borçlanmalar",
+   "raw_values": [
+    "8",
+    "3.457.355",
+    "4.572.410"
+   ],
+   "dipnot_ref": "8",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   }
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "value": 6407073,
+   "page": 6,
+   "caption_text": "Uzun vadeli borçlanmaların kısa vadeli kısımları",
+   "raw_values": [
+    "8",
+    "6.407.073",
+    "3.978.467"
+   ],
+   "dipnot_ref": "8",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   }
+  },
+  "ek_finansal_kiralama_borclari_kv": {
+   "value": 278106,
+   "page": 6,
+   "caption_text": "Kısa vadeli finansal kiralama işlemlerinden borçlar",
+   "raw_values": [
+    "8",
+    "278.106",
+    "246.873"
+   ],
+   "dipnot_ref": "8",
+   "section": "kv",
+   "currency": "TL (dual-currency page, TL column)",
+   "liability_component": {
+    "schema_version": "1",
+    "category": "finansal_kiralama_borclari",
+    "component_id": "p6:kv:r14",
+    "treatment": "standalone_addition",
+    "classification_basis": "conservative_gross_unadjusted",
+    "overlap_basis": "same_level_siblings_reconcile_section_total",
+    "section_reconciliation": {
+     "anchor_code": "toplam_kv_yukumlulukler",
+     "anchor_value": 27299406,
+     "sibling_rows": [
+      {
+       "row_index": 12,
+       "caption_text": "Kısa vadeli borçlanmalar",
+       "value": 3457355,
+       "raw_values": [
+        "8",
+        "3.457.355",
+        "4.572.410"
+       ],
+       "dipnot_ref": "8",
+       "x0": 76.464,
+       "retained_code": "kv_borclanmalar"
+      },
+      {
+       "row_index": 13,
+       "caption_text": "Uzun vadeli borçlanmaların kısa vadeli kısımları",
+       "value": 6407073,
+       "raw_values": [
+        "8",
+        "6.407.073",
+        "3.978.467"
+       ],
+       "dipnot_ref": "8",
+       "x0": 76.464,
+       "retained_code": "uv_borclanmalarin_kv_kisimlari"
+      },
+      {
+       "row_index": 14,
+       "caption_text": "Kısa vadeli finansal kiralama işlemlerinden borçlar",
+       "value": 278106,
+       "raw_values": [
+        "8",
+        "278.106",
+        "246.873"
+       ],
+       "dipnot_ref": "8",
+       "x0": 76.464,
+       "retained_code": "ek_finansal_kiralama_borclari_kv"
+      },
+      {
+       "row_index": 15,
+       "caption_text": "Ticari borçlar",
+       "value": 10342045,
+       "raw_values": [
+        "7",
+        "10.342.045",
+        "10.069.671"
+       ],
+       "dipnot_ref": "7",
+       "x0": 76.464,
+       "retained_code": null,
+       "children": [
+        {
+         "row_index": 16,
+         "caption_text": "İlişkili taraflara ticari borçlar",
+         "value": 1823364,
+         "raw_values": [
+          "31",
+          "1.823.364",
+          "215.593"
+         ],
+         "dipnot_ref": "31"
+        },
+        {
+         "row_index": 17,
+         "caption_text": "İlişkili olmayan taraflara ticari borçlar",
+         "value": 8518681,
+         "raw_values": [
+          "8.518.681",
+          "9.854.078"
+         ],
+         "dipnot_ref": null
+        }
+       ]
+      },
+      {
+       "row_index": 18,
+       "caption_text": "Çalışanlara sağlanan faydalar kapsamında borçlar",
+       "value": 277059,
+       "raw_values": [
+        "19",
+        "277.059",
+        "117.011"
+       ],
+       "dipnot_ref": "19",
+       "x0": 76.464,
+       "retained_code": null
+      },
+      {
+       "row_index": 19,
+       "caption_text": "Diğer borçlar",
+       "value": 875164,
+       "raw_values": [
+        "875.164",
+        "623.061"
+       ],
+       "dipnot_ref": null,
+       "x0": 76.464,
+       "retained_code": "diger_borclar_kv",
+       "children": [
+        {
+         "row_index": 20,
+         "caption_text": "İlişkili taraflara diğer borçlar",
+         "value": 188052,
+         "raw_values": [
+          "31",
+          "188.052",
+          "39.158"
+         ],
+         "dipnot_ref": "31"
+        },
+        {
+         "row_index": 21,
+         "caption_text": "İlişkili olmayan taraflara diğer borçlar",
+         "value": 687112,
+         "raw_values": [
+          "9",
+          "687.112",
+          "583.903"
+         ],
+         "dipnot_ref": "9"
+        }
+       ]
+      },
+      {
+       "row_index": 22,
+       "caption_text": "Türev finansal yükümlülükler",
+       "value": 56928,
+       "raw_values": [
+        "22",
+        "56.928",
+        "47.585"
+       ],
+       "dipnot_ref": "22",
+       "x0": 76.464,
+       "retained_code": "turev_araclar_yukumluluk_kv"
+      },
+      {
+       "row_index": 23,
+       "caption_text": "Ertelenmiş gelirler",
+       "value": 185454,
+       "raw_values": [
+        "11",
+        "185.454",
+        "181.819"
+       ],
+       "dipnot_ref": "11",
+       "x0": 76.464,
+       "retained_code": null
+      },
+      {
+       "row_index": 24,
+       "caption_text": "Dönem karı vergi yükümlülüğü",
+       "value": 72458,
+       "raw_values": [
+        "28",
+        "72.458",
+        "109.534"
+       ],
+       "dipnot_ref": "28",
+       "x0": 76.464,
+       "retained_code": null
+      },
+      {
+       "row_index": 25,
+       "caption_text": "Kısa vadeli karşılıklar",
+       "value": 4543753,
+       "raw_values": [
+        "17",
+        "4.543.753",
+        "5.655.116"
+       ],
+       "dipnot_ref": "17",
+       "x0": 76.464,
+       "retained_code": null,
+       "children": [
+        {
+         "row_index": 26,
+         "caption_text": "Çalışanlara sağlanan faydalara ilişkin kısa vadeli karşılıklar",
+         "value": 62389,
+         "raw_values": [
+          "62.389",
+          "566.852"
+         ],
+         "dipnot_ref": null
+        },
+        {
+         "row_index": 27,
+         "caption_text": "Diğer kısa vadeli karşılıklar",
+         "value": 4481364,
+         "raw_values": [
+          "4.481.364",
+          "5.088.264"
+         ],
+         "dipnot_ref": null
+        }
+       ]
+      },
+      {
+       "row_index": 28,
+       "caption_text": "Diğer kısa vadeli yükümlülükler",
+       "value": 804011,
+       "raw_values": [
+        "20",
+        "804.011",
+        "1.074.554"
+       ],
+       "dipnot_ref": "20",
+       "x0": 76.464,
+       "retained_code": null
+      }
+     ],
+     "current_amount_index": 0,
+     "base_x0": 76.5,
+     "sum": 27299406,
+     "difference": 0,
+     "tree_basis": "indentation",
+     "boundary_basis": "explicit_liabilities_header_and_section_footers",
+     "boundary_provenance": {
+      "page": 6,
+      "section": "kv",
+      "start_basis": "liabilities_header",
+      "liabilities_header": {
+       "row_index": 11,
+       "caption_text": "KAYNAKLAR",
+       "raw_values": []
+      },
+      "preceding_boundary": {
+       "row_index": 11,
+       "caption_text": "KAYNAKLAR",
+       "raw_values": []
+      },
+      "closing_footer": {
+       "row_index": 29,
+       "caption_text": "Kısa vadeli yükümlülükler",
+       "raw_values": [
+        "27.299.406",
+        "26.676.101"
+       ]
+      },
+      "kv_footer": {
+       "row_index": 29,
+       "caption_text": "Kısa vadeli yükümlülükler",
+       "raw_values": [
+        "27.299.406",
+        "26.676.101"
+       ]
+      },
+      "uv_footer": {
+       "row_index": 38,
+       "caption_text": "Uzun vadeli yükümlülükler",
+       "raw_values": [
+        "24.556.142",
+        "31.198.306"
+       ]
+      },
+      "header_column_dates": null
+     }
+    },
+    "source_sha256": "d5be7e70b73a6281c1bed1b85d0b6e00e551368de5e6db2d67a6f888b2572550",
+    "statement_date": "2026-06-30",
+    "unit": "bin TL"
+   }
+  },
+  "diger_borclar_kv": {
+   "value": 875164,
+   "page": 6,
+   "caption_text": "Diğer borçlar",
+   "raw_values": [
+    "875.164",
+    "623.061"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "turev_araclar_yukumluluk_kv": {
+   "value": 56928,
+   "page": 6,
+   "caption_text": "Türev finansal yükümlülükler",
+   "raw_values": [
+    "22",
+    "56.928",
+    "47.585"
+   ],
+   "dipnot_ref": "22",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   }
+  },
+  "toplam_kv_yukumlulukler": {
+   "value": 27299406,
+   "page": 6,
+   "caption_text": "bölüm ara toplamı (yükümlülük tarafı tarama kanıtı)",
+   "raw_values": [
+    "27.299.406",
+    "26.676.101"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "uv_borclanmalar": {
+   "value": 19511993,
+   "page": 6,
+   "caption_text": "Uzun vadeli borçlanmalar",
+   "raw_values": [
+    "8",
+    "19.511.993",
+    "24.383.445"
+   ],
+   "dipnot_ref": "8",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "uv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   }
+  },
+  "ek_finansal_kiralama_borclari_uv": {
+   "value": 1404873,
+   "page": 6,
+   "caption_text": "Uzun vadeli finansal kiralama işlemlerinden borçlar",
+   "raw_values": [
+    "8",
+    "1.404.873",
+    "1.225.671"
+   ],
+   "dipnot_ref": "8",
+   "section": "uv",
+   "currency": "TL (dual-currency page, TL column)",
+   "liability_component": {
+    "schema_version": "1",
+    "category": "finansal_kiralama_borclari",
+    "component_id": "p6:uv:r31",
+    "treatment": "standalone_addition",
+    "classification_basis": "conservative_gross_unadjusted",
+    "overlap_basis": "same_level_siblings_reconcile_section_total",
+    "section_reconciliation": {
+     "anchor_code": "toplam_uv_yukumlulukler",
+     "anchor_value": 24556142,
+     "sibling_rows": [
+      {
+       "row_index": 30,
+       "caption_text": "Uzun vadeli borçlanmalar",
+       "value": 19511993,
+       "raw_values": [
+        "8",
+        "19.511.993",
+        "24.383.445"
+       ],
+       "dipnot_ref": "8",
+       "x0": 76.464,
+       "retained_code": "uv_borclanmalar"
+      },
+      {
+       "row_index": 31,
+       "caption_text": "Uzun vadeli finansal kiralama işlemlerinden borçlar",
+       "value": 1404873,
+       "raw_values": [
+        "8",
+        "1.404.873",
+        "1.225.671"
+       ],
+       "dipnot_ref": "8",
+       "x0": 76.464,
+       "retained_code": "ek_finansal_kiralama_borclari_uv"
+      },
+      {
+       "row_index": 32,
+       "caption_text": "Uzun vadeli karşılıklar",
+       "value": 726831,
+       "raw_values": [
+        "17",
+        "726.831",
+        "717.122"
+       ],
+       "dipnot_ref": "17",
+       "x0": 76.464,
+       "retained_code": null,
+       "children": [
+        {
+         "row_index": 33,
+         "caption_text": "Çalışanlara sağlanan faydalara ilişkin uzun vadeli karşılıklar",
+         "value": 415577,
+         "raw_values": [
+          "19",
+          "415.577",
+          "376.344"
+         ],
+         "dipnot_ref": "19"
+        },
+        {
+         "row_index": 34,
+         "caption_text": "Diğer uzun vadeli karşılıklar",
+         "value": 311254,
+         "raw_values": [
+          "311.254",
+          "340.778"
+         ],
+         "dipnot_ref": null
+        }
+       ]
+      },
+      {
+       "row_index": 35,
+       "caption_text": "Ertelenmiş vergi yükümlülüğü",
+       "value": 2912445,
+       "raw_values": [
+        "28",
+        "2.912.445",
+        "2.936.852"
+       ],
+       "dipnot_ref": "28",
+       "x0": 76.464,
+       "retained_code": null
+      },
+      {
+       "row_index": 36,
+       "caption_text": "Diğer uzun vadeli yükümlülükler",
+       "value": 0,
+       "raw_values": [
+        "20",
+        "-",
+        "1.935.216"
+       ],
+       "dipnot_ref": "20",
+       "x0": 74.424,
+       "retained_code": null,
+       "children": [
+        {
+         "row_index": 37,
+         "caption_text": "İlişkili taraflara diğer uzun vadeli yükümlülükler",
+         "value": 0,
+         "raw_values": [
+          "31",
+          "-",
+          "1.935.216"
+         ],
+         "dipnot_ref": "31"
+        }
+       ]
+      }
+     ],
+     "current_amount_index": 0,
+     "base_x0": 76.5,
+     "sum": 24556142,
+     "difference": 0,
+     "tree_basis": "indentation",
+     "boundary_basis": "explicit_liabilities_header_and_section_footers",
+     "boundary_provenance": {
+      "page": 6,
+      "section": "uv",
+      "start_basis": "preceding_kv_footer",
+      "liabilities_header": {
+       "row_index": 11,
+       "caption_text": "KAYNAKLAR",
+       "raw_values": []
+      },
+      "preceding_boundary": {
+       "row_index": 29,
+       "caption_text": "Kısa vadeli yükümlülükler",
+       "raw_values": [
+        "27.299.406",
+        "26.676.101"
+       ]
+      },
+      "closing_footer": {
+       "row_index": 38,
+       "caption_text": "Uzun vadeli yükümlülükler",
+       "raw_values": [
+        "24.556.142",
+        "31.198.306"
+       ]
+      },
+      "kv_footer": {
+       "row_index": 29,
+       "caption_text": "Kısa vadeli yükümlülükler",
+       "raw_values": [
+        "27.299.406",
+        "26.676.101"
+       ]
+      },
+      "uv_footer": {
+       "row_index": 38,
+       "caption_text": "Uzun vadeli yükümlülükler",
+       "raw_values": [
+        "24.556.142",
+        "31.198.306"
+       ]
+      },
+      "header_column_dates": null
+     }
+    },
+    "source_sha256": "d5be7e70b73a6281c1bed1b85d0b6e00e551368de5e6db2d67a6f888b2572550",
+    "statement_date": "2026-06-30",
+    "unit": "bin TL"
+   }
+  },
+  "toplam_uv_yukumlulukler": {
+   "value": 24556142,
+   "page": 6,
+   "caption_text": "bölüm ara toplamı (yükümlülük tarafı tarama kanıtı)",
+   "raw_values": [
+    "24.556.142",
+    "31.198.306"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "uv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "toplam_kaynaklar": {
+   "value": 99316252,
+   "page": 6,
+   "caption_text": "TOPLAM KAYNAKLAR",
+   "raw_values": [
+    "99.316.252",
+    "109.044.930"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "ozkaynak",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "hasilat": {
+   "value": 25447350,
+   "page": 7,
+   "caption_text": "Hasılat",
+   "raw_values": [
+    "23",
+    "25.447.350",
+    "26.864.240",
+    "12.999.610",
+    "14.393.557"
+   ],
+   "dipnot_ref": "23",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   }
+  },
+  "esas_faaliyetlerden_diger_gelirler": {
+   "value": 720821,
+   "page": 7,
+   "caption_text": "Esas faaliyetlerden diğer gelirler",
+   "raw_values": [
+    "25",
+    "720.821",
+    "1.254.838",
+    "327.925",
+    "537.145"
+   ],
+   "dipnot_ref": "25",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   }
+  },
+  "yatirim_faaliyetlerinden_gelirler": {
+   "value": 58659,
+   "page": 7,
+   "caption_text": "Yatırım faaliyetlerinden gelirler",
+   "raw_values": [
+    "26",
+    "58.659",
+    "135.001",
+    "15.056",
+    "(5.152)"
+   ],
+   "dipnot_ref": "26",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   }
+  },
+  "finansman_gelirleri": {
+   "value": 353431,
+   "page": 7,
+   "caption_text": "Finansman gelirleri",
+   "raw_values": [
+    "27",
+    "353.431",
+    "414.809",
+    "82.260",
+    "114.454"
+   ],
+   "dipnot_ref": "27",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   }
+  }
+ }
+}

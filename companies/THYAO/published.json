@@ -1,0 +1,20 @@
+{
+ "page": "https://www.saglama.com/hisse/THYAO",
+ "read_at": "2026-12-23T16:04:41Z",
+ "period_end": "2026-06-30",
+ "document_url": "https://investor.turkishairlines.com/documents/cons_tl-thyao-haziran_2026_final-mzasiz.pdf",
+ "ratios": {
+  "debt": {
+   "lower": "0.44",
+   "upper": "8.65"
+  },
+  "assets": {
+   "lower": "18.30",
+   "upper": "20.42"
+  },
+  "income": {
+   "lower": "6.60",
+   "upper": "7.80"
+  }
+ }
+}

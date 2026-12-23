@@ -1,0 +1,302 @@
+{
+ "ticker": "THYAO",
+ "period_end": "2026-06-30",
+ "source": {
+  "sha256": "00f26ee160103050b4fd1937a1f73a6c4ee1a23971235d28a84d79d6e7d41580",
+  "file": "cons_tl-thyao-haziran_2026_final-mzasiz.pdf"
+ },
+ "extractor_version": "0.2.4.8",
+ "condensed": true,
+ "notes": {
+  "esas_faaliyetlerden_diger_gelirler": {
+   "dipnot_ref": "24",
+   "pages": [
+    49
+   ],
+   "heading": "24. ESAS FAALİYETLERDEN DİĞER GELİRLER VE GİDERLER",
+   "statement_value": 13782,
+   "rows": [
+    {
+     "label": "Uçak, motor ve diğer alımlara ilişkin hibe kredi gelirleri",
+     "value": 6349
+    },
+    {
+     "label": "Ticari faaliyetlerden kaynaklanan / kur farkı geliri, brüt",
+     "value": 2592
+    },
+    {
+     "label": "Sigorta, tazminat ve ceza gelirleri",
+     "value": 1183
+    },
+    {
+     "label": "Bankalardan elde edilen faiz dışı gelirler",
+     "value": 971
+    },
+    {
+     "label": "Vade farkı gelirleri",
+     "value": 384
+    },
+    {
+     "label": "Reeskont faiz geliri",
+     "value": 315
+    },
+    {
+     "label": "Kira gelirleri",
+     "value": 224
+    },
+    {
+     "label": "Konusu kalmayan karşılıklar",
+     "value": 97
+    },
+    {
+     "label": "Beklenen kredi zararı karşılık iptalleri",
+     "value": 7
+    },
+    {
+     "label": "Diğer faaliyet gelirleri",
+     "value": 1660
+    }
+   ],
+   "total_row": 13782,
+   "reconciles": true,
+   "warnings": []
+  },
+  "yatirim_faaliyetlerinden_gelirler": {
+   "dipnot_ref": "25",
+   "pages": [
+    50
+   ],
+   "heading": "25. YATIRIM FAALİYETLERİNDEN GELİRLER VE GİDERLER",
+   "statement_value": 46197,
+   "rows": [
+    {
+     "label": "Finansal yatırımlar faiz geliri",
+     "value": 33523
+    },
+    {
+     "label": "Devlet teşvik gelirleri",
+     "value": 6465
+    },
+    {
+     "label": "Menkul kıymet satış kârları",
+     "value": 4910
+    },
+    {
+     "label": "Duran varlık satış kârları",
+     "value": 1299
+    }
+   ],
+   "total_row": 46197,
+   "reconciles": true,
+   "warnings": []
+  },
+  "finansman_gelirleri": {
+   "dipnot_ref": "26",
+   "pages": [
+    50
+   ],
+   "heading": "26. FİNANSMAN GELİRLERİ VE GİDERLERİ",
+   "statement_value": 10128,
+   "rows": [
+    {
+     "label": "Faiz gelirleri",
+     "value": 8187
+    },
+    {
+     "label": "Türev işlemler gerçeğe / uygun değer fark kârları, brüt",
+     "value": 1557
+    },
+    {
+     "label": "Finansal faaliyetlerden kaynaklanan / kur farkı kârları, brüt",
+     "value": 383
+    },
+    {
+     "label": "Diğer finansal gelirler",
+     "value": 1
+    }
+   ],
+   "total_row": 10128,
+   "reconciles": true,
+   "warnings": []
+  },
+  "nakit_ve_nakit_benzerleri": {
+   "dipnot_ref": "5",
+   "pages": [
+    25
+   ],
+   "heading": "5. NAKİT VE NAKİT BENZERLERİ",
+   "statement_value": 80346,
+   "rows": [
+    {
+     "label": "Kasa",
+     "value": 42
+    },
+    {
+     "label": "Banka - Vadeli mevduatlar ve repo",
+     "value": 62331
+    },
+    {
+     "label": "Banka - Vadesiz mevduatlar",
+     "value": 13847
+    },
+    {
+     "label": "Yatırım Fonları",
+     "value": 4126
+    }
+   ],
+   "total_row": 80346,
+   "reconciles": true,
+   "warnings": []
+  },
+  "finansal_yatirimlar_donen": {
+   "dipnot_ref": "6",
+   "pages": [
+    25
+   ],
+   "heading": "6. FİNANSAL YATIRIMLAR",
+   "statement_value": 213510,
+   "rows": [
+    {
+     "label": "yansıtılan finansal varlıklar / - Yatırım Fonları",
+     "value": 12111
+    },
+    {
+     "label": "yansıtılan finansal varlıklar (*) / - Özel Sektör Borçlanma Senetleri",
+     "value": 106270
+    },
+    {
+     "label": "yansıtılan finansal varlıklar (*) / - Devlet Borçlanma Senetleri",
+     "value": 18719
+    },
+    {
+     "label": "3 aydan uzun vadeli mevduatlar",
+     "value": 76410
+    }
+   ],
+   "total_row": 213510,
+   "reconciles": true,
+   "warnings": []
+  },
+  "finansal_yatirimlar_duran": {
+   "dipnot_ref": "6",
+   "pages": [
+    25,
+    26
+   ],
+   "heading": "6. FİNANSAL YATIRIMLAR",
+   "statement_value": 151206,
+   "rows": [
+    {
+     "label": "yansıtılan finansal varlıklar (*) / - Özel Sektör Borçlanma Senetleri",
+     "value": 77682
+    },
+    {
+     "label": "yansıtılan finansal varlıklar (*) / - Devlet Borçlanma Senetleri",
+     "value": 52793
+    },
+    {
+     "label": "1 yıldan uzun vadeli mevduatlar",
+     "value": 20677
+    },
+    {
+     "label": "Diğer uzun vadeli finansal yatırımlar",
+     "value": 54
+    }
+   ],
+   "total_row": 151206,
+   "reconciles": true,
+   "warnings": []
+  },
+  "kv_borclanmalar": {
+   "dipnot_ref": "7",
+   "pages": [
+    27
+   ],
+   "heading": "7. KISA VE UZUN VADELİ BORÇLANMALAR",
+   "statement_value": 72728,
+   "rows": [
+    {
+     "label": "Banka kredileri",
+     "value": 1467
+    }
+   ],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "ref_missing: statement carries no reference; caption-name search found note 7",
+    "sum_mismatch: rows sum 1467 differs from statement value 72728"
+   ]
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "dipnot_ref": "7",
+   "pages": [
+    27
+   ],
+   "heading": "7. KISA VE UZUN VADELİ BORÇLANMALAR",
+   "statement_value": 114529,
+   "rows": [
+    {
+     "label": "Kiralama işlemlerinden borçlar (Not:14)",
+     "value": 103742
+    },
+    {
+     "label": "Banka kredileri",
+     "value": 10787
+    }
+   ],
+   "total_row": 114529,
+   "reconciles": true,
+   "warnings": [
+    "ref_missing: statement carries no reference; caption-name search found note 7"
+   ]
+  },
+  "uv_borclanmalar": {
+   "dipnot_ref": "7",
+   "pages": [
+    27
+   ],
+   "heading": "7. KISA VE UZUN VADELİ BORÇLANMALAR",
+   "statement_value": 726977,
+   "rows": [
+    {
+     "label": "Kiralama işlemlerinden borçlar (Not:14)",
+     "value": 639109
+    },
+    {
+     "label": "Banka kredileri",
+     "value": 87868
+    }
+   ],
+   "total_row": 726977,
+   "reconciles": true,
+   "warnings": [
+    "ref_missing: statement carries no reference; caption-name search found note 7"
+   ]
+  },
+  "diger_borclar_kv": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 20673,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "diger_borclar_uv": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 1617,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  }
+ },
+ "bilanco": {}
+}

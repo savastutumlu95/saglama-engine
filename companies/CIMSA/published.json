@@ -1,0 +1,20 @@
+{
+ "page": "https://www.saglama.com/hisse/CIMSA",
+ "read_at": "2026-12-23T16:04:41Z",
+ "period_end": "2026-06-30",
+ "document_url": "https://cimsa.com.tr/wp-content/uploads/2026/08/Cimsa-Cimento-30.06.2026-Finansal-Tablo-ve-Dipnotlar.pdf",
+ "ratios": {
+  "debt": {
+   "lower": "0.06",
+   "upper": "29.89"
+  },
+  "assets": {
+   "lower": "2.33",
+   "upper": "5.32"
+  },
+  "income": {
+   "lower": "1.33",
+   "upper": "2.39"
+  }
+ }
+}

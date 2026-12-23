@@ -1,0 +1,109 @@
+{
+ "ticker": "MARBL",
+ "period_end": "2026-06-30",
+ "source": {
+  "sha256": "c720a9e1755d07759ab6ea81b2e08642d99155f6e40363d17f96013ad43d823f",
+  "file": "1652318.pdf"
+ },
+ "extractor_version": "0.2.1",
+ "condensed": false,
+ "notes": {
+  "esas_faaliyetlerden_diger_gelirler": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 113063129,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "yatirim_faaliyetlerinden_gelirler": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 4567055,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "finansman_gelirleri": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 27251570,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "nakit_ve_nakit_benzerleri": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 210439965,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "kv_borclanmalar": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 502533180,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 222025849,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "uv_borclanmalar": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 457054866,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "diger_borclar_kv": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 74732957,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  }
+ },
+ "bilanco": {}
+}

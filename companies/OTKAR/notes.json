@@ -1,0 +1,349 @@
+{
+ "ticker": "OTKAR",
+ "period_end": "2026-09-30",
+ "source": {
+  "sha256": "f081899cdca52ab785dac8294c9fb788a1ca988466a1945efb2bee835fc46513",
+  "file": "OTKAR_finansal_rapor_30.09.2026.pdf"
+ },
+ "extractor_version": "0.2.5.8",
+ "condensed": true,
+ "notes": {
+  "esas_faaliyetlerden_diger_gelirler": {
+   "dipnot_ref": "19",
+   "pages": [
+    45
+   ],
+   "heading": "NOT 19 - ESAS FAALİYETLERDEN DİĞER GELİR VE GİDERLER",
+   "statement_value": 4184297,
+   "rows": [
+    {
+     "label": "Ticari alacak ve borçlardan kur farkı geliri",
+     "value": 3040850
+    },
+    {
+     "label": "Kredili satışlardaki vade farkı geliri",
+     "value": 604810
+    },
+    {
+     "label": "Teşvik gelirleri (*)",
+     "value": 191516,
+     "footnote": "Teşvik gelirlerinin 184.048 TL tutarındaki kısmı Turquality kapsamında elde edilen teşvik gelirlerinden oluşmaktadır."
+    },
+    {
+     "label": "Vadeli işlem geliri",
+     "value": 127555
+    },
+    {
+     "label": "Konusu kalmayan şüpheli alacaklar karşılığı (not 9)",
+     "value": 1755
+    },
+    {
+     "label": "Diğer gelirler",
+     "value": 217811
+    }
+   ],
+   "total_row": 4184297,
+   "reconciles": true,
+   "warnings": []
+  },
+  "yatirim_faaliyetlerinden_gelirler": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 5145,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "finansman_gelirleri": {
+   "dipnot_ref": "20",
+   "pages": [
+    46
+   ],
+   "heading": "NOT 20 - FİNANSMAN GELİRLERİ",
+   "statement_value": 1787925,
+   "rows": [
+    {
+     "label": "Faiz geliri",
+     "value": 1185733
+    },
+    {
+     "label": "Banka mevduatı kur farkı geliri",
+     "value": 550723
+    },
+    {
+     "label": "Banka kredileri kur farkı geliri",
+     "value": 51469
+    }
+   ],
+   "total_row": 1787925,
+   "reconciles": true,
+   "warnings": []
+  },
+  "nakit_ve_nakit_benzerleri": {
+   "dipnot_ref": "5",
+   "pages": [
+    24
+   ],
+   "heading": "NOT 5 - NAKİT VE NAKİT BENZERLERİ",
+   "statement_value": 3023040,
+   "rows": [
+    {
+     "label": "Bankalar / - Vadeli mevduat",
+     "value": 1030739
+    },
+    {
+     "label": "Bankalar / - Vadesiz mevduat",
+     "value": 1989509
+    },
+    {
+     "label": "Diğer",
+     "value": 1731
+    },
+    {
+     "label": "Faiz gelir tahakkuku",
+     "value": 1061
+    }
+   ],
+   "total_row": 3023040,
+   "reconciles": true,
+   "warnings": [
+    "subtotal_collapsed: 'Nakit akış tablosundaki nakit ve nakit benzerleri' 3021979 equals the sum of the 3 rows above it and was dropped as a subtotal"
+   ]
+  },
+  "finansal_yatirimlar_duran": {
+   "dipnot_ref": "12",
+   "pages": [
+    32
+   ],
+   "heading": "NOT 12 - FİNANSAL YATIRIMLAR",
+   "statement_value": 103263,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "no_table: no table rows found under the heading"
+   ]
+  },
+  "kv_borclanmalar": {
+   "dipnot_ref": "6",
+   "pages": [
+    25,
+    26
+   ],
+   "heading": "NOT 6 – BORÇLANMALAR",
+   "statement_value": 14705488,
+   "rows": [
+    {
+     "label": "TL krediler",
+     "value": 3568259,
+     "rate": "38,75",
+     "expanded_from": [
+      "Kısa vadeli banka kredileri"
+     ],
+     "value_column": 0
+    },
+    {
+     "label": "Avro krediler",
+     "value": 3991822,
+     "rate": "4,54",
+     "expanded_from": [
+      "Kısa vadeli banka kredileri"
+     ],
+     "value_column": 0
+    },
+    {
+     "label": "CNY krediler",
+     "value": 412130,
+     "rate": "5,31",
+     "expanded_from": [
+      "Kısa vadeli banka kredileri"
+     ],
+     "value_column": 0
+    },
+    {
+     "label": "TL tahviller",
+     "value": 6672934,
+     "rate": "41,12",
+     "expanded_from": [
+      "İhraç edilen borçlanma senetleri"
+     ],
+     "value_column": 0
+    },
+    {
+     "label": "TL kira yükümlülükleri",
+     "value": 14014,
+     "rate": "40,14",
+     "expanded_from": [
+      "Finansal kiralama işlemlerinden borçlar",
+      "Kiralama yükümlülükleri"
+     ],
+     "value_column": 0
+    },
+    {
+     "label": "Avro finansal kiralama",
+     "value": 42320,
+     "rate": "0,51",
+     "expanded_from": [
+      "Finansal kiralama işlemlerinden borçlar",
+      "Kiralama yükümlülükleri"
+     ],
+     "value_column": 0
+    },
+    {
+     "label": "Avro kira yükümlülükleri",
+     "value": 4009,
+     "rate": "7,75",
+     "expanded_from": [
+      "Finansal kiralama işlemlerinden borçlar",
+      "Kiralama yükümlülükleri"
+     ],
+     "value_column": 0
+    }
+   ],
+   "total_row": 14705488,
+   "reconciles": true,
+   "warnings": [
+    "ref_missing: statement carries no reference; caption-name search found note 6",
+    "rate_rows: 7 rate-priced rows (column 0, total 14705488) replaced the rows they break down, kind by kind: kredi 7972211 = 'Kısa vadeli banka kredileri'; ihrac 6672934 = 'İhraç edilen borçlanma senetleri'; kiralama 60343 = 'Finansal kiralama işlemlerinden borçlar ve Kiralama yükümlülükleri'"
+   ]
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "dipnot_ref": "6",
+   "pages": [
+    25,
+    26
+   ],
+   "heading": "NOT 6 – BORÇLANMALAR",
+   "statement_value": 10721608,
+   "rows": [
+    {
+     "label": "TL krediler",
+     "value": 4322259,
+     "rate": "44,92",
+     "expanded_from": [
+      "Uzun vadeli kredilerin kısa vadeli kısımları"
+     ],
+     "value_column": 0
+    },
+    {
+     "label": "Avro krediler",
+     "value": 6110771,
+     "rate": "5,63",
+     "expanded_from": [
+      "Uzun vadeli kredilerin kısa vadeli kısımları"
+     ],
+     "value_column": 0
+    },
+    {
+     "label": "TL tahviller",
+     "value": 288578,
+     "rate": "47,47",
+     "expanded_from": [
+      "İhraç edilen borçlanma senetleri"
+     ],
+     "value_column": 0
+    }
+   ],
+   "total_row": 10721608,
+   "reconciles": true,
+   "warnings": [
+    "ref_missing: statement carries no reference; caption-name search found note 6",
+    "rate_rows: 3 rate-priced rows (column 0, total 10721608) replaced the rows they break down, kind by kind: kredi 10433030 = 'Uzun vadeli kredilerin kısa vadeli kısımları'; ihrac 288578 = 'İhraç edilen borçlanma senetleri'"
+   ]
+  },
+  "uv_borclanmalar": {
+   "dipnot_ref": "6",
+   "pages": [
+    25,
+    26
+   ],
+   "heading": "NOT 6 – BORÇLANMALAR",
+   "statement_value": 29609738,
+   "rows": [
+    {
+     "label": "TL krediler",
+     "value": 15720437,
+     "rate": "45,56",
+     "expanded_from": [
+      "Uzun vadeli banka kredileri"
+     ],
+     "value_column": 0
+    },
+    {
+     "label": "Avro krediler",
+     "value": 8840464,
+     "rate": "5,76",
+     "expanded_from": [
+      "Uzun vadeli banka kredileri"
+     ],
+     "value_column": 0
+    },
+    {
+     "label": "TL tahviller",
+     "value": 5000000,
+     "rate": "47,47",
+     "expanded_from": [
+      "İhraç edilen borçlanma senetleri"
+     ],
+     "value_column": 0
+    },
+    {
+     "label": "TL kira yükümlülükleri",
+     "value": 37974,
+     "rate": "48,65",
+     "expanded_from": [
+      "Kiralama yükümlülükleri"
+     ],
+     "value_column": 0
+    },
+    {
+     "label": "Avro kira yükümlülükleri",
+     "value": 10863,
+     "rate": "8,16",
+     "expanded_from": [
+      "Kiralama yükümlülükleri"
+     ],
+     "value_column": 0
+    }
+   ],
+   "total_row": 29609738,
+   "reconciles": true,
+   "warnings": [
+    "ref_missing: statement carries no reference; caption-name search found note 6",
+    "rate_rows: 5 rate-priced rows (column 0, total 29609738) replaced the rows they break down, kind by kind: kredi 24560901 = 'Uzun vadeli banka kredileri'; ihrac 5000000 = 'İhraç edilen borçlanma senetleri'; kiralama 48837 = 'Kiralama yükümlülükleri'"
+   ]
+  },
+  "diger_borclar_kv": {
+   "dipnot_ref": "10",
+   "pages": [
+    31
+   ],
+   "heading": "NOT 10 - DİĞER ALACAKLAR VE BORÇLAR",
+   "statement_value": 3203104,
+   "rows": [
+    {
+     "label": "Personel maliyet gider karşılığı",
+     "value": 518531
+    },
+    {
+     "label": "Sözleşmesel ceza ödemeleri ve tahakkukları (Not 18)",
+     "value": 2510097
+    },
+    {
+     "label": "Diğer",
+     "value": 174476
+    }
+   ],
+   "total_row": 3203104,
+   "reconciles": true,
+   "warnings": [
+    "ref_missing: statement carries no reference; caption-name search found note 10"
+   ]
+  }
+ },
+ "bilanco": {}
+}

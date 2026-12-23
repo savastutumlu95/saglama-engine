@@ -1,0 +1,263 @@
+{
+ "ticker": "MARBL",
+ "statement_date": "2026-06-30",
+ "period": "2026/6",
+ "fiscal_note": null,
+ "konsolide": true,
+ "unit": "TL",
+ "parse_confidence": "full",
+ "parser_version": "0.4.17",
+ "warnings": [],
+ "source": {
+  "url": "https://www.marblesystemstureks.com.tr/wp-content/uploads/2026/08/1652318.pdf",
+  "sha256": "c720a9e1755d07759ab6ea81b2e08642d99155f6e40363d17f96013ad43d823f",
+  "fetched_at": "2026-09-15T20:16:32Z",
+  "file": "1652318.pdf"
+ },
+ "net_income_evidence": [],
+ "line_items": {
+  "nakit_ve_nakit_benzerleri": {
+   "value": 210439965,
+   "page": 4,
+   "caption_text": "Nakit ve Nakit Benzerleri",
+   "raw_values": [
+    "210.439.965",
+    "49.678.201"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "donen",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "toplam_varliklar": {
+   "value": 4670389837,
+   "page": 4,
+   "caption_text": "TOPLAM VARLIKLAR",
+   "raw_values": [
+    "4.670.389.837",
+    "4.279.811.228"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "kv_borclanmalar": {
+   "value": 502533180,
+   "page": 4,
+   "caption_text": "Kısa Vadeli Borçlanmalar",
+   "raw_values": [
+    "502.533.180",
+    "302.245.282"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "covered_financial_liabilities": [
+    {
+     "page": 4,
+     "row_index": 51,
+     "caption_text": "Kiralama İşlemlerinden Borçlar",
+     "value": 109716353,
+     "raw_values": [
+      "109.716.353",
+      "119.836.455"
+     ],
+     "section": "kv",
+     "parent_code": "kv_borclanmalar",
+     "treatment": "included_in_retained_debt_parent"
+    }
+   ],
+   "dipnot_ref": null
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "value": 222025849,
+   "page": 4,
+   "caption_text": "Uzun Vadeli Borçlanmaların Kısa Vadeli Kısımları",
+   "raw_values": [
+    "222.025.849",
+    "233.243.244"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "diger_borclar_kv": {
+   "value": 74732957,
+   "page": 4,
+   "caption_text": "Diğer Borçlar",
+   "raw_values": [
+    "74.732.957",
+    "106.113.247"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "toplam_kv_yukumlulukler": {
+   "value": 1518634541,
+   "page": 5,
+   "caption_text": "bölüm ara toplamı (yükümlülük tarafı tarama kanıtı)",
+   "raw_values": [
+    "1.518.634.541",
+    "1.344.228.771"
+   ],
+   "section": "kv",
+   "dipnot_ref": null
+  },
+  "uv_borclanmalar": {
+   "value": 457054866,
+   "page": 5,
+   "caption_text": "Uzun Vadeli Borçlanmalar",
+   "raw_values": [
+    "457.054.866",
+    "439.443.907"
+   ],
+   "section": "uv",
+   "covered_financial_liabilities": [
+    {
+     "page": 5,
+     "row_index": 12,
+     "caption_text": "Kiralama İşlemlerinden Borçlar",
+     "value": 216969114,
+     "raw_values": [
+      "216.969.114",
+      "254.427.127"
+     ],
+     "section": "uv",
+     "parent_code": "uv_borclanmalar",
+     "treatment": "included_in_retained_debt_parent"
+    }
+   ],
+   "dipnot_ref": null
+  },
+  "toplam_uv_yukumlulukler": {
+   "value": 529732372,
+   "page": 5,
+   "caption_text": "bölüm ara toplamı (yükümlülük tarafı tarama kanıtı)",
+   "raw_values": [
+    "529.732.372",
+    "549.661.926"
+   ],
+   "section": "uv",
+   "dipnot_ref": null
+  },
+  "toplam_kaynaklar": {
+   "value": 4670389837,
+   "page": 5,
+   "caption_text": "TOPLAM KAYNAKLAR",
+   "raw_values": [
+    "4.670.389.837",
+    "4.279.811.228"
+   ],
+   "section": "ozkaynak",
+   "dipnot_ref": null
+  },
+  "hasilat": {
+   "value": 1809828188,
+   "page": 6,
+   "caption_text": "Hasılat",
+   "raw_values": [
+    "1.809.828.188",
+    "1.498.004.946",
+    "996.200.915",
+    "802.181.160"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "esas_faaliyetlerden_diger_gelirler": {
+   "value": 113063129,
+   "page": 6,
+   "caption_text": "Esas Faaliyetlerden Diğer Gelirler",
+   "raw_values": [
+    "113.063.129",
+    "165.947.743",
+    "41.075.304",
+    "74.044.677"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "yatirim_faaliyetlerinden_gelirler": {
+   "value": 4567055,
+   "page": 6,
+   "caption_text": "Yatırım Faaliyetlerinden Gelirler",
+   "raw_values": [
+    "4.567.055",
+    "13.587.629",
+    "92.921",
+    "13.099.020"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "ozkaynak_yontemi_kz_paylari": {
+   "value": 0,
+   "page": 6,
+   "caption_text": "Özkaynak Yöntemiyle Değerlenen Yatırımların Karlarından (",
+   "raw_values": [
+    "0",
+    "5.425.770",
+    "0",
+    "0"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "finansman_gelirleri": {
+   "value": 27251570,
+   "page": 6,
+   "caption_text": "Finansman Gelirleri",
+   "raw_values": [
+    "27.251.570",
+    "8.233.844",
+    "17.178.569",
+    "2.827.245"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   },
+   "dipnot_ref": null
+  }
+ }
+}

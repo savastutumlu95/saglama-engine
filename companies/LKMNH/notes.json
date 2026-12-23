@@ -1,0 +1,326 @@
+{
+ "ticker": "LKMNH",
+ "period_end": "2026-06-30",
+ "source": {
+  "sha256": "bc6e961aba61b1bb7a6cf84a50db71826ecd389778f4bbccb8460a6b88d0a05e",
+  "file": "Lokman-Hekim-30.06.2026-BDR.pdf"
+ },
+ "extractor_version": "0.2.2",
+ "condensed": true,
+ "notes": {
+  "esas_faaliyetlerden_diger_gelirler": {
+   "dipnot_ref": "24",
+   "pages": [
+    39
+   ],
+   "heading": "24. ESAS FAALİYETLERDEN DİĞER GELİRLER",
+   "statement_value": 271505585,
+   "rows": [
+    {
+     "label": "Reeskont gelirleri",
+     "value": 78044683
+    },
+    {
+     "label": "Adat gelirleri",
+     "value": 157132036
+    },
+    {
+     "label": "Konusu kalmayan karşılıklar",
+     "value": 858238
+    },
+    {
+     "label": "Duran varlık satış kârları",
+     "value": 39492
+    },
+    {
+     "label": "Diğer gelirler",
+     "value": 35431136
+    }
+   ],
+   "total_row": 271505585,
+   "reconciles": true,
+   "warnings": []
+  },
+  "yatirim_faaliyetlerinden_gelirler": {
+   "dipnot_ref": "26",
+   "pages": [
+    40
+   ],
+   "heading": "26. YATIRIM FAALİYETLERİNDEN GELİRLER",
+   "statement_value": 5184402,
+   "rows": [
+    {
+     "label": "Kira gelirleri",
+     "value": 1208110
+    },
+    {
+     "label": "Menkul kıymet satış gelirleri",
+     "value": 3976292
+    }
+   ],
+   "total_row": 5184402,
+   "reconciles": true,
+   "warnings": []
+  },
+  "finansman_gelirleri": {
+   "dipnot_ref": "27",
+   "pages": [
+    40
+   ],
+   "heading": "27. FİNANSAL GELİRLER",
+   "statement_value": 5539023,
+   "rows": [
+    {
+     "label": "Kambiyo kârı",
+     "value": 1485709
+    },
+    {
+     "label": "Katılım (kar) payı gelirleri",
+     "value": 4053314
+    }
+   ],
+   "total_row": 5539023,
+   "reconciles": true,
+   "warnings": []
+  },
+  "nakit_ve_nakit_benzerleri": {
+   "dipnot_ref": "4",
+   "pages": [
+    28
+   ],
+   "heading": "4. NAKİT VE NAKİT BENZERLERİ",
+   "statement_value": 49775000,
+   "rows": [
+    {
+     "label": "Kasa",
+     "value": 877781
+    },
+    {
+     "label": "Bankalar",
+     "value": 33507409
+    },
+    {
+     "label": "- Vadeli Katılım Hesabı",
+     "value": 7015844
+    },
+    {
+     "label": "TL",
+     "value": 7015844
+    },
+    {
+     "label": "- Vadesiz mevduat",
+     "value": 26491565
+    },
+    {
+     "label": "TL",
+     "value": 16977673
+    },
+    {
+     "label": "USD",
+     "value": 4018726
+    },
+    {
+     "label": "EUR",
+     "value": 4499632
+    },
+    {
+     "label": "GBP",
+     "value": 995534
+    },
+    {
+     "label": "Diğer Hazır Değerler*",
+     "value": 15389810,
+     "footnote": "Kredi kartı alacaklarının ortalama vadesi 40 gündür (31.12.2025: 40 gün)."
+    }
+   ],
+   "total_row": 49775000,
+   "reconciles": false,
+   "warnings": [
+    "subtotal_mismatch: 'Bankalar' 33507409 vs children 67014818",
+    "sum_mismatch: rows sum 116789818 differs from note total 49775000"
+   ]
+  },
+  "finansal_yatirimlar_donen": {
+   "dipnot_ref": "7",
+   "pages": [
+    29
+   ],
+   "heading": "7. FİNANSAL YATIRIMLAR",
+   "statement_value": 0,
+   "rows": [],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "joint_reconciled: table totalling 5000000 covers finansal_yatirimlar_duran, finansal_yatirimlar_donen; rows split by subset_sum"
+   ],
+   "joint_captions": [
+    "finansal_yatirimlar_duran",
+    "finansal_yatirimlar_donen"
+   ]
+  },
+  "finansal_yatirimlar_duran": {
+   "dipnot_ref": "7",
+   "pages": [
+    29
+   ],
+   "heading": "7. FİNANSAL YATIRIMLAR",
+   "statement_value": 5000000,
+   "rows": [
+    {
+     "label": "Kısa vadeli finansal yatırımlar",
+     "value": 5000000
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "ref_missing: statement carries no reference; caption-name search found note 7",
+    "joint_reconciled: table totalling 5000000 covers finansal_yatirimlar_duran, finansal_yatirimlar_donen; rows split by subset_sum"
+   ],
+   "joint_captions": [
+    "finansal_yatirimlar_duran",
+    "finansal_yatirimlar_donen"
+   ]
+  },
+  "diger_borclar_kv": {
+   "dipnot_ref": "9",
+   "pages": [
+    30
+   ],
+   "heading": "9. DİĞER ALACAKLAR/DİĞER BORÇLAR",
+   "statement_value": 4015875,
+   "rows": [
+    {
+     "label": "Diğer çeşitli borçlar",
+     "value": 4015875
+    }
+   ],
+   "total_row": 4015875,
+   "reconciles": true,
+   "warnings": [
+    "ref_missing: statement carries no reference; caption-name search found note 9"
+   ]
+  },
+  "kv_banka_kredileri": {
+   "dipnot_ref": "5",
+   "pages": [
+    28
+   ],
+   "heading": "5. FİNANSAL BORÇLAR",
+   "statement_value": 148600000,
+   "rows": [
+    {
+     "label": "Kısa vadeli banka kredileri",
+     "value": 148600000
+    },
+    {
+     "label": "Uzun vadeli banka kredilerinin kısa vadeli kısımları",
+     "value": 906910660
+    },
+    {
+     "label": "Kiralama işlemlerinden borçlar",
+     "value": 38127337
+    },
+    {
+     "label": "Finansal kiralama borçları / - Finansal kiralama borçları",
+     "value": 19664374
+    },
+    {
+     "label": "Finansal kiralama borçları / - Ertelenmiş faiz maliyetleri",
+     "value": -4519931
+    }
+   ],
+   "total_row": 1108782440,
+   "reconciles": false,
+   "warnings": [
+    "total_mismatch: note total 1108782440 differs from statement value 148600000"
+   ]
+  },
+  "kv_ihrac_edilmis_borclanma_araclari": {
+   "dipnot_ref": "6",
+   "pages": [
+    29
+   ],
+   "heading": "6. İHRAÇ EDİLMİŞ BORÇLANMA ARAÇLARI",
+   "statement_value": 918836900,
+   "rows": [
+    {
+     "label": "Kısa vadeli diğer finansmanlar*",
+     "value": 918836900,
+     "footnote": "Şirket’in ihraç ettiği kira sertifikası (sukuk) ve kıst kar payı gideri tutarıdır."
+    }
+   ],
+   "total_row": 918836900,
+   "reconciles": true,
+   "warnings": []
+  },
+  "uv_banka_kredilerinin_kv_kisimlari": {
+   "dipnot_ref": "5",
+   "pages": [
+    28
+   ],
+   "heading": "5. FİNANSAL BORÇLAR",
+   "statement_value": 906910660,
+   "rows": [
+    {
+     "label": "Kısa vadeli banka kredileri",
+     "value": 148600000
+    },
+    {
+     "label": "Uzun vadeli banka kredilerinin kısa vadeli kısımları",
+     "value": 906910660
+    },
+    {
+     "label": "Kiralama işlemlerinden borçlar",
+     "value": 38127337
+    },
+    {
+     "label": "Finansal kiralama borçları / - Finansal kiralama borçları",
+     "value": 19664374
+    },
+    {
+     "label": "Finansal kiralama borçları / - Ertelenmiş faiz maliyetleri",
+     "value": -4519931
+    }
+   ],
+   "total_row": 1108782440,
+   "reconciles": false,
+   "warnings": [
+    "table_choice: first of 5 tables without a decisive sub-caption; none reconciles to the statement value 906910660",
+    "total_mismatch: note total 1108782440 differs from statement value 906910660"
+   ]
+  },
+  "uv_banka_kredileri": {
+   "dipnot_ref": "5",
+   "pages": [
+    28
+   ],
+   "heading": "5. FİNANSAL BORÇLAR",
+   "statement_value": 553852434,
+   "rows": [
+    {
+     "label": "Uzun vadeli banka kredileri",
+     "value": 553852434
+    },
+    {
+     "label": "Kiralama işlemlerinden borçlar",
+     "value": 43801469
+    },
+    {
+     "label": "Finansal kiralama borçları / - Finansal kiralama borçları",
+     "value": 82540744
+    },
+    {
+     "label": "Finansal kiralama borçları / - Ertelenmiş faiz maliyetleri",
+     "value": -9474649
+    }
+   ],
+   "total_row": 670719998,
+   "reconciles": false,
+   "warnings": [
+    "total_mismatch: note total 670719998 differs from statement value 553852434"
+   ]
+  }
+ },
+ "bilanco": {}
+}

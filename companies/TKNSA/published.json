@@ -1,0 +1,20 @@
+{
+ "page": "https://www.saglama.com/hisse/TKNSA",
+ "read_at": "2026-12-23T16:04:41Z",
+ "period_end": "2026-06-30",
+ "document_url": "https://yatirimci.teknosa.com/images/uploads/original/24e8e3c86de64608afa8be54b071ec1a.pdf",
+ "ratios": {
+  "debt": {
+   "lower": "11.10",
+   "upper": "28.24"
+  },
+  "assets": {
+   "lower": "0.00",
+   "upper": "0.00"
+  },
+  "income": {
+   "lower": "0.10",
+   "upper": "0.27"
+  }
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "page": "https://www.saglama.com/hisse/RNPOL",
+ "read_at": "2026-12-23T16:04:41Z",
+ "period_end": "2025-12-31",
+ "document_url": "https://rainbowpc.com.tr/images/yatirimci/pdfler/yatirimci-iliskileri/31122025-bagimsiz-denetim-raporu.pdf",
+ "ratios": {
+  "debt": {
+   "lower": "0.00",
+   "upper": "33.36"
+  },
+  "assets": {
+   "lower": "0.00",
+   "upper": "8.25"
+  },
+  "income": {
+   "lower": "2.37",
+   "upper": "7.33"
+  }
+ }
+}

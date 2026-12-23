@@ -1,0 +1,199 @@
+{
+ "ticker": "RNPOL",
+ "period_end": "2025-12-31",
+ "source": {
+  "sha256": "4f605c0e7b9c3bef541f307a0b8a75210cf67828e3b54640231ecc89f89557cf",
+  "file": "31122025-bagimsiz-denetim-raporu.pdf"
+ },
+ "extractor_version": "0.2.0",
+ "condensed": false,
+ "notes": {
+  "esas_faaliyetlerden_diger_gelirler": {
+   "dipnot_ref": "22",
+   "pages": [
+    35
+   ],
+   "heading": "22. ESAS FAALİYETLERDEN DİĞER GELİRLER VE GİDERLER",
+   "statement_value": 124624650,
+   "rows": [
+    {
+     "label": "Konusu Kalmayan Karşılıklar",
+     "value": 431655
+    },
+    {
+     "label": "Kambiyo Karları",
+     "value": 97417433
+    },
+    {
+     "label": "Diğer Olağandışı Gelir ve Karlar",
+     "value": 26775562
+    }
+   ],
+   "total_row": 124624650,
+   "reconciles": true,
+   "warnings": []
+  },
+  "yatirim_faaliyetlerinden_gelirler": {
+   "dipnot_ref": "23",
+   "pages": [
+    35
+   ],
+   "heading": "23. YATIRIM FAALİYETLERİNDEN GELİRLER",
+   "statement_value": 12960,
+   "rows": [
+    {
+     "label": "Menkul Kıymet Satış Gelirleri",
+     "value": 12960
+    },
+    {
+     "label": "KKM Gelirleri",
+     "value": 0
+    },
+    {
+     "label": "Duran Varlık Satış Gelirleri",
+     "value": 0
+    }
+   ],
+   "total_row": 12960,
+   "reconciles": true,
+   "warnings": []
+  },
+  "finansman_gelirleri": {
+   "dipnot_ref": "24",
+   "pages": [
+    36
+   ],
+   "heading": "24. FİNANSMAN GELİRLERİ VE GİDERLERİ",
+   "statement_value": 105890869,
+   "rows": [
+    {
+     "label": "Faiz Gelirleri",
+     "value": 42992762
+    },
+    {
+     "label": "Reeskont Faiz Gelirleri",
+     "value": 62898107
+    }
+   ],
+   "total_row": 105890869,
+   "reconciles": true,
+   "warnings": []
+  },
+  "nakit_ve_nakit_benzerleri": {
+   "dipnot_ref": "4",
+   "pages": [
+    24
+   ],
+   "heading": "4.NAKİT VE NAKİT BENZELERİ",
+   "statement_value": 202736240,
+   "rows": [
+    {
+     "label": "Kasa",
+     "value": 211384
+    },
+    {
+     "label": "Bankadaki Nakit",
+     "value": 201290953
+    },
+    {
+     "label": "Diğer Hazır Değerler (*)",
+     "value": 1233903
+    }
+   ],
+   "total_row": 202736240,
+   "reconciles": true,
+   "warnings": []
+  },
+  "finansal_yatirimlar_donen": {
+   "dipnot_ref": "6",
+   "pages": [
+    24
+   ],
+   "heading": "6. FİNANSAL YATIRIMLAR",
+   "statement_value": 8394437,
+   "rows": [
+    {
+     "label": "Hisse Senetleri",
+     "value": 8394437
+    }
+   ],
+   "total_row": 8394437,
+   "reconciles": true,
+   "warnings": []
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "dipnot_ref": "27",
+   "pages": [
+    39
+   ],
+   "heading": "27. FİNANSAL BORÇLAR",
+   "statement_value": 71479244,
+   "rows": [
+    {
+     "label": "Rotatif Krediler",
+     "value": 588435575
+    },
+    {
+     "label": "Banka Kredileri Kısa Vadeli Kısımları",
+     "value": 71479244
+    },
+    {
+     "label": "Banka Kredileri Uzun Vadeli Kısımları",
+     "value": 191730014
+    }
+   ],
+   "total_row": 851644833,
+   "reconciles": false,
+   "warnings": [
+    "table_choice: first of 3 tables without a decisive sub-caption; none reconciles to the statement value 71479244",
+    "total_mismatch: note total 851644833 differs from statement value 71479244"
+   ]
+  },
+  "diger_borclar_kv": {
+   "dipnot_ref": "8",
+   "pages": [
+    25
+   ],
+   "heading": "8.DİĞER ALACAKLAR VE BORÇLAR",
+   "statement_value": 930856,
+   "rows": [
+    {
+     "label": "Ödenecek Vergi ve Fonlar",
+     "value": 930856
+    }
+   ],
+   "total_row": 930856,
+   "reconciles": true,
+   "warnings": []
+  }
+ },
+ "bilanco": {
+  "diger_borclar_kv": {
+   "dipnot_ref": null,
+   "pages": [
+    4
+   ],
+   "heading": "Finansal durum tablosu, sayfa 4: Diğer Borçlar alt satırları",
+   "statement_value": 930856,
+   "rows": [
+    {
+     "label": "- İlişkili Olmayan Taraflara Diğer Borçlar",
+     "value": 930856,
+     "raw": [
+      "930.856",
+      "1.240.586"
+     ],
+     "footnote": null,
+     "rate": null,
+     "row_index": 18
+    }
+   ],
+   "total_row": 930856,
+   "reconciles": true,
+   "warnings": [
+    "bilanco_rows: 1 sub-rows of the statement caption sum exactly to it"
+   ],
+   "origin": "bilanco"
+  }
+ }
+}

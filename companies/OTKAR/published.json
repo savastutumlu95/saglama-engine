@@ -1,0 +1,20 @@
+{
+ "page": "https://www.saglama.com/hisse/OTKAR",
+ "read_at": "2026-12-23T16:04:41Z",
+ "period_end": "2026-09-30",
+ "document_url": "https://www.otokar.com.tr/getmedia/6a0a9295-aaa0-42c3-9bb8-32b765c8aab4/otokar-spk-30-09-2026",
+ "ratios": {
+  "debt": {
+   "lower": "70.36",
+   "upper": "74.46"
+  },
+  "assets": {
+   "lower": "1.44",
+   "upper": "1.64"
+  },
+  "income": {
+   "lower": "3.12",
+   "upper": "3.65"
+  }
+ }
+}

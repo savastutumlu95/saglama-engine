@@ -1,0 +1,189 @@
+{
+ "ticker": "BIMAS",
+ "period_end": "2026-06-30",
+ "source": {
+  "sha256": "bb54e65f4266b9ad60be195d64a0ec6d6e85c7195c96bf270cb6ffc4e7f95086",
+  "file": "6_20Ayl_C4_B1k_20Sonu_C3_A7lar.pdf"
+ },
+ "extractor_version": "0.2.1",
+ "condensed": false,
+ "notes": {
+  "esas_faaliyetlerden_diger_gelirler": {
+   "dipnot_ref": "21",
+   "pages": [
+    44
+   ],
+   "heading": "21. Esas Faaliyetlerden Diğer Gelirler ve Giderler",
+   "statement_value": 1236589,
+   "rows": [
+    {
+     "label": "Hurda satışları",
+     "value": 410508
+    },
+    {
+     "label": "Enerji satış geliri",
+     "value": 184053
+    },
+    {
+     "label": "Faaliyetle ilgili diğer gelir ve karlar",
+     "value": 642028
+    }
+   ],
+   "total_row": 1236589,
+   "reconciles": true,
+   "warnings": []
+  },
+  "yatirim_faaliyetlerinden_gelirler": {
+   "dipnot_ref": "24",
+   "pages": [
+    45
+   ],
+   "heading": "24. Yatırım Faaliyetlerinden Gelirler ve Giderler",
+   "statement_value": 5124646,
+   "rows": [
+    {
+     "label": "Finansal yatırımlardan gelirler (*)",
+     "value": 5076484,
+     "footnote": "Grup’un, çeşitli yatırım fonlarından elde ettiği gelirlerden oluşmaktadır."
+    },
+    {
+     "label": "Diğer",
+     "value": 48162
+    }
+   ],
+   "total_row": 5124646,
+   "reconciles": true,
+   "warnings": []
+  },
+  "finansman_gelirleri": {
+   "dipnot_ref": "22",
+   "pages": [
+    45
+   ],
+   "heading": "22. Finansman Gelirleri",
+   "statement_value": 132836,
+   "rows": [
+    {
+     "label": "Kambiyo karları",
+     "value": 51360
+    },
+    {
+     "label": "Katılım hesabı gelirleri",
+     "value": 81476
+    }
+   ],
+   "total_row": 132836,
+   "reconciles": true,
+   "warnings": []
+  },
+  "nakit_ve_nakit_benzerleri": {
+   "dipnot_ref": "4",
+   "pages": [
+    28
+   ],
+   "heading": "4. Nakit ve Nakit Benzerleri",
+   "statement_value": 4325864,
+   "rows": [
+    {
+     "label": "Kasa",
+     "value": 1873993
+    },
+    {
+     "label": "Banka / - Vadesiz mevduat",
+     "value": 1660722
+    },
+    {
+     "label": "Yoldaki para",
+     "value": 791149
+    }
+   ],
+   "total_row": 4325864,
+   "reconciles": true,
+   "warnings": []
+  },
+  "finansal_yatirimlar_donen": {
+   "dipnot_ref": "5",
+   "pages": [
+    29
+   ],
+   "heading": "5. Finansal Yatırımlar",
+   "statement_value": 25879509,
+   "rows": [
+    {
+     "label": "Yatırım fonları",
+     "value": 25879509
+    }
+   ],
+   "total_row": 25879509,
+   "reconciles": true,
+   "warnings": []
+  },
+  "finansal_yatirimlar_duran": {
+   "dipnot_ref": "5",
+   "pages": [
+    29
+   ],
+   "heading": "5. Finansal Yatırımlar",
+   "statement_value": 6252508,
+   "rows": [
+    {
+     "label": "Toplam Uzun Vadeli Finansal Yatırımlar",
+     "value": 6252508
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": []
+  },
+  "kv_borclanmalar": {
+   "dipnot_ref": "6",
+   "pages": [
+    30
+   ],
+   "heading": "6. Borçlanmalar",
+   "statement_value": 15350001,
+   "rows": [
+    {
+     "label": "Toplam borçlanmalar",
+     "value": 61852942
+    }
+   ],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "table_choice: first of 3 tables without a decisive sub-caption; none reconciles to the statement value 15350001",
+    "sum_mismatch: rows sum 61852942 differs from statement value 15350001"
+   ]
+  },
+  "uv_borclanmalar": {
+   "dipnot_ref": "6",
+   "pages": [
+    30
+   ],
+   "heading": "6. Borçlanmalar",
+   "statement_value": 47242509,
+   "rows": [
+    {
+     "label": "Kiralama işlemlerinden kaynaklanan yükümlülükler",
+     "value": 47242509
+    }
+   ],
+   "total_row": 47242509,
+   "reconciles": true,
+   "warnings": []
+  },
+  "diger_borclar_kv": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 5919145,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  }
+ },
+ "bilanco": {}
+}

@@ -1,0 +1,607 @@
+{
+ "ticker": "TTKOM",
+ "statement_date": "2026-06-30",
+ "period": "2026/6",
+ "fiscal_note": null,
+ "konsolide": true,
+ "unit": "bin TL",
+ "parse_confidence": "full",
+ "parser_version": "0.4.21.3",
+ "warnings": [],
+ "source": {
+  "url": "https://www.ttyatirimciiliskileri.com.tr/media/v3rdrpvm/30062026-spk-raporu.pdf",
+  "sha256": "5b4027839cb905cd485249a55bd27a8e3896860399f21aa0d1469a920da10135",
+  "fetched_at": "2026-09-15T20:18:40Z",
+  "file": "30062026-spk-raporu.pdf"
+ },
+ "net_income_evidence": [],
+ "line_items": {
+  "nakit_ve_nakit_benzerleri": {
+   "value": 25640597,
+   "page": 3,
+   "caption_text": "Nakit ve nakit benzerleri",
+   "raw_values": [
+    "6",
+    "25.640.597",
+    "78.830.435"
+   ],
+   "dipnot_ref": "6",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "donen",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   }
+  },
+  "finansal_yatirimlar_donen": {
+   "value": 10202,
+   "page": 3,
+   "caption_text": "Finansal yatırımlar",
+   "raw_values": [
+    "16",
+    "10.202",
+    "−"
+   ],
+   "dipnot_ref": "16",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "donen",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   }
+  },
+  "finans_sektoru_alacaklar": {
+   "value": 1374316,
+   "page": 3,
+   "caption_text": "Finans sektörü faaliyetlerinden alacaklar (alt kalemlerden: - Finans sektörü faaliyetlerinden ilişkili olmayan taraflardan alacaklar) + Finans sektörü faaliyetlerinden alacaklar (alt kalemlerden: - Finans sektörü faaliyetlerinden ilişkili olmayan taraflardan alacaklar)",
+   "raw_values": [
+    "592.352",
+    "464.411",
+    "781.964",
+    "554.001"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "donen+duran",
+   "decomposition": [
+    {
+     "caption": "- Finans sektörü faaliyetlerinden ilişkili olmayan taraflardan alacaklar",
+     "value": 592352,
+     "raw_values": [
+      "592.352",
+      "464.411"
+     ],
+     "dipnot_ref": null
+    }
+   ],
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "components": [
+    {
+     "value": 592352,
+     "caption_text": "Finans sektörü faaliyetlerinden alacaklar (alt kalemlerden: - Finans sektörü faaliyetlerinden ilişkili olmayan taraflardan alacaklar)",
+     "raw_values": [
+      "592.352",
+      "464.411"
+     ],
+     "section": "donen",
+     "page": 3,
+     "dipnot_ref": null
+    },
+    {
+     "value": 781964,
+     "caption_text": "Finans sektörü faaliyetlerinden alacaklar (alt kalemlerden: - Finans sektörü faaliyetlerinden ilişkili olmayan taraflardan alacaklar)",
+     "raw_values": [
+      "781.964",
+      "554.001"
+     ],
+     "section": "duran",
+     "page": 3,
+     "dipnot_ref": null
+    }
+   ],
+   "dipnot_ref": null
+  },
+  "turev_araclar_varlik_donen": {
+   "value": 222689,
+   "page": 3,
+   "caption_text": "Türev araçlar (alt kalemlerden: - Alım satım amaçlı türev araçlar + - Riskten korunma amaçlı türev araçlar)",
+   "raw_values": [
+    "15",
+    "7.447",
+    "13.042",
+    "15",
+    "215.242",
+    "469.760"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "donen",
+   "decomposition": [
+    {
+     "caption": "- Alım satım amaçlı türev araçlar",
+     "value": 7447,
+     "raw_values": [
+      "15",
+      "7.447",
+      "13.042"
+     ],
+     "dipnot_ref": "15"
+    },
+    {
+     "caption": "- Riskten korunma amaçlı türev araçlar",
+     "value": 215242,
+     "raw_values": [
+      "15",
+      "215.242",
+      "469.760"
+     ],
+     "dipnot_ref": "15"
+    }
+   ],
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "finansal_yatirimlar_duran": {
+   "value": 1073320,
+   "page": 3,
+   "caption_text": "Finansal yatırımlar (alt kalemlerden: - Finansal yatırımlar)",
+   "raw_values": [
+    "16",
+    "1.073.320",
+    "986.980"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "duran",
+   "decomposition": [
+    {
+     "caption": "- Finansal yatırımlar",
+     "value": 1073320,
+     "raw_values": [
+      "16",
+      "1.073.320",
+      "986.980"
+     ],
+     "dipnot_ref": "16"
+    }
+   ],
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "toplam_varliklar": {
+   "value": 641158990,
+   "page": 3,
+   "caption_text": "Toplam varlıklar",
+   "raw_values": [
+    "641.158.990",
+    "502.432.768"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "duran",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "toplam_kv_yukumlulukler": {
+   "value": 133562772,
+   "page": 4,
+   "caption_text": "bölüm ara toplamı (yükümlülük tarafı tarama kanıtı)",
+   "raw_values": [
+    "133.562.772",
+    "89.431.491"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "kv_borclanmalar": {
+   "value": 3421866,
+   "page": 4,
+   "caption_text": "Kısa vadeli borçlanmalar (alt kalemlerden: - Banka kredileri + - Banka kredileri + - Kiralama işlemlerinden borçlar)",
+   "raw_values": [
+    "7,8",
+    "310.000",
+    "141.489",
+    "7",
+    "2.859.750",
+    "3.058.644",
+    "7",
+    "252.116",
+    "43.449"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "decomposition": [
+    {
+     "caption": "- Banka kredileri",
+     "value": 310000,
+     "raw_values": [
+      "7,8",
+      "310.000",
+      "141.489"
+     ],
+     "dipnot_ref": "7,8"
+    },
+    {
+     "caption": "- Banka kredileri",
+     "value": 2859750,
+     "raw_values": [
+      "7",
+      "2.859.750",
+      "3.058.644"
+     ],
+     "dipnot_ref": "7"
+    },
+    {
+     "caption": "- Kiralama işlemlerinden borçlar",
+     "value": 252116,
+     "raw_values": [
+      "7",
+      "252.116",
+      "43.449"
+     ],
+     "dipnot_ref": "7"
+    }
+   ],
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "value": 14118938,
+   "page": 4,
+   "caption_text": "Uzun vadeli borçlanmaların kısa vadeli kısımları (alt kalemlerden: - Banka kredileri + - Kiralama işlemlerinden borçlar + - İhraç edilmiş borçlanma araçları)",
+   "raw_values": [
+    "7",
+    "10.538.046",
+    "15.314.016",
+    "7",
+    "2.590.188",
+    "3.077.702",
+    "7",
+    "990.704",
+    "1.105.879"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "decomposition": [
+    {
+     "caption": "- Banka kredileri",
+     "value": 10538046,
+     "raw_values": [
+      "7",
+      "10.538.046",
+      "15.314.016"
+     ],
+     "dipnot_ref": "7"
+    },
+    {
+     "caption": "- Kiralama işlemlerinden borçlar",
+     "value": 2590188,
+     "raw_values": [
+      "7",
+      "2.590.188",
+      "3.077.702"
+     ],
+     "dipnot_ref": "7"
+    },
+    {
+     "caption": "- İhraç edilmiş borçlanma araçları",
+     "value": 990704,
+     "raw_values": [
+      "7",
+      "990.704",
+      "1.105.879"
+     ],
+     "dipnot_ref": "7"
+    }
+   ],
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "finans_sektoru_borclar": {
+   "value": 1109060,
+   "page": 4,
+   "caption_text": "Finans sektörü faaliyetlerinden borçlar (alt kalemlerden: - Finans sektörü faaliyetlerinden ilişkili olmayan taraflara borçlar)",
+   "raw_values": [
+    "1.109.060",
+    "718.472"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "decomposition": [
+    {
+     "caption": "- Finans sektörü faaliyetlerinden ilişkili olmayan taraflara borçlar",
+     "value": 1109060,
+     "raw_values": [
+      "1.109.060",
+      "718.472"
+     ],
+     "dipnot_ref": null
+    }
+   ],
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "diger_borclar_kv": {
+   "value": 65611250,
+   "page": 4,
+   "caption_text": "Diğer borçlar (alt kalemlerden: - İlişkili olmayan taraflara diğer borçlar)",
+   "raw_values": [
+    "10",
+    "65.611.250",
+    "10.790.785"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "decomposition": [
+    {
+     "caption": "- İlişkili olmayan taraflara diğer borçlar",
+     "value": 65611250,
+     "raw_values": [
+      "10",
+      "65.611.250",
+      "10.790.785"
+     ],
+     "dipnot_ref": "10"
+    }
+   ],
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "turev_araclar_yukumluluk_kv": {
+   "value": 2147297,
+   "page": 4,
+   "caption_text": "Türev araçlar (alt kalemlerden: - Alım satım amaçlı türev araçlar + - Riskten korunma amaçlı türev araçlar)",
+   "raw_values": [
+    "15",
+    "2.146.365",
+    "2.449.969",
+    "15",
+    "932",
+    "−"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "kv",
+   "decomposition": [
+    {
+     "caption": "- Alım satım amaçlı türev araçlar",
+     "value": 2146365,
+     "raw_values": [
+      "15",
+      "2.146.365",
+      "2.449.969"
+     ],
+     "dipnot_ref": "15"
+    },
+    {
+     "caption": "- Riskten korunma amaçlı türev araçlar",
+     "value": 932,
+     "raw_values": [
+      "15",
+      "932",
+      "−"
+     ],
+     "dipnot_ref": "15"
+    }
+   ],
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "toplam_uv_yukumlulukler": {
+   "value": 242341549,
+   "page": 4,
+   "caption_text": "bölüm ara toplamı (yükümlülük tarafı tarama kanıtı)",
+   "raw_values": [
+    "242.341.549",
+    "162.835.550"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "uv",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "uv_borclanmalar": {
+   "value": 127523422,
+   "page": 4,
+   "caption_text": "Uzun vadeli borçlanmalar (alt kalemlerden: - Banka kredileri + - Kiralama işlemlerinden borçlar + - İhraç edilmiş borçlanma araçları)",
+   "raw_values": [
+    "7",
+    "45.602.703",
+    "35.622.460",
+    "7",
+    "3.003.285",
+    "3.307.969",
+    "7",
+    "78.917.434",
+    "85.492.415"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "uv",
+   "decomposition": [
+    {
+     "caption": "- Banka kredileri",
+     "value": 45602703,
+     "raw_values": [
+      "7",
+      "45.602.703",
+      "35.622.460"
+     ],
+     "dipnot_ref": "7"
+    },
+    {
+     "caption": "- Kiralama işlemlerinden borçlar",
+     "value": 3003285,
+     "raw_values": [
+      "7",
+      "3.003.285",
+      "3.307.969"
+     ],
+     "dipnot_ref": "7"
+    },
+    {
+     "caption": "- İhraç edilmiş borçlanma araçları",
+     "value": 78917434,
+     "raw_values": [
+      "7",
+      "78.917.434",
+      "85.492.415"
+     ],
+     "dipnot_ref": "7"
+    }
+   ],
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "diger_borclar_uv": {
+   "value": 70680801,
+   "page": 4,
+   "caption_text": "Diğer borçlar (alt kalemlerden: - İlişkili olmayan taraflara diğer borçlar)",
+   "raw_values": [
+    "10",
+    "70.680.801",
+    "1.409.595"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "uv",
+   "decomposition": [
+    {
+     "caption": "- İlişkili olmayan taraflara diğer borçlar",
+     "value": 70680801,
+     "raw_values": [
+      "10",
+      "70.680.801",
+      "1.409.595"
+     ],
+     "dipnot_ref": "10"
+    }
+   ],
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "toplam_kaynaklar": {
+   "value": 641158990,
+   "page": 5,
+   "caption_text": "Toplam kaynaklar",
+   "raw_values": [
+    "641.158.990",
+    "502.432.768"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "ozkaynak",
+   "period_column": {
+    "columns": 2,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "hasilat": {
+   "value": 142212593,
+   "page": 6,
+   "caption_text": "Hasılat",
+   "raw_values": [
+    "5,20",
+    "142.212.593",
+    "72.805.684",
+    "130.474.528",
+    "66.618.557"
+   ],
+   "dipnot_ref": "5,20",
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   }
+  },
+  "esas_faaliyetlerden_diger_gelirler": {
+   "value": 3183190,
+   "page": 6,
+   "caption_text": "Esas faaliyetlerden diğer gelirler",
+   "raw_values": [
+    "3.183.190",
+    "1.775.710",
+    "2.299.406",
+    "1.167.031"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "yatirim_faaliyetlerinden_gelirler": {
+   "value": 907778,
+   "page": 6,
+   "caption_text": "Yatırım faaliyetlerinden gelirler",
+   "raw_values": [
+    "907.778",
+    "767.444",
+    "1.390.867",
+    "253.782"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   },
+   "dipnot_ref": null
+  },
+  "finansman_gelirleri": {
+   "value": 6844015,
+   "page": 6,
+   "caption_text": "Finansman gelirleri",
+   "raw_values": [
+    "6.844.015",
+    "1.952.697",
+    "5.501.894",
+    "2.012.866"
+   ],
+   "currency": "TL (dual-currency page, TL column)",
+   "section": "gelir_tablosu",
+   "period_column": {
+    "columns": 4,
+    "index": 0
+   },
+   "dipnot_ref": null
+  }
+ }
+}

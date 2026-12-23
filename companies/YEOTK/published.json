@@ -1,0 +1,20 @@
+{
+ "page": "https://www.saglama.com/hisse/YEOTK",
+ "read_at": "2026-12-23T16:04:41Z",
+ "period_end": "2026-06-30",
+ "document_url": "https://yeo.com.tr/wp-content/uploads/2026/08/Yeo-Teknoloji-30.06.2026_BDR-4.pdf",
+ "ratios": {
+  "debt": {
+   "lower": "5.89",
+   "upper": "35.99"
+  },
+  "assets": {
+   "lower": "1.59",
+   "upper": "5.41"
+  },
+  "income": {
+   "lower": "1.54",
+   "upper": "4.11"
+  }
+ }
+}

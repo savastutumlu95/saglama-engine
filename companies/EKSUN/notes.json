@@ -1,0 +1,385 @@
+{
+ "ticker": "EKSUN",
+ "period_end": "2026-06-30",
+ "source": {
+  "sha256": "d148629785e35dd9a5fb9a71fe13276a3c95a5dc4b5e748fe77a88cc2a1ffb5c",
+  "file": "63922819113301406530062026-Tarihli-Finansal-Tablo-ve-Dipnotlari.pdf"
+ },
+ "extractor_version": "0.2.4.4",
+ "condensed": true,
+ "notes": {
+  "esas_faaliyetlerden_diger_gelirler": {
+   "dipnot_ref": "21",
+   "pages": [
+    37
+   ],
+   "heading": "21. ESAS FAALİYETLERDEN DİĞER GELİRLER",
+   "statement_value": 99174261,
+   "rows": [
+    {
+     "label": "Kur farkı gelirleri",
+     "value": 52616853
+    },
+    {
+     "label": "Konusu kalmayan şüpheli alacaklar",
+     "value": 34553110
+    },
+    {
+     "label": "Reeskont gelirleri",
+     "value": 4663285
+    },
+    {
+     "label": "Komisyon gelirleri",
+     "value": 1754506
+    },
+    {
+     "label": "Kira gelirleri",
+     "value": 462395
+    },
+    {
+     "label": "Diğer gelirler",
+     "value": 5124112
+    }
+   ],
+   "total_row": 99174261,
+   "reconciles": true,
+   "warnings": []
+  },
+  "yatirim_faaliyetlerinden_gelirler": {
+   "dipnot_ref": "23",
+   "pages": [
+    37
+   ],
+   "heading": "23. YATIRIM FAALİYETLERİNDEN GELİRLER ve GİDERLER",
+   "statement_value": 2164619,
+   "rows": [
+    {
+     "label": "Finansal yatırımlar gerçeğe uygun değer farkları",
+     "value": 2134634
+    },
+    {
+     "label": "Menkul kıymet satış karları",
+     "value": 22587
+    },
+    {
+     "label": "Maddi duran varlık satış karları",
+     "value": 7398
+    }
+   ],
+   "total_row": 2164619,
+   "reconciles": true,
+   "warnings": []
+  },
+  "finansman_gelirleri": {
+   "dipnot_ref": "24",
+   "pages": [
+    37
+   ],
+   "heading": "24. FİNANSMAN GELİRLERİ",
+   "statement_value": 80774660,
+   "rows": [
+    {
+     "label": "Katılım hesabı gelirleri",
+     "value": 79645948
+    },
+    {
+     "label": "Kur farkı gelirleri",
+     "value": 1128712
+    }
+   ],
+   "total_row": 80774660,
+   "reconciles": true,
+   "warnings": []
+  },
+  "nakit_ve_nakit_benzerleri": {
+   "dipnot_ref": "3",
+   "pages": [
+    24
+   ],
+   "heading": "3. NAKİT VE NAKİT BENZERLERİ",
+   "statement_value": 169819447,
+   "rows": [
+    {
+     "label": "Kasa / Avro",
+     "value": 7959
+    },
+    {
+     "label": "Bankalar: / - Vadeli mevduatlar",
+     "value": 0
+    },
+    {
+     "label": "Bankalar: / TL",
+     "value": 0
+    },
+    {
+     "label": "Bankalar: / - Vadesiz mevduatlar / TL",
+     "value": 87003821
+    },
+    {
+     "label": "Bankalar: / - Vadesiz mevduatlar / Avro",
+     "value": 2492922
+    },
+    {
+     "label": "Bankalar: / - Vadesiz mevduatlar / ABD Doları",
+     "value": 70385817
+    },
+    {
+     "label": "Diğer *",
+     "value": 9928928,
+     "footnote": "Diğer bakiyesi Grup’un pos hesaplarından oluşmaktadır."
+    }
+   ],
+   "total_row": 169819447,
+   "reconciles": true,
+   "warnings": [
+    "subtotal_collapsed: nested subtotals dropped as such: '- Vadesiz mevduatlar' 159882560 (3 rows); 'Bankalar:' 159882560 (5 rows); 'Kasa' 7959 (1 rows)"
+   ]
+  },
+  "finansal_yatirimlar_duran": {
+   "dipnot_ref": "5",
+   "pages": [
+    26
+   ],
+   "heading": "5. FİNANSAL YATIRIMLAR",
+   "statement_value": 13246794,
+   "rows": [
+    {
+     "label": "Eksim Ventures Girişim Sermayesi",
+     "value": 12773156
+    },
+    {
+     "label": "Lonca Girişim Sermayesi [katılım bankası grubu; yönetici adı yazılmaz]",
+     "value": 473638
+    }
+   ],
+   "total_row": 13246794,
+   "reconciles": true,
+   "warnings": []
+  },
+  "diger_borclar_kv": {
+   "dipnot_ref": "7",
+   "pages": [
+    27
+   ],
+   "heading": "7. DİĞER ALACAKLAR/DİĞER BORÇLAR",
+   "statement_value": 417756663,
+   "rows": [
+    {
+     "label": "İlişkili taraflara diğer borçlar*",
+     "value": 417118394,
+     "footnote": "İlişkili taraflara ait bakiyeler Not 28‘de açıklanmıştır."
+    },
+    {
+     "label": "Diğer borçlar",
+     "value": 638269
+    }
+   ],
+   "total_row": 417756663,
+   "reconciles": true,
+   "warnings": [
+    "ref_missing: statement carries no reference; caption-name search found note 7"
+   ]
+  },
+  "kv_banka_kredileri": {
+   "dipnot_ref": "4",
+   "pages": [
+    25
+   ],
+   "heading": "4. FİNANSAL BORÇLAR",
+   "statement_value": 1715632834,
+   "rows": [
+    {
+     "label": "Banka kredileri",
+     "value": 1715632834
+    },
+    {
+     "label": "Uzun vadeli banka kredilerinin kısa vadeli kısımları",
+     "value": 50938333
+    },
+    {
+     "label": "Kiralama işlemlerinden borçlar",
+     "value": 22133417
+    },
+    {
+     "label": "Diğer finansal borçlar*",
+     "value": 40963,
+     "footnote": "Diğer finansal borçlar Grup’un kredi kartı borçlarından oluşmaktadır."
+    },
+    {
+     "label": "Kısa vadeli finansal borçlar",
+     "value": 1788745547
+    },
+    {
+     "label": "Banka kredileri",
+     "value": 411290732
+    },
+    {
+     "label": "Kiralama işlemlerinden borçlar",
+     "value": 5704280
+    },
+    {
+     "label": "Uzun vadeli finansal borçlar",
+     "value": 416995012
+    }
+   ],
+   "total_row": 2205740559,
+   "reconciles": false,
+   "warnings": [
+    "table_choice: first of 3 tables without a decisive sub-caption; none reconciles to the statement value 1715632834",
+    "total_mismatch: note total 2205740559 differs from statement value 1715632834",
+    "sum_mismatch: rows sum 4411481118 differs from note total 2205740559"
+   ]
+  },
+  "kv_diger_borclanmalar": {
+   "dipnot_ref": "4",
+   "pages": [
+    25
+   ],
+   "heading": "4. FİNANSAL BORÇLAR",
+   "statement_value": 40963,
+   "rows": [
+    {
+     "label": "Banka kredileri",
+     "value": 1715632834
+    },
+    {
+     "label": "Uzun vadeli banka kredilerinin kısa vadeli kısımları",
+     "value": 50938333
+    },
+    {
+     "label": "Kiralama işlemlerinden borçlar",
+     "value": 22133417
+    },
+    {
+     "label": "Diğer finansal borçlar*",
+     "value": 40963,
+     "footnote": "Diğer finansal borçlar Grup’un kredi kartı borçlarından oluşmaktadır."
+    },
+    {
+     "label": "Kısa vadeli finansal borçlar",
+     "value": 1788745547
+    },
+    {
+     "label": "Banka kredileri",
+     "value": 411290732
+    },
+    {
+     "label": "Kiralama işlemlerinden borçlar",
+     "value": 5704280
+    },
+    {
+     "label": "Uzun vadeli finansal borçlar",
+     "value": 416995012
+    }
+   ],
+   "total_row": 2205740559,
+   "reconciles": false,
+   "warnings": [
+    "table_choice: first of 3 tables without a decisive sub-caption; none reconciles to the statement value 40963",
+    "total_mismatch: note total 2205740559 differs from statement value 40963",
+    "sum_mismatch: rows sum 4411481118 differs from note total 2205740559"
+   ]
+  },
+  "uv_banka_kredilerinin_kv_kisimlari": {
+   "dipnot_ref": "4",
+   "pages": [
+    25
+   ],
+   "heading": "4. FİNANSAL BORÇLAR",
+   "statement_value": 50938333,
+   "rows": [
+    {
+     "label": "Banka kredileri",
+     "value": 1715632834
+    },
+    {
+     "label": "Uzun vadeli banka kredilerinin kısa vadeli kısımları",
+     "value": 50938333
+    },
+    {
+     "label": "Kiralama işlemlerinden borçlar",
+     "value": 22133417
+    },
+    {
+     "label": "Diğer finansal borçlar*",
+     "value": 40963,
+     "footnote": "Diğer finansal borçlar Grup’un kredi kartı borçlarından oluşmaktadır."
+    },
+    {
+     "label": "Kısa vadeli finansal borçlar",
+     "value": 1788745547
+    },
+    {
+     "label": "Banka kredileri",
+     "value": 411290732
+    },
+    {
+     "label": "Kiralama işlemlerinden borçlar",
+     "value": 5704280
+    },
+    {
+     "label": "Uzun vadeli finansal borçlar",
+     "value": 416995012
+    }
+   ],
+   "total_row": 2205740559,
+   "reconciles": false,
+   "warnings": [
+    "table_choice: first of 3 tables without a decisive sub-caption; none reconciles to the statement value 50938333",
+    "total_mismatch: note total 2205740559 differs from statement value 50938333",
+    "sum_mismatch: rows sum 4411481118 differs from note total 2205740559"
+   ]
+  },
+  "uv_banka_kredileri": {
+   "dipnot_ref": "4",
+   "pages": [
+    25
+   ],
+   "heading": "4. FİNANSAL BORÇLAR",
+   "statement_value": 411290732,
+   "rows": [
+    {
+     "label": "Banka kredileri",
+     "value": 1715632834
+    },
+    {
+     "label": "Uzun vadeli banka kredilerinin kısa vadeli kısımları",
+     "value": 50938333
+    },
+    {
+     "label": "Kiralama işlemlerinden borçlar",
+     "value": 22133417
+    },
+    {
+     "label": "Diğer finansal borçlar*",
+     "value": 40963,
+     "footnote": "Diğer finansal borçlar Grup’un kredi kartı borçlarından oluşmaktadır."
+    },
+    {
+     "label": "Kısa vadeli finansal borçlar",
+     "value": 1788745547
+    },
+    {
+     "label": "Banka kredileri",
+     "value": 411290732
+    },
+    {
+     "label": "Kiralama işlemlerinden borçlar",
+     "value": 5704280
+    },
+    {
+     "label": "Uzun vadeli finansal borçlar",
+     "value": 416995012
+    }
+   ],
+   "total_row": 2205740559,
+   "reconciles": false,
+   "warnings": [
+    "table_choice: first of 3 tables without a decisive sub-caption; none reconciles to the statement value 411290732",
+    "total_mismatch: note total 2205740559 differs from statement value 411290732",
+    "sum_mismatch: rows sum 4411481118 differs from note total 2205740559"
+   ]
+  }
+ },
+ "bilanco": {}
+}

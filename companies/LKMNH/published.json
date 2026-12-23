@@ -1,0 +1,20 @@
+{
+ "page": "https://www.saglama.com/hisse/LKMNH",
+ "read_at": "2026-12-23T16:04:41Z",
+ "period_end": "2026-06-30",
+ "document_url": "https://ir.lokmanhekim.com.tr/wp-content/uploads/2026/08/Lokman-Hekim-30.06.2026-BDR.pdf",
+ "ratios": {
+  "debt": {
+   "lower": "0.00",
+   "upper": "22.49"
+  },
+  "assets": {
+   "lower": "0.00",
+   "upper": "0.76"
+  },
+  "income": {
+   "lower": "5.36",
+   "upper": "9.50"
+  }
+ }
+}

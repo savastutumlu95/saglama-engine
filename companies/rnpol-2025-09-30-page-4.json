@@ -1,0 +1,87 @@
+{
+ "ticker": "RNPOL",
+ "company": "Rainbow Polikarbonat Sanayi Ticaret A.Ş.",
+ "period_end": "2025-09-30",
+ "unit": "TL",
+ "document": {
+  "url": "https://rainbowpc.com.tr/images/yatirimci/pdfler/yatirimci-iliskileri/finansal-tablolar-30092025.pdf",
+  "fetched_at": "2026-07-18T16:48:35Z",
+  "sha256": "64ba391877108c2475bb403016ecc323e63990536152884609d91235414f2bf2",
+  "page": 4,
+  "note": "The company has since taken this file off its site; the figures were copied from the archived copy with this SHA-256."
+ },
+ "total_assets": {
+  "value": 2410225481,
+  "page": 3
+ },
+ "sections": [
+  {
+   "section": "short-term",
+   "printed_total": 1146109203,
+   "lines": [
+    {
+     "label": "Finansal Borçlanmalar",
+     "amount": 549941232
+    },
+    {
+     "label": "Kiralama İşlemlerinden Borçlar",
+     "amount": 203619
+    },
+    {
+     "label": "Uzun Vadeli Borçlanmaların Kısa Vadeli Kısımları",
+     "amount": 80450298
+    },
+    {
+     "label": "Diğer Finansal Yükümlülükler",
+     "amount": 649039
+    },
+    {
+     "label": "Ticari Borçlar",
+     "amount": 455169861
+    },
+    {
+     "label": "Diğer Borçlar",
+     "amount": 954625
+    },
+    {
+     "label": "Çalışanlara Sağlanan Faydalar Kapsamında Borçlar",
+     "amount": 4044388
+    },
+    {
+     "label": "Ertelenmiş Gelirler",
+     "amount": 52919830
+    },
+    {
+     "label": "Dönem Karı Vergi Yükümlülüğü",
+     "amount": 0
+    },
+    {
+     "label": "Kısa Vadeli Karşılıklar",
+     "amount": 1776311
+    }
+   ]
+  },
+  {
+   "section": "long-term",
+   "printed_total": 230538523,
+   "lines": [
+    {
+     "label": "Finansal Borçlanmalar",
+     "amount": 193286956
+    },
+    {
+     "label": "Kiralama İşlemlerinden Borçlar",
+     "amount": 0
+    },
+    {
+     "label": "Uzun Vadeli Karşılıklar",
+     "amount": 23760748
+    },
+    {
+     "label": "Ertelenen Vergi Yükümlülüğü",
+     "amount": 13490819
+    }
+   ]
+  }
+ ]
+}

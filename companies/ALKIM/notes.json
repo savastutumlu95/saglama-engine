@@ -1,0 +1,183 @@
+{
+ "ticker": "ALKIM",
+ "period_end": "2026-06-30",
+ "source": {
+  "sha256": "ba8156b7b64a9b6cbf85ed59186e3b89c5a7ef6916f37c9cb5666d07fea90823",
+  "file": "dosya-wqxSv3MNdXo518O-haziran-2026.pdf"
+ },
+ "extractor_version": "0.2.5.9",
+ "condensed": true,
+ "notes": {
+  "esas_faaliyetlerden_diger_gelirler": {
+   "dipnot_ref": "15",
+   "pages": [
+    30
+   ],
+   "heading": "15. Esas faaliyetlerden diğer gelir ve giderler",
+   "statement_value": 160679411,
+   "rows": [
+    {
+     "label": "Kur farkı geliri",
+     "value": 65522365
+    },
+    {
+     "label": "Sigorta tanzim gelirleri (*)",
+     "value": 82477499,
+     "footnote": "Grup’un Afyon Dazkırı Potasyum Sülfat Tesisi'nin kurulumu kapsamında hizmet aldığı yüklenici firma ile imzalanan sözleşmede yer alan performans taahhütlerinin yerine getirilememesi nedeniyle yüklenici"
+    },
+    {
+     "label": "Diğer",
+     "value": 12679547
+    }
+   ],
+   "total_row": 160679411,
+   "reconciles": true,
+   "warnings": []
+  },
+  "yatirim_faaliyetlerinden_gelirler": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 41497227,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
+  },
+  "nakit_ve_nakit_benzerleri": {
+   "dipnot_ref": "4",
+   "pages": [
+    19
+   ],
+   "heading": "4. Nakit ve nakit benzerleri",
+   "statement_value": 440603807,
+   "rows": [
+    {
+     "label": "Kasa",
+     "value": 230894
+    },
+    {
+     "label": "Bankalar / - Vadesiz mevduatlar",
+     "value": 394267679
+    },
+    {
+     "label": "Bankalar / - Vadeli mevduatlar",
+     "value": 38291108
+    },
+    {
+     "label": "Diğer (*)",
+     "value": 7814126,
+     "footnote": "Grup'un bankalardaki yatırım fonlarından oluşmaktadır."
+    }
+   ],
+   "total_row": 440603807,
+   "reconciles": true,
+   "warnings": []
+  },
+  "kv_borclanmalar": {
+   "dipnot_ref": "11",
+   "pages": [
+    25
+   ],
+   "heading": "11. Kısa ve uzun vadeli borçlanmalar",
+   "statement_value": 414962859,
+   "rows": [
+    {
+     "label": "Kısa vadeli banka kredileri / TL",
+     "value": 95668183,
+     "rate": "%20,32-22,92",
+     "expanded_from": [
+      "Kısa vadeli banka kredileri"
+     ],
+     "value_column": 0
+    },
+    {
+     "label": "Kısa vadeli banka kredileri / Amerikan Doları",
+     "value": 143648622,
+     "rate": "%6,55-7,70",
+     "expanded_from": [
+      "Kısa vadeli banka kredileri"
+     ],
+     "value_column": 0
+    },
+    {
+     "label": "Kısa vadeli banka kredileri / Avro",
+     "value": 175646054,
+     "rate": "%4,75-6,55",
+     "expanded_from": [
+      "Kısa vadeli banka kredileri"
+     ],
+     "value_column": 0
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "joint_reconciled: table totalling 476131323 covers kv_borclanmalar, uv_borclanmalarin_kv_kisimlari; rows split by subset_sum",
+    "rate_rows: 3 rows of the rate table on PDF p25 (amount column 1, 2026-06-30) add up exactly to 'Kısa vadeli banka kredileri' 414962859 and replace it, each with its printed rate cell"
+   ],
+   "joint_captions": [
+    "kv_borclanmalar",
+    "uv_borclanmalarin_kv_kisimlari"
+   ]
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "dipnot_ref": "11",
+   "pages": [
+    25,
+    26
+   ],
+   "heading": "11. Kısa ve uzun vadeli borçlanmalar",
+   "statement_value": 61168464,
+   "rows": [
+    {
+     "label": "Uzun vadeli banka kredilerinin kısa vadeli kısımları / Avro",
+     "value": 61168464,
+     "rate": "6,35",
+     "expanded_from": [
+      "Uzun vadeli banka kredilerinin kısa vadeli kısımları"
+     ],
+     "value_column": 0
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "joint_reconciled: table totalling 476131323 covers kv_borclanmalar, uv_borclanmalarin_kv_kisimlari; rows split by subset_sum",
+    "rate_rows: 1 rows of the rate table on PDF p26 (amount column 1, 2026-06-30) add up exactly to 'Uzun vadeli banka kredilerinin kısa vadeli kısımları' 61168464 and replace it, each with its printed rate cell"
+   ],
+   "joint_captions": [
+    "kv_borclanmalar",
+    "uv_borclanmalarin_kv_kisimlari"
+   ]
+  },
+  "uv_finansal_borclar": {
+   "dipnot_ref": "11",
+   "pages": [
+    25,
+    26
+   ],
+   "heading": "11. Kısa ve uzun vadeli borçlanmalar",
+   "statement_value": 53719189,
+   "rows": [
+    {
+     "label": "Uzun vadeli banka kredileri / Avro",
+     "value": 53719189,
+     "rate": "6,35",
+     "expanded_from": [
+      "Uzun vadeli banka kredileri"
+     ],
+     "value_column": 0
+    }
+   ],
+   "total_row": 53719189,
+   "reconciles": true,
+   "warnings": [
+    "rate_rows: 1 rows of the rate table on PDF p26 (amount column 1, 2026-06-30) add up exactly to 'Uzun vadeli banka kredileri' 53719189 and replace it, each with its printed rate cell"
+   ]
+  }
+ },
+ "bilanco": {}
+}
