@@ -1,0 +1,39 @@
+name: checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: mypy
+      - run: pytest
+      - run: saglama-engine check
+
+  installed:
+    # the built package, on its own, in an empty folder
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip wheel --no-deps -w dist .
+      - run: python -m venv /tmp/clean && /tmp/clean/bin/pip install dist/*.whl
+      - run: /tmp/clean/bin/saglama-engine check && /tmp/clean/bin/saglama-engine debt-lines
+        working-directory: /tmp
