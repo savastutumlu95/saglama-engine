@@ -13,6 +13,7 @@ from typing import Any
 from . import live
 from .api import RATIOS, Measurement, Ratio, companies, data_dir, measure, published
 from .debt_lines import PrintedLine, UnknownDebtLine, debt_total, place
+from .engine.errors import EngineError
 
 CLASS = {"faiz": "interest: lower bound", "uygun": "permissible: deducted", "belirsiz": "undecided"}
 SUBTOTALS = {"toplam_kv_yukumlulukler": "(printed total of the short-term liabilities)",
@@ -33,7 +34,12 @@ def check(folders: Sequence[Path], *, against_site: bool, against_documents: boo
     same = moved = 0
     different: list[str] = []
     for folder in folders:
-        m = measure(folder)
+        try:
+            m = measure(folder)
+        except EngineError as refusal:
+            print(f"  {folder.name:<7}REFUSED  {refusal}")
+            different.append(folder.name)
+            continue
         record = published(folder)
         cells = "".join(f"{_range(m.ratios[n].lower, m.ratios[n].upper):<18}" for n in RATIOS)
         ours = {n: (m.ratios[n].lower, m.ratios[n].upper) for n in RATIOS}
@@ -67,7 +73,7 @@ def check(folders: Sequence[Path], *, against_site: bool, against_documents: boo
         print(f"{moved} of these pages have changed since. The old figures still follow from the old statement."
               if moved else "Every page read today still prints them.")
     if different:
-        print("Different: " + ", ".join(different))
+        print("Different or refused: " + ", ".join(different))
     return 1 if different else 0
 
 
@@ -118,7 +124,11 @@ def _explain_ratio(m: Measurement, r: Ratio) -> None:
 
 
 def explain(folder: Path) -> int:
-    m = measure(folder)
+    try:
+        m = measure(folder)
+    except EngineError as refusal:
+        print(f"REFUSED  {refusal}")
+        return 1
     print(f"{m.ticker}, statement of {m.period_end}: {m.verdict}")
     print(f"  {m.document['url']}\n  SHA-256 {m.document['sha256']}")
     lines = json.loads((folder / "statement.json").read_text(encoding="utf-8"))["line_items"]

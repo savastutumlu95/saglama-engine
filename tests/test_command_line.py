@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import shutil
 from decimal import Decimal
 
 import pytest
@@ -50,6 +52,21 @@ def test_explain_shows_a_sum_that_adds_up(capsys):
     out = capsys.readouterr().out
     assert "71,912,503" in out and "-51,634,960" in out and "-16,305,629" in out and "3,971,914" in out
     assert "its note does not tie to this line" in out
+
+
+def test_a_refused_statement_is_one_line_and_the_others_go_on(monkeypatch, capsys, tmp_path):
+    folders = {p.name: p for p in companies()}
+    broken = tmp_path / "TKNSA"
+    shutil.copytree(folders["TKNSA"], broken)
+    data = json.loads((broken / "statement.json").read_text(encoding="utf-8"))
+    del data["line_items"]["kv_borclanmalar"]
+    (broken / "statement.json").write_text(json.dumps(data), encoding="utf-8")
+    monkeypatch.setattr(cli, "companies", lambda: [folders["BIMAS"], broken])
+    assert cli.main(["check"]) == 1
+    out = capsys.readouterr().out
+    assert "TKNSA  REFUSED" in out and "6,077,587" in out and "1 of 2 give the figures" in out
+    assert cli.main(["explain", "TKNSA"]) == 1
+    assert capsys.readouterr().out.startswith("REFUSED")
 
 
 def test_debt_lines_shows_both_readings(capsys):

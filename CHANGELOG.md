@@ -4,7 +4,7 @@
 
 No figure changes. This version answers a critical AI reading of the public repository.
 
-- **Refuses a statement that lost a borrowing.** When a note explains a borrowing and the statement lacks that line or holds another amount, `measure` stops. The notes and the statements of all 325 companies on the site agree. Of the 51 borrowing lines in the 16 companies here, 48 can no longer be taken out unnoticed. Two of the others are leases that move no ratio. The third, RNPOL's long-term line, needs the section totals of the next version.
+- **Refuses a statement that lost a borrowing.** When a note explains a borrowing and the statement lacks that line or holds another amount, `measure` stops, and `check` prints the refusal and goes on with the other companies. The notes and the statements of all 325 companies on the site agree. Of the 51 borrowing lines in the 16 companies here, 48 can no longer be taken out unnoticed. Two of the others are leases that move no ratio. The third, RNPOL's long-term line, needs the section totals of the next version.
 - **Says exactly what the debt list can do.** A line whose name is on the list is placed or the statement is refused. A name that is not on it can pass. Eight such names stand in the tests as expected failures until the next version.
 - **Says what a reading instruction is,** and that 234 of the 325 reports have one. See the README.
 - **`make` recovers** when the first try ran with an old Python, and the README says how to name another one.
