@@ -4,9 +4,10 @@ A balance sheet prints its liabilities line by line, and every company words the
 differently. The reader has a dictionary of wordings. The wrong 3.38 % of 2026 came from
 lines that were not in it: they were skipped, and what is skipped counts as zero.
 
-The rule since 5 September 2026: a line that names a financial debt is mapped, or the whole
-statement is refused. This module runs that rule on printed lines, with the reader's own
-definitions (``ir/parse.py``). In the full reader the same steps stand inside the page loop.
+The rule since 5 September 2026: a line whose name is on the list of debt wordings is mapped, or
+the whole statement is refused. A wording that is not on the list still passes. This module runs
+that rule on printed lines, with the reader's own definitions (``ir/parse.py``). In the full reader
+the same steps stand inside the page loop.
 """
 
 from __future__ import annotations
@@ -42,7 +43,7 @@ class Placement:
 
 
 def place(line: PrintedLine) -> Placement:
-    """Place one line. Raises :class:`UnknownDebtLine` for a debt wording the reader does not know."""
+    """Place one line. Raises :class:`UnknownDebtLine` for a debt wording the reader has no place for."""
     section = SECTIONS[line.section]
     caption = reader.strip_not_ref(reader._unglue_words(reader.norm(line.label)))[0]
     entry = reader._match_caption(caption, "bilanco", section, set())

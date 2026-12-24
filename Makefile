@@ -5,7 +5,7 @@ BIN = .venv/bin
 all: .venv/ok lint types test check
 
 .venv/ok: pyproject.toml
-	$(PY) -m venv .venv
+	$(PY) -m venv --clear .venv
 	$(BIN)/pip install -q --upgrade pip
 	$(BIN)/pip install -q -e ".[dev]"
 	@touch $@

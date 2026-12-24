@@ -150,7 +150,7 @@ def debt_lines() -> int:
     for when, only in (("July 2026", True), ("since 5 September 2026", False)):
         debt = debt_total(placed, dictionary_only=only)
         print(f"  {when:<24}{debt:>14,} / {assets:,} = {debt / assets * 100:.2f} %")
-    print("\nA debt line the reader has never seen:")
+    print("\nA debt wording the reader has no place for:")
     try:
         place(PrintedLine("Faktoring borçları", "short-term", Decimal(10_000_000)))
     except UnknownDebtLine as refusal:
