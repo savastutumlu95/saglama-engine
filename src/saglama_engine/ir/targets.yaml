@@ -25,7 +25,7 @@ targets:
   MGROS:
     ir_url: https://www.migroskurumsal.com/yatirimci-iliskileri/finansal-bilgiler
     name: Migros Ticaret A.Ş.
-    report_url: https://migroskurumsalstr.blob.core.windows.net/migroskurumsalstr/migros-ticaret-a-s-30-06-2026-tr-639220824130126338.pdf
+    report_url: https://migroskurumsalstr.blob.core.windows.net/migroskurumsalstr/migros-ticaret-a-s-30-09-2026-tr-639295121560384612.pdf
   OTKAR:
     ir_url: https://www.otokar.com.tr/yatirim-iliskileri/finansal-bilgiler/finansal-tablolar-bagimsiz-denetim-raporlari
     name: Otokar Otomotiv ve Savunma Sanayi A.Ş.

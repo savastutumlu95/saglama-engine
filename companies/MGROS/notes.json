@@ -1,33 +1,34 @@
 {
  "ticker": "MGROS",
- "period_end": "2026-06-30",
+ "period_end": "2026-09-30",
  "source": {
-  "sha256": "0d349d5ce635b76d60009d32c0da35dd8b25a86eb6e4a25934e43eaea1637ea8",
-  "file": "migros-ticaret-a-s-30-06-2026-tr-639220824130126338.pdf"
+  "sha256": "25632afd02947a5b40e2ddb750548ec8c1f7c8b5034ba0abab322922ee1c2a7b",
+  "file": "migros-ticaret-a-s-30-09-2026-tr-639295121560384612.pdf"
  },
- "extractor_version": "0.2.1",
+ "extractor_version": "0.2.6.0",
  "condensed": true,
+ "talimat": {
+  "goz_ile": false,
+  "durum": "uygulandi",
+  "kalemler": [
+   "uv_borclanmalarin_kv_kisimlari",
+   "uv_borclanmalar"
+  ]
+ },
  "notes": {
   "esas_faaliyetlerden_diger_gelirler": {
    "dipnot_ref": "12",
    "pages": [
-    32
+    31
    ],
    "heading": "NOT 12 - ESAS FAALİYETLERDEN DİĞER GELİRLER VE GİDERLER",
-   "statement_value": 2104642,
-   "rows": [
-    {
-     "label": "Vadeli satış faiz geliri",
-     "value": 1882656
-    },
-    {
-     "label": "Diğer",
-     "value": 221986
-    }
-   ],
-   "total_row": 2104642,
-   "reconciles": true,
-   "warnings": []
+   "statement_value": 3835543,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "side_not_found: every table under the heading is the unwanted side"
+   ]
   },
   "yatirim_faaliyetlerinden_gelirler": {
    "dipnot_ref": "13",
@@ -35,14 +36,14 @@
     32
    ],
    "heading": "NOT 13 - YATIRIM FAALİYETLERİNDEN GELİRLER VE GİDERLER",
-   "statement_value": 91673,
+   "statement_value": 110363,
    "rows": [
     {
      "label": "Maddi duran varlık satış karları",
-     "value": 91673
+     "value": 110363
     }
    ],
-   "total_row": 91673,
+   "total_row": 110363,
    "reconciles": true,
    "warnings": []
   },
@@ -52,18 +53,18 @@
     32
    ],
    "heading": "NOT 14 - FİNANSMAN GELİRLERİ",
-   "statement_value": 2670976,
+   "statement_value": 4846250,
    "rows": [
     {
-     "label": "Mevduat faiz geliri",
-     "value": 2584929
+     "label": "Mevduat faiz gelirleri",
+     "value": 4477019
     },
     {
-     "label": "Kur farkı geliri",
-     "value": 86047
+     "label": "Kur farkı gelirleri",
+     "value": 369231
     }
    ],
-   "total_row": 2670976,
+   "total_row": 4846250,
    "reconciles": true,
    "warnings": []
   },
@@ -71,7 +72,7 @@
    "dipnot_ref": null,
    "pages": [],
    "heading": null,
-   "statement_value": 32550445,
+   "statement_value": 36006956,
    "rows": [],
    "total_row": null,
    "reconciles": false,
@@ -95,85 +96,144 @@
    "dipnot_ref": null,
    "pages": [],
    "heading": null,
-   "statement_value": 4489656,
+   "statement_value": 4703762,
    "rows": [],
    "total_row": null,
    "reconciles": false,
    "warnings": [
     "heading_not_found: statement carries no reference and no heading names the caption"
-   ]
-  },
-  "uv_borclanmalarin_kv_kisimlari": {
-   "dipnot_ref": "7",
-   "pages": [
-    24
-   ],
-   "heading": "NOT 7 - BORÇLANMALAR",
-   "statement_value": 4974529,
-   "rows": [
-    {
-     "label": "Sabit faiz oranlı - USD",
-     "value": 971
-    },
-    {
-     "label": "Değişken faiz oranlı – EUR",
-     "value": 2424
-    }
-   ],
-   "total_row": null,
-   "reconciles": false,
-   "warnings": [
-    "ref_missing: statement carries no reference; caption-name search found note 7",
-    "table_choice: first of 13 tables without a decisive sub-caption; none reconciles to the statement value 4974529",
-    "ambiguous_columns: more amounts (2) than columns (1) (row 'Sabit faiz oranlı - USD')",
-    "ambiguous_columns: more amounts (2) than columns (1) (row 'Değişken faiz oranlı – EUR')"
-   ]
-  },
-  "uv_borclanmalar": {
-   "dipnot_ref": "7",
-   "pages": [
-    24
-   ],
-   "heading": "NOT 7 - BORÇLANMALAR",
-   "statement_value": 34053178,
-   "rows": [
-    {
-     "label": "Sabit faiz oranlı - USD",
-     "value": 1
-    },
-    {
-     "label": "Değişken faiz oranlı - EUR"
-    }
-   ],
-   "total_row": null,
-   "reconciles": false,
-   "warnings": [
-    "ref_missing: statement carries no reference; caption-name search found note 7",
-    "non_integer_amount: row 'Değişken faiz oranlı - EUR' value 4.74"
    ]
   },
   "diger_borclar_kv": {
    "dipnot_ref": null,
    "pages": [],
    "heading": null,
-   "statement_value": 4860748,
+   "statement_value": 4667646,
    "rows": [],
    "total_row": null,
    "reconciles": false,
    "warnings": [
     "heading_not_found: statement carries no reference and no heading names the caption"
+   ],
+   "alt_satirlar": [
+    {
+     "etiket": "- İlişkili olmayan taraflara diğer borçlar",
+     "tutar": 4667646,
+     "dipnot_ref": null
+    }
    ]
   },
   "diger_borclar_uv": {
    "dipnot_ref": null,
    "pages": [],
    "heading": null,
-   "statement_value": 46161,
+   "statement_value": 47678,
    "rows": [],
    "total_row": null,
    "reconciles": false,
    "warnings": [
     "heading_not_found: statement carries no reference and no heading names the caption"
+   ],
+   "alt_satirlar": [
+    {
+     "etiket": "- İlişkili olmayan taraflara diğer borçlar",
+     "tutar": 47678,
+     "dipnot_ref": null
+    }
+   ]
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "dipnot_ref": "7",
+   "pages": [
+    21,
+    23
+   ],
+   "heading": "Not 7 Borçlanmalar",
+   "statement_value": 5458772,
+   "rows": [
+    {
+     "label": "Sabit faiz oranlı – USD",
+     "value": 47619,
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_gelirleri",
+      "sayfa": 23,
+      "sutun": "baslik"
+     }
+    },
+    {
+     "label": "Değişken faiz oranlı – EUR",
+     "value": 136272,
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_gelirleri",
+      "sayfa": 23,
+      "sutun": "baslik"
+     }
+    },
+    {
+     "label": "Kiralama işlemlerinden borçlar",
+     "value": 5274881,
+     "talimat": {
+      "sinif": "uygun",
+      "kural": "kiralama_borcu",
+      "sayfa": 21,
+      "sutun": "baslik",
+      "dipnot": "5"
+     }
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "reading_instruction: 3 rows read at the places the instruction names"
+   ]
+  },
+  "uv_borclanmalar": {
+   "dipnot_ref": "7",
+   "pages": [
+    21,
+    23
+   ],
+   "heading": "Not 7 Borçlanmalar",
+   "statement_value": 34480284,
+   "rows": [
+    {
+     "label": "Sabit faizli oranlı - USD",
+     "value": 202961,
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_gelirleri",
+      "sayfa": 23,
+      "sutun": "baslik"
+     }
+    },
+    {
+     "label": "Değişken faiz oranlı - EUR",
+     "value": 483401,
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_gelirleri",
+      "sayfa": 23,
+      "sutun": "baslik"
+     }
+    },
+    {
+     "label": "Kiralama işlemlerinden borçlar",
+     "value": 33793922,
+     "talimat": {
+      "sinif": "uygun",
+      "kural": "kiralama_borcu",
+      "sayfa": 21,
+      "sutun": "baslik",
+      "dipnot": "5"
+     }
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "reading_instruction: 3 rows read at the places the instruction names"
    ]
   }
  },

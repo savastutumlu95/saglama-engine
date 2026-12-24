@@ -1,20 +1,20 @@
 {
  "page": "https://www.saglama.com/hisse/MARBL",
- "read_at": "2026-12-23T16:04:41Z",
- "period_end": "2026-06-30",
- "document_url": "https://www.marblesystemstureks.com.tr/wp-content/uploads/2026/08/1652318.pdf",
+ "read_at": "2026-12-24T04:01:51Z",
+ "period_end": "2026-09-30",
+ "document_url": "https://www.kap.org.tr/tr/Bildirim/1695524",
  "ratios": {
   "debt": {
-   "lower": "0.00",
-   "upper": "19.91"
+   "lower": "7.02",
+   "upper": "17.69"
   },
   "assets": {
-   "lower": "0.00",
-   "upper": "4.51"
+   "lower": "2.10",
+   "upper": "2.11"
   },
   "income": {
-   "lower": "0.00",
-   "upper": "7.41"
+   "lower": "0.51",
+   "upper": "0.96"
   }
  }
 }

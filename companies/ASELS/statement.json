@@ -3,10 +3,17 @@
  "statement_date": "2026-09-30",
  "period": "2026/9",
  "fiscal_note": null,
+ "period_span": {
+  "start": "2026-01-01",
+  "end": "2026-09-30",
+  "months": 9,
+  "header_text": "1 Ocak 2026 - 30 Eylül 2026",
+  "source_code": "hasilat"
+ },
  "konsolide": true,
  "unit": "bin TL",
  "parse_confidence": "full",
- "parser_version": "0.4.21.4",
+ "parser_version": "0.4.22.3",
  "warnings": [],
  "source": {
   "url": "https://cdn.aselsan.com/aselsanweb-prod/documents/investor-relations/reports/finansal/tr/report-finansal-09-2026-2026-tr.pdf",
@@ -15,6 +22,39 @@
   "file": "report-finansal-09-2026-2026-tr.pdf"
  },
  "net_income_evidence": [],
+ "expense_income_evidence": [
+  {
+   "gross_income_code": "finansman_gelirleri",
+   "page": 6,
+   "presentation": "expense_line",
+   "caption_text": "Finansman Giderleri",
+   "raw_values": [
+    "17",
+    "(12.348.870)",
+    "(5.435.564)",
+    "(13.767.783)",
+    "(2.938.068)"
+   ],
+   "source_rows": [
+    {
+     "row_index": 29,
+     "caption_text": "Finansman Giderleri",
+     "raw_values": [
+      "17",
+      "(12.348.870)",
+      "(5.435.564)",
+      "(13.767.783)",
+      "(2.938.068)"
+     ]
+    }
+   ],
+   "dipnot_ref": "17",
+   "value": -12348870,
+   "value_basis": "current-period column 0",
+   "gross_income_proven_on_statement": true,
+   "net_line_on_statement": false
+  }
+ ],
  "line_items": {
   "nakit_ve_nakit_benzerleri": {
    "value": 31845162,

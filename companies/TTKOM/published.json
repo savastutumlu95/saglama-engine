@@ -1,20 +1,20 @@
 {
  "page": "https://www.saglama.com/hisse/TTKOM",
- "read_at": "2026-12-23T16:04:41Z",
- "period_end": "2026-06-30",
- "document_url": "https://www.ttyatirimciiliskileri.com.tr/media/v3rdrpvm/30062026-spk-raporu.pdf",
+ "read_at": "2026-12-24T04:01:51Z",
+ "period_end": "2026-09-30",
+ "document_url": "https://www.ttyatirimciiliskileri.com.tr/media/5r2hjiwv/30092026-spk-raporu.pdf",
  "ratios": {
   "debt": {
-   "lower": "0.33",
-   "upper": "43.01"
+   "lower": "17.02",
+   "upper": "37.69"
   },
   "assets": {
-   "lower": "0.77",
-   "upper": "3.82"
+   "lower": "2.40",
+   "upper": "4.30"
   },
   "income": {
    "lower": "0.00",
-   "upper": "7.14"
+   "upper": "6.04"
   }
  }
 }

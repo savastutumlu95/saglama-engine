@@ -1,11 +1,11 @@
 {
  "ticker": "ALKIM",
- "period_end": "2026-06-30",
+ "period_end": "2026-09-30",
  "source": {
-  "sha256": "ba8156b7b64a9b6cbf85ed59186e3b89c5a7ef6916f37c9cb5666d07fea90823",
-  "file": "dosya-wqxSv3MNdXo518O-haziran-2026.pdf"
+  "sha256": "39d4faa857255921d5fa4ed14898bcdbf5478acbe60883a66daeb9ea2a1bc649",
+  "file": "dosya-1cb7JawrsgDHIuZ-eylul-2026.pdf"
  },
- "extractor_version": "0.2.5.9",
+ "extractor_version": "0.2.6.0",
  "condensed": true,
  "notes": {
   "esas_faaliyetlerden_diger_gelirler": {
@@ -14,23 +14,23 @@
     30
    ],
    "heading": "15. Esas faaliyetlerden diğer gelir ve giderler",
-   "statement_value": 160679411,
+   "statement_value": 249677145,
    "rows": [
     {
      "label": "Kur farkı geliri",
-     "value": 65522365
+     "value": 141171615
     },
     {
      "label": "Sigorta tanzim gelirleri (*)",
-     "value": 82477499,
+     "value": 87070246,
      "footnote": "Grup’un Afyon Dazkırı Potasyum Sülfat Tesisi'nin kurulumu kapsamında hizmet aldığı yüklenici firma ile imzalanan sözleşmede yer alan performans taahhütlerinin yerine getirilememesi nedeniyle yüklenici"
     },
     {
      "label": "Diğer",
-     "value": 12679547
+     "value": 21435284
     }
    ],
-   "total_row": 160679411,
+   "total_row": 249677145,
    "reconciles": true,
    "warnings": []
   },
@@ -38,7 +38,7 @@
    "dipnot_ref": null,
    "pages": [],
    "heading": null,
-   "statement_value": 41497227,
+   "statement_value": 121534374,
    "rows": [],
    "total_row": null,
    "reconciles": false,
@@ -52,27 +52,27 @@
     19
    ],
    "heading": "4. Nakit ve nakit benzerleri",
-   "statement_value": 440603807,
+   "statement_value": 604897289,
    "rows": [
     {
      "label": "Kasa",
-     "value": 230894
+     "value": 211553
     },
     {
      "label": "Bankalar / - Vadesiz mevduatlar",
-     "value": 394267679
+     "value": 531459470
     },
     {
      "label": "Bankalar / - Vadeli mevduatlar",
-     "value": 38291108
+     "value": 64779522
     },
     {
      "label": "Diğer (*)",
-     "value": 7814126,
+     "value": 8446744,
      "footnote": "Grup'un bankalardaki yatırım fonlarından oluşmaktadır."
     }
    ],
-   "total_row": 440603807,
+   "total_row": 604897289,
    "reconciles": true,
    "warnings": []
   },
@@ -82,12 +82,12 @@
     25
    ],
    "heading": "11. Kısa ve uzun vadeli borçlanmalar",
-   "statement_value": 414962859,
+   "statement_value": 431005789,
    "rows": [
     {
      "label": "Kısa vadeli banka kredileri / TL",
-     "value": 95668183,
-     "rate": "%20,32-22,92",
+     "value": 103006969,
+     "rate": "20,32",
      "expanded_from": [
       "Kısa vadeli banka kredileri"
      ],
@@ -95,8 +95,8 @@
     },
     {
      "label": "Kısa vadeli banka kredileri / Amerikan Doları",
-     "value": 143648622,
-     "rate": "%6,55-7,70",
+     "value": 175158683,
+     "rate": "6,25-8,25",
      "expanded_from": [
       "Kısa vadeli banka kredileri"
      ],
@@ -104,8 +104,8 @@
     },
     {
      "label": "Kısa vadeli banka kredileri / Avro",
-     "value": 175646054,
-     "rate": "%4,75-6,55",
+     "value": 152840137,
+     "rate": "5,46-7,00",
      "expanded_from": [
       "Kısa vadeli banka kredileri"
      ],
@@ -115,8 +115,8 @@
    "total_row": null,
    "reconciles": true,
    "warnings": [
-    "joint_reconciled: table totalling 476131323 covers kv_borclanmalar, uv_borclanmalarin_kv_kisimlari; rows split by subset_sum",
-    "rate_rows: 3 rows of the rate table on PDF p25 (amount column 1, 2026-06-30) add up exactly to 'Kısa vadeli banka kredileri' 414962859 and replace it, each with its printed rate cell"
+    "joint_reconciled: table totalling 512607551 covers kv_borclanmalar, uv_borclanmalarin_kv_kisimlari; rows split by subset_sum",
+    "rate_rows: 3 rows of the rate table on PDF p25 (amount column 1, 2026-09-30) add up exactly to 'Kısa vadeli banka kredileri' 431005789 and replace it, each with its printed rate cell"
    ],
    "joint_captions": [
     "kv_borclanmalar",
@@ -130,11 +130,11 @@
     26
    ],
    "heading": "11. Kısa ve uzun vadeli borçlanmalar",
-   "statement_value": 61168464,
+   "statement_value": 81601762,
    "rows": [
     {
      "label": "Uzun vadeli banka kredilerinin kısa vadeli kısımları / Avro",
-     "value": 61168464,
+     "value": 81601762,
      "rate": "6,35",
      "expanded_from": [
       "Uzun vadeli banka kredilerinin kısa vadeli kısımları"
@@ -145,8 +145,8 @@
    "total_row": null,
    "reconciles": true,
    "warnings": [
-    "joint_reconciled: table totalling 476131323 covers kv_borclanmalar, uv_borclanmalarin_kv_kisimlari; rows split by subset_sum",
-    "rate_rows: 1 rows of the rate table on PDF p26 (amount column 1, 2026-06-30) add up exactly to 'Uzun vadeli banka kredilerinin kısa vadeli kısımları' 61168464 and replace it, each with its printed rate cell"
+    "joint_reconciled: table totalling 512607551 covers kv_borclanmalar, uv_borclanmalarin_kv_kisimlari; rows split by subset_sum",
+    "rate_rows: 1 rows of the rate table on PDF p26 (amount column 1, 2026-09-30) add up exactly to 'Uzun vadeli banka kredilerinin kısa vadeli kısımları' 81601762 and replace it, each with its printed rate cell"
    ],
    "joint_captions": [
     "kv_borclanmalar",
@@ -160,22 +160,22 @@
     26
    ],
    "heading": "11. Kısa ve uzun vadeli borçlanmalar",
-   "statement_value": 53719189,
+   "statement_value": 303883730,
    "rows": [
     {
      "label": "Uzun vadeli banka kredileri / Avro",
-     "value": 53719189,
-     "rate": "6,35",
+     "value": 303883730,
+     "rate": "6,35-6,85",
      "expanded_from": [
       "Uzun vadeli banka kredileri"
      ],
      "value_column": 0
     }
    ],
-   "total_row": 53719189,
+   "total_row": 303883730,
    "reconciles": true,
    "warnings": [
-    "rate_rows: 1 rows of the rate table on PDF p26 (amount column 1, 2026-06-30) add up exactly to 'Uzun vadeli banka kredileri' 53719189 and replace it, each with its printed rate cell"
+    "rate_rows: 1 rows of the rate table on PDF p26 (amount column 1, 2026-09-30) add up exactly to 'Uzun vadeli banka kredileri' 303883730 and replace it, each with its printed rate cell"
    ]
   }
  },

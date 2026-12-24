@@ -1,29 +1,98 @@
 {
  "ticker": "ALKIM",
- "statement_date": "2026-06-30",
- "period": "2026/6",
+ "statement_date": "2026-09-30",
+ "period": "2026/9",
  "fiscal_note": null,
+ "period_span": {
+  "start": "2026-01-01",
+  "end": "2026-09-30",
+  "months": 9,
+  "header_text": "1 Ocak 2026 - 30 Eylül 2026",
+  "source_code": "hasilat"
+ },
  "konsolide": true,
  "unit": "TL",
  "parse_confidence": "full",
- "parser_version": "0.4.18",
+ "parser_version": "0.4.22.3",
  "warnings": [],
  "source": {
-  "url": "https://www.alkim.com.tr/files/file/dosya-wqxSv3MNdXo518O-haziran-2026.pdf",
-  "sha256": "ba8156b7b64a9b6cbf85ed59186e3b89c5a7ef6916f37c9cb5666d07fea90823",
-  "fetched_at": "2026-09-15T20:02:20Z",
-  "file": "dosya-wqxSv3MNdXo518O-haziran-2026.pdf"
+  "url": "https://www.alkim.com.tr/files/file/dosya-1cb7JawrsgDHIuZ-eylul-2026.pdf",
+  "sha256": "39d4faa857255921d5fa4ed14898bcdbf5478acbe60883a66daeb9ea2a1bc649",
+  "file": "dosya-1cb7JawrsgDHIuZ-eylul-2026.pdf",
+  "fetched_at": "2026-12-24T03:57:25Z"
  },
  "net_income_evidence": [],
+ "expense_income_evidence": [
+  {
+   "gross_income_code": "yatirim_faaliyetlerinden_gelirler",
+   "page": 5,
+   "presentation": "expense_line",
+   "caption_text": "Yatırım Faaliyetlerinden Giderler",
+   "raw_values": [
+    "(8.683.793)",
+    "(8.459.923)",
+    "(309.295)",
+    "(88.290)"
+   ],
+   "source_rows": [
+    {
+     "row_index": 23,
+     "caption_text": "Yatırım Faaliyetlerinden Giderler",
+     "raw_values": [
+      "(8.683.793)",
+      "(8.459.923)",
+      "(309.295)",
+      "(88.290)"
+     ]
+    }
+   ],
+   "dipnot_ref": null,
+   "value": -8683793,
+   "value_basis": "current-period column 0",
+   "gross_income_proven_on_statement": true,
+   "net_line_on_statement": false
+  },
+  {
+   "gross_income_code": "finansman_gelirleri",
+   "page": 5,
+   "presentation": "expense_line",
+   "caption_text": "Finansman giderleri",
+   "raw_values": [
+    "16",
+    "(53.420.438)",
+    "(29.329.202)",
+    "(90.893.006)",
+    "(17.964.569)"
+   ],
+   "source_rows": [
+    {
+     "row_index": 26,
+     "caption_text": "Finansman giderleri",
+     "raw_values": [
+      "16",
+      "(53.420.438)",
+      "(29.329.202)",
+      "(90.893.006)",
+      "(17.964.569)"
+     ]
+    }
+   ],
+   "dipnot_ref": "16",
+   "value": -53420438,
+   "value_basis": "current-period column 0",
+   "gross_income_proven_on_statement": false,
+   "net_line_on_statement": false
+  }
+ ],
  "line_items": {
   "nakit_ve_nakit_benzerleri": {
-   "value": 440603807,
+   "value": 604897289,
    "page": 3,
    "caption_text": "Nakit ve Nakit Benzerleri",
    "raw_values": [
     "4",
-    "440.603.807",
-    "319.075.223"
+    "604.897.289",
+    "336.842.878"
    ],
    "dipnot_ref": "4",
    "currency": "TL (dual-currency page, TL column)",
@@ -34,12 +103,12 @@
    }
   },
   "toplam_varliklar": {
-   "value": 7664698021,
+   "value": 8095832365,
    "page": 3,
    "caption_text": "TOPLAM VARLIKLAR",
    "raw_values": [
-    "7.664.698.021",
-    "7.397.776.296"
+    "8.095.832.365",
+    "7.809.720.340"
    ],
    "currency": "TL (dual-currency page, TL column)",
    "period_column": {
@@ -49,13 +118,13 @@
    "dipnot_ref": null
   },
   "kv_borclanmalar": {
-   "value": 414962859,
+   "value": 431005789,
    "page": 4,
    "caption_text": "Kısa Vadeli Borçlanmalar",
    "raw_values": [
     "11",
-    "414.962.859",
-    "126.399.554"
+    "431.005.789",
+    "133.438.094"
    ],
    "dipnot_ref": "11",
    "currency": "TL (dual-currency page, TL column)",
@@ -66,13 +135,13 @@
    }
   },
   "uv_borclanmalarin_kv_kisimlari": {
-   "value": 61168464,
+   "value": 81601762,
    "page": 4,
    "caption_text": "Uzun Vadeli Borçlanmaların Kısa Vadeli Kısımları",
    "raw_values": [
     "11",
-    "61.168.464",
-    "70.322.025"
+    "81.601.762",
+    "74.237.896"
    ],
    "dipnot_ref": "11",
    "currency": "TL (dual-currency page, TL column)",
@@ -83,12 +152,12 @@
    }
   },
   "toplam_kv_yukumlulukler": {
-   "value": 2188608489,
+   "value": 2006805479,
    "page": 4,
    "caption_text": "bölüm ara toplamı (yükümlülük tarafı tarama kanıtı)",
    "raw_values": [
-    "2.188.608.489",
-    "1.705.045.513"
+    "2.006.805.479",
+    "1.799.990.712"
    ],
    "currency": "TL (dual-currency page, TL column)",
    "section": "kv",
@@ -99,13 +168,13 @@
    "dipnot_ref": null
   },
   "uv_finansal_borclar": {
-   "value": 53719189,
+   "value": 303883730,
    "page": 4,
    "caption_text": "Finansal Borçlar",
    "raw_values": [
     "11",
-    "53.719.189",
-    "89.900.086"
+    "303.883.730",
+    "94.906.158"
    ],
    "dipnot_ref": "11",
    "section": "uv",
@@ -121,16 +190,16 @@
     "basis": "top_level_row_reconciles_section_total",
     "section_reconciliation": {
      "anchor_code": "toplam_uv_yukumlulukler",
-     "anchor_value": 294102126,
+     "anchor_value": 575193397,
      "sibling_rows": [
       {
        "row_index": 25,
        "caption_text": "Finansal Borçlar",
-       "value": 53719189,
+       "value": 303883730,
        "raw_values": [
         "11",
-        "53.719.189",
-        "89.900.086"
+        "303.883.730",
+        "94.906.158"
        ],
        "dipnot_ref": "11",
        "x0": 74.424,
@@ -139,10 +208,10 @@
       {
        "row_index": 26,
        "caption_text": "Uzun Vadeli Karşılıklar",
-       "value": 90657813,
+       "value": 102973053,
        "raw_values": [
-        "90.657.813",
-        "89.415.751"
+        "102.973.053",
+        "94.394.854"
        ],
        "dipnot_ref": null,
        "x0": 74.424,
@@ -151,11 +220,11 @@
         {
          "row_index": 27,
          "caption_text": "- calisanlara saglanan faydalara iliskin uzun vadeli … Karşılıklar",
-         "value": 90657813,
+         "value": 102973053,
          "raw_values": [
           "13",
-          "90.657.813",
-          "89.415.751"
+          "102.973.053",
+          "94.394.854"
          ],
          "dipnot_ref": "13"
         }
@@ -164,11 +233,11 @@
       {
        "row_index": 29,
        "caption_text": "Ertelenmiş Vergi Yükümlülüğü",
-       "value": 149725124,
+       "value": 168336614,
        "raw_values": [
         "17",
-        "149.725.124",
-        "182.120.774"
+        "168.336.614",
+        "192.262.142"
        ],
        "dipnot_ref": "17",
        "x0": 74.424,
@@ -177,22 +246,22 @@
      ],
      "current_amount_index": 0,
      "base_x0": 74.4,
-     "sum": 294102126,
+     "sum": 575193397,
      "difference": 0,
      "tree_basis": "indentation"
     },
-    "source_sha256": "ba8156b7b64a9b6cbf85ed59186e3b89c5a7ef6916f37c9cb5666d07fea90823",
-    "statement_date": "2026-06-30",
+    "source_sha256": "39d4faa857255921d5fa4ed14898bcdbf5478acbe60883a66daeb9ea2a1bc649",
+    "statement_date": "2026-09-30",
     "unit": "TL"
    }
   },
   "toplam_uv_yukumlulukler": {
-   "value": 294102126,
+   "value": 575193397,
    "page": 4,
    "caption_text": "bölüm ara toplamı (yükümlülük tarafı tarama kanıtı)",
    "raw_values": [
-    "294.102.126",
-    "361.436.611"
+    "575.193.397",
+    "381.563.154"
    ],
    "currency": "TL (dual-currency page, TL column)",
    "section": "uv",
@@ -203,12 +272,12 @@
    "dipnot_ref": null
   },
   "toplam_kaynaklar": {
-   "value": 7664698021,
+   "value": 8095832365,
    "page": 4,
    "caption_text": "TOPLAM KAYNAKLAR",
    "raw_values": [
-    "7.664.698.021",
-    "7.397.776.296"
+    "8.095.832.365",
+    "7.809.720.340"
    ],
    "currency": "TL (dual-currency page, TL column)",
    "section": "ozkaynak",
@@ -219,14 +288,14 @@
    "dipnot_ref": null
   },
   "hasilat": {
-   "value": 2774623815,
+   "value": 4692398420,
    "page": 5,
    "caption_text": "Hasılat",
    "raw_values": [
-    "2.774.623.815",
-    "1.449.405.043",
-    "2.898.547.213",
-    "1.478.596.943"
+    "4.692.398.420",
+    "1.763.270.102",
+    "4.865.894.182",
+    "1.805.941.810"
    ],
    "currency": "TL (dual-currency page, TL column)",
    "section": "gelir_tablosu",
@@ -237,15 +306,15 @@
    "dipnot_ref": null
   },
   "esas_faaliyetlerden_diger_gelirler": {
-   "value": 160679411,
+   "value": 249677145,
    "page": 5,
    "caption_text": "Esas Faaliyetlerden Diğer Gelirler",
    "raw_values": [
     "15",
-    "160.679.411",
-    "118.480.637",
-    "267.424.784",
-    "163.157.759"
+    "249.677.145",
+    "80.050.326",
+    "346.758.699",
+    "64.442.407"
    ],
    "dipnot_ref": "15",
    "currency": "TL (dual-currency page, TL column)",
@@ -256,14 +325,14 @@
    }
   },
   "yatirim_faaliyetlerinden_gelirler": {
-   "value": 41497227,
+   "value": 121534374,
    "page": 5,
    "caption_text": "Yatırım Faaliyetlerinden Gelirler",
    "raw_values": [
-    "41.497.227",
-    "25.514.864",
-    "23.426.864",
-    "13.682.007"
+    "121.534.374",
+    "77.726.380",
+    "33.264.570",
+    "8.533.185"
    ],
    "currency": "TL (dual-currency page, TL column)",
    "section": "gelir_tablosu",

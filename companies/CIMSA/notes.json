@@ -1,220 +1,250 @@
 {
  "ticker": "CIMSA",
- "period_end": "2026-06-30",
+ "period_end": "2026-09-30",
  "source": {
-  "sha256": "d5be7e70b73a6281c1bed1b85d0b6e00e551368de5e6db2d67a6f888b2572550",
-  "file": "Cimsa-Cimento-30.06.2026-Finansal-Tablo-ve-Dipnotlar.pdf"
+  "sha256": "6d90fdcbef2ad6d7284796df04ff76baf78e84e0bc8cfa97b3a8f6b011da9b2f",
+  "file": "Cimsa-Cimento-30.09.2026-Finansal-Tablo-ve-Dipnotlar.pdf"
  },
- "extractor_version": "0.2.4.4",
+ "extractor_version": "0.2.6.0",
  "condensed": true,
+ "talimat": {
+  "goz_ile": false,
+  "durum": "uygulandi",
+  "kalemler": [
+   "kv_borclanmalar",
+   "uv_borclanmalarin_kv_kisimlari",
+   "uv_borclanmalar"
+  ]
+ },
  "notes": {
   "esas_faaliyetlerden_diger_gelirler": {
    "dipnot_ref": "25",
    "pages": [
-    49
+    47
    ],
    "heading": "25. ESAS FAALİYETLERDEN DİĞER GELİRLER VE GİDERLER",
-   "statement_value": 720821,
+   "statement_value": 1473929,
    "rows": [
     {
      "label": "Esas faaliyetlerden kur farkı gelirleri",
-     "value": 462636
+     "value": 659477
+    },
+    {
+     "label": "Esas faaliyetlerden vade farkı gelirleri",
+     "value": 499405
     },
     {
      "label": "Hurda ve muhtelif malzeme satışı",
-     "value": 18745
+     "value": 21067
     },
     {
      "label": "Konusu kalmayan karşılıklar",
-     "value": 15373
+     "value": 14405
     },
     {
      "label": "Diğer gelir ve karlar",
-     "value": 224067
+     "value": 279575
     }
    ],
-   "total_row": 720821,
+   "total_row": 1473929,
    "reconciles": true,
    "warnings": []
   },
   "yatirim_faaliyetlerinden_gelirler": {
    "dipnot_ref": "26",
    "pages": [
-    50
+    48
    ],
    "heading": "26. YATIRIM FAALİYETLERİNDEN GELİRLER VE GİDERLER",
-   "statement_value": 58659,
+   "statement_value": 643931,
    "rows": [
     {
      "label": "Temettü geliri",
-     "value": 41877
+     "value": 44209
     },
     {
      "label": "Finansal yatırımlardan gelirler",
-     "value": 16615
+     "value": 130148
     },
     {
-     "label": "Sabit kıymet satış geliri",
-     "value": 167
+     "label": "Sabit kıymet satış geliri (*)",
+     "value": 469574,
+     "footnote": "Sabit kıymet satış gelirlerinin büyük kısmı satışı gerçekleşmiş olan hazır beton tesisi ile ilgilidir."
     }
    ],
-   "total_row": 58659,
+   "total_row": 643931,
    "reconciles": true,
    "warnings": []
   },
   "finansman_gelirleri": {
    "dipnot_ref": "27",
    "pages": [
-    50
+    48
    ],
-   "heading": "27. FİNANSMAN GELİRLERİ / GİDERLERİ",
-   "statement_value": 353431,
+   "heading": "27. FİNANSMAN GELİRLERİ/GİDERLERİ",
+   "statement_value": 587410,
    "rows": [
     {
      "label": "Faiz gelirleri",
-     "value": 353431
+     "value": 587410
     }
    ],
-   "total_row": 353431,
+   "total_row": 587410,
    "reconciles": true,
    "warnings": []
   },
   "nakit_ve_nakit_benzerleri": {
    "dipnot_ref": "5",
    "pages": [
-    26
+    24
    ],
    "heading": "5. NAKİT VE NAKİT BENZERLERİ",
-   "statement_value": 4805495,
+   "statement_value": 7575485,
    "rows": [
     {
      "label": "Kasa",
-     "value": 381
+     "value": 273
     },
     {
      "label": "Bankalar / Vadesiz mevduatlar",
-     "value": 2547353
+     "value": 1238394
     },
     {
      "label": "Bankalar / Vadeli mevduatlar",
-     "value": 2257761
+     "value": 6336818
     }
    ],
-   "total_row": 4805495,
+   "total_row": 7575485,
    "reconciles": true,
    "warnings": []
   },
   "finansal_yatirimlar_duran": {
    "dipnot_ref": "6",
    "pages": [
-    26
+    24
    ],
    "heading": "6. FİNANSAL YATIRIMLAR",
-   "statement_value": 2969494,
+   "statement_value": 2827405,
    "rows": [
     {
      "label": "Hacı Ömer Sabancı Holding A.Ş.",
-     "value": 2699847
+     "value": 2348175
     },
     {
      "label": "Diğer finansal varlıklar",
-     "value": 269647
+     "value": 479230
     }
    ],
-   "total_row": 2969494,
+   "total_row": 2827405,
    "reconciles": true,
    "warnings": []
+  },
+  "diger_borclar_kv": {
+   "dipnot_ref": "9",
+   "pages": [
+    28
+   ],
+   "heading": "9. DİĞER ALACAKLAR VE BORÇLAR",
+   "statement_value": 662806,
+   "rows": [
+    {
+     "label": "Ödenecek vergi ve fonlar",
+     "value": 595798
+    },
+    {
+     "label": "Alınan depozito ve teminatlar",
+     "value": 35471
+    },
+    {
+     "label": "İlişkili taraflara diğer borçlar (Not 31)",
+     "value": 31537
+    }
+   ],
+   "total_row": 662806,
+   "reconciles": true,
+   "warnings": [
+    "ref_missing: statement carries no reference; caption-name search found note 9"
+   ]
   },
   "kv_borclanmalar": {
    "dipnot_ref": "8",
    "pages": [
-    28
+    26
    ],
-   "heading": "8. FİNANSAL BORÇLANMALAR",
-   "statement_value": 3457355,
+   "heading": "Not 8 Finansal borçlanmalar",
+   "statement_value": 6842960,
    "rows": [
     {
      "label": "Kısa vadeli alınan krediler",
-     "value": 3457355
+     "value": 6842960,
+     "rate": "%20,32-%21,33",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 26,
+      "sutun": "baslik",
+      "oran_sayfa": 26
+     }
     }
    ],
    "total_row": null,
    "reconciles": true,
    "warnings": [
-    "joint_reconciled: table totalling 9864428 covers kv_borclanmalar, uv_borclanmalarin_kv_kisimlari; rows split by subset_sum, less the statement's own separate lines ek_finansal_kiralama_borclari_kv (278106)"
-   ],
-   "joint_captions": [
-    "kv_borclanmalar",
-    "uv_borclanmalarin_kv_kisimlari"
+    "reading_instruction: 1 rows read at the places the instruction names"
    ]
   },
   "uv_borclanmalarin_kv_kisimlari": {
    "dipnot_ref": "8",
    "pages": [
-    28
+    26
    ],
-   "heading": "8. FİNANSAL BORÇLANMALAR",
-   "statement_value": 6407073,
+   "heading": "Not 8 Finansal borçlanmalar",
+   "statement_value": 6575433,
    "rows": [
     {
      "label": "Uzun vadeli kredilerin kısa vadeli kısmı",
-     "value": 6407073
+     "value": 6575433,
+     "rate": "6M Euribor+%2,60-%3,00",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 26,
+      "sutun": "baslik",
+      "oran_sayfa": 26
+     }
     }
    ],
    "total_row": null,
    "reconciles": true,
    "warnings": [
-    "joint_reconciled: table totalling 9864428 covers kv_borclanmalar, uv_borclanmalarin_kv_kisimlari; rows split by subset_sum, less the statement's own separate lines ek_finansal_kiralama_borclari_kv (278106)"
-   ],
-   "joint_captions": [
-    "kv_borclanmalar",
-    "uv_borclanmalarin_kv_kisimlari"
+    "reading_instruction: 1 rows read at the places the instruction names"
    ]
   },
   "uv_borclanmalar": {
    "dipnot_ref": "8",
    "pages": [
-    28
+    26
    ],
-   "heading": "8. FİNANSAL BORÇLANMALAR",
-   "statement_value": 19511993,
+   "heading": "Not 8 Finansal borçlanmalar",
+   "statement_value": 18122855,
    "rows": [
     {
      "label": "Uzun vadeli banka kredileri",
-     "value": 19511993
+     "value": 18122855,
+     "rate": "6M Euribor+%2,60-%3,00",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 26,
+      "sutun": "baslik",
+      "oran_sayfa": 26
+     }
     }
    ],
-   "total_row": 10142534,
+   "total_row": null,
    "reconciles": true,
    "warnings": [
-    "face_line_excluded: note row 'Uzun vadeli finansal kiralama işlemlerinden borçlar' 1404873 is the statement's own line ek_finansal_kiralama_borclari_uv; left out of this caption"
-   ]
-  },
-  "diger_borclar_kv": {
-   "dipnot_ref": "9",
-   "pages": [
-    30
-   ],
-   "heading": "9. DİĞER ALACAKLAR VE BORÇLAR",
-   "statement_value": 875164,
-   "rows": [
-    {
-     "label": "Ödenecek vergi ve fonlar",
-     "value": 621455
-    },
-    {
-     "label": "Alınan depozito ve teminatlar",
-     "value": 65657
-    },
-    {
-     "label": "İlişkili taraflara diğer borçlar (Not 31)",
-     "value": 188052
-    }
-   ],
-   "total_row": 875164,
-   "reconciles": true,
-   "warnings": [
-    "ref_missing: statement carries no reference; caption-name search found note 9"
+    "reading_instruction: 1 rows read at the places the instruction names"
    ]
   }
  },

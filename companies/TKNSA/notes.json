@@ -1,12 +1,22 @@
 {
  "ticker": "TKNSA",
- "period_end": "2026-06-30",
+ "period_end": "2026-09-30",
  "source": {
-  "sha256": "c7dd6aaf57f3028dc05f25eab5a5097aa3acb7ea555c6a108d7e305d4cd59262",
-  "file": "24e8e3c86de64608afa8be54b071ec1a.pdf"
+  "sha256": "9fa673ee64c9cca37d920c1919b6dd01c2feeb823cdd18eca6fbe3ba501ef409",
+  "file": "531ef4200bd54aeb8122cb45d305d605.pdf"
  },
- "extractor_version": "0.2.4.4",
+ "extractor_version": "0.2.6.0",
  "condensed": true,
+ "oran_notu": {
+  "tur": "tablo",
+  "sayfa": 22,
+  "metin": "TL 41,48"
+ },
+ "talimat": {
+  "goz_ile": false,
+  "durum": "uygulandi",
+  "kalemler": []
+ },
  "notes": {
   "esas_faaliyetlerden_diger_gelirler": {
    "dipnot_ref": "21",
@@ -14,30 +24,30 @@
     39
    ],
    "heading": "DİPNOT 21 – ESAS FAALİYETLERDEN DİĞER GELİRLER VE GİDERLER",
-   "statement_value": 282076,
+   "statement_value": 521871,
    "rows": [
     {
      "label": "Vade farkı gelirleri",
-     "value": 113659
+     "value": 159709
     },
     {
      "label": "Banka faiz gelirleri",
-     "value": 45644
+     "value": 67925
     },
     {
      "label": "Operasyonel kur farkı geliri",
-     "value": 44197
+     "value": 91456
     },
     {
      "label": "Personelden kesintiler",
-     "value": 8151
+     "value": 79690
     },
     {
      "label": "Diğer gelirler",
-     "value": 70425
+     "value": 123091
     }
    ],
-   "total_row": 282076,
+   "total_row": 521871,
    "reconciles": true,
    "warnings": []
   },
@@ -47,36 +57,36 @@
     40
    ],
    "heading": "DİPNOT 23 – FİNANSMAN GİDERLERİ VE GELİRLERİ",
-   "statement_value": 54364,
+   "statement_value": 99132,
    "rows": [
     {
      "label": "Finansal kur farkı gelirleri",
-     "value": 54364
+     "value": 99132
     }
    ],
-   "total_row": 54364,
+   "total_row": 99132,
    "reconciles": true,
    "warnings": []
   },
   "nakit_ve_nakit_benzerleri": {
    "dipnot_ref": "5",
    "pages": [
-    22
+    21
    ],
    "heading": "DİPNOT 5 - NAKİT VE NAKİT BENZERLERİ",
-   "statement_value": 608716,
+   "statement_value": 648163,
    "rows": [
     {
      "label": "Kasa",
-     "value": 6123
+     "value": 7121
     },
     {
      "label": "Bankadaki nakit / Vadesiz mevduatlar",
-     "value": 289881
+     "value": 414155
     },
     {
      "label": "Kredi kartı slip alacakları",
-     "value": 312712
+     "value": 226887
     },
     {
      "label": "Diğer hazır varlıklar (*)",
@@ -84,7 +94,7 @@
      "footnote": "Diğer hazır değerler, Şirket’in Akbank T.A.Ş.’den kullandığı kısa vadeli serbest likit fondan oluşmaktadır."
     }
    ],
-   "total_row": 608716,
+   "total_row": 648163,
    "reconciles": true,
    "warnings": []
   },
@@ -94,26 +104,26 @@
     22
    ],
    "heading": "DİPNOT 6 - FİNANSAL BORÇLANMALAR",
-   "statement_value": 7062920,
+   "statement_value": 6077587,
    "rows": [
     {
      "label": "İlişkili taraflardan bono ihracı",
-     "value": 123831
+     "value": 1949391
     },
     {
      "label": "İlişkili olmayan taraflardan bono ihracı",
-     "value": 2785722
+     "value": 1538962
     },
     {
      "label": "İlişkili taraflardan kısa vadeli banka kredileri",
-     "value": 1437853
+     "value": 489880
     },
     {
      "label": "İlişkili olmayan taraflardan kısa vadeli banka kredileri",
-     "value": 2715514
+     "value": 2099354
     }
    ],
-   "total_row": 7062920,
+   "total_row": 6077587,
    "reconciles": true,
    "warnings": []
   },
@@ -121,24 +131,24 @@
    "dipnot_ref": "6",
    "pages": [
     22,
-    24
+    23
    ],
    "heading": "DİPNOT 6 - FİNANSAL BORÇLANMALAR",
-   "statement_value": 682082,
+   "statement_value": 671783,
    "rows": [
     {
      "label": "Bir yıl içinde",
-     "value": 760393
+     "value": 791191
     },
     {
      "label": "Eksi: geleceğe ait finansal giderler",
-     "value": -78311
+     "value": -119408
     }
    ],
    "total_row": null,
    "reconciles": true,
    "warnings": [
-    "joint_reconciled: table totalling 1675323 covers uv_borclanmalarin_kv_kisimlari, uv_borclanmalar; rows split by subset_sum; face_line_excluded: row 'Kiralama yükümlülüğünün bugünkü değeri' 682082 is printed as a line of its own on statement page 5; left out of this caption; face_line_excluded: row 'Kiralama yükümlülüğünün bugünkü değeri' 993241 is printed as a line of its own on statement page 5; left out of this caption"
+    "joint_reconciled: table totalling 1697462 covers uv_borclanmalarin_kv_kisimlari, uv_borclanmalar; rows split by subset_sum; face_line_excluded: row 'Kiralama yükümlülüğünün bugünkü değeri' 671783 is printed as a line of its own on statement page 4; left out of this caption; face_line_excluded: row 'Kiralama yükümlülüğünün bugünkü değeri' 1025679 is printed as a line of its own on statement page 4; left out of this caption"
    ],
    "joint_captions": [
     "uv_borclanmalarin_kv_kisimlari",
@@ -149,24 +159,24 @@
    "dipnot_ref": "6",
    "pages": [
     22,
-    24
+    23
    ],
    "heading": "DİPNOT 6 - FİNANSAL BORÇLANMALAR",
-   "statement_value": 993241,
+   "statement_value": 1025679,
    "rows": [
     {
      "label": "İki yıl ve üzeri",
-     "value": 1107276
+     "value": 1207991
     },
     {
      "label": "Eksi: geleceğe ait finansal giderler",
-     "value": -114035
+     "value": -182312
     }
    ],
    "total_row": null,
    "reconciles": true,
    "warnings": [
-    "joint_reconciled: table totalling 1675323 covers uv_borclanmalarin_kv_kisimlari, uv_borclanmalar; rows split by subset_sum; face_line_excluded: row 'Kiralama yükümlülüğünün bugünkü değeri' 682082 is printed as a line of its own on statement page 5; left out of this caption; face_line_excluded: row 'Kiralama yükümlülüğünün bugünkü değeri' 993241 is printed as a line of its own on statement page 5; left out of this caption"
+    "joint_reconciled: table totalling 1697462 covers uv_borclanmalarin_kv_kisimlari, uv_borclanmalar; rows split by subset_sum; face_line_excluded: row 'Kiralama yükümlülüğünün bugünkü değeri' 671783 is printed as a line of its own on statement page 4; left out of this caption; face_line_excluded: row 'Kiralama yükümlülüğünün bugünkü değeri' 1025679 is printed as a line of its own on statement page 4; left out of this caption"
    ],
    "joint_captions": [
     "uv_borclanmalarin_kv_kisimlari",
@@ -178,17 +188,19 @@
    "pages": [
     26
    ],
-   "heading": "DİPNOT 8 - DİĞER ALACAKLAR VE DİĞER BORÇLAR",
-   "statement_value": 23110,
+   "heading": "DİPNOT 8 - DİĞER ALACAK VE BORÇLAR",
+   "statement_value": 24911,
    "rows": [
     {
      "label": "Alınan depozito ve teminatlar",
-     "value": 23110
+     "value": 24911
     }
    ],
-   "total_row": 23110,
+   "total_row": 24911,
    "reconciles": true,
-   "warnings": []
+   "warnings": [
+    "ref_missing: statement carries no reference; caption-name search found note 8"
+   ]
   }
  },
  "bilanco": {}

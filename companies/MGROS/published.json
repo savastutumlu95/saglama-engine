@@ -1,20 +1,20 @@
 {
  "page": "https://www.saglama.com/hisse/MGROS",
- "read_at": "2026-12-23T16:04:41Z",
- "period_end": "2026-06-30",
- "document_url": "https://migroskurumsalstr.blob.core.windows.net/migroskurumsalstr/migros-ticaret-a-s-30-06-2026-tr-639220824130126338.pdf",
+ "read_at": "2026-12-24T04:01:51Z",
+ "period_end": "2026-09-30",
+ "document_url": "https://migroskurumsalstr.blob.core.windows.net/migroskurumsalstr/migros-ticaret-a-s-30-09-2026-tr-639295121560384612.pdf",
  "ratios": {
   "debt": {
-   "lower": "0.00",
-   "upper": "2.29"
+   "lower": "0.33",
+   "upper": "2.14"
   },
   "assets": {
    "lower": "0.00",
-   "upper": "14.82"
+   "upper": "15.59"
   },
   "income": {
-   "lower": "1.05",
-   "upper": "1.91"
+   "lower": "1.10",
+   "upper": "2.04"
   }
  }
 }

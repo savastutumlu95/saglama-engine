@@ -1,20 +1,21 @@
 {
  "page": "https://www.saglama.com/hisse/THYAO",
- "read_at": "2026-12-23T16:04:41Z",
- "period_end": "2026-06-30",
- "document_url": "https://investor.turkishairlines.com/documents/cons_tl-thyao-haziran_2026_final-mzasiz.pdf",
+ "read_at": "2026-12-24T04:01:51Z",
+ "period_end": "2026-09-30",
+ "document_url": "https://www.kap.org.tr/tr/Bildirim/1691983",
+ "document_sha256": "e9ea1e375afa60fde3b6c7a11e343ec9eaf14dd71a8d07fa696a104979791707",
  "ratios": {
   "debt": {
-   "lower": "0.44",
-   "upper": "8.65"
+   "lower": "8.37",
+   "upper": "9.21"
   },
   "assets": {
-   "lower": "18.30",
-   "upper": "20.42"
+   "lower": "17.81",
+   "upper": "20.49"
   },
   "income": {
-   "lower": "6.60",
-   "upper": "7.80"
+   "lower": "5.89",
+   "upper": "7.52"
   }
  }
 }

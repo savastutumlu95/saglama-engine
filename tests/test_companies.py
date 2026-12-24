@@ -9,7 +9,10 @@ from decimal import Decimal
 import pytest
 
 from saglama_engine import companies, measure, published
+from saglama_engine.api import REASONS
+from saglama_engine.cli import RATIOS, _steps
 from saglama_engine.engine import StatementError
+from saglama_engine.ir.talimat import EK_KURALLAR
 
 FOLDERS = companies()
 
@@ -18,18 +21,40 @@ def folder(ticker):
     return next(p for p in FOLDERS if p.name == ticker)
 
 
+# measured from the filed copy; the company's own site has the same report, letter for letter
+OWN_COPY = {"ALKIM", "BIMAS", "THYAO", "YEOTK"}
+FILED_COPY = {"MARBL", "RNPOL"}
+
+
 @pytest.mark.parametrize("path", FOLDERS, ids=lambda p: p.name)
 def test_the_published_ranges_are_computed_again(path):
     m, record = measure(path), published(path)
     assert m.period_end == record["period_end"]
-    assert m.document["url"] == record["document_url"]
+    assert (m.document["url"] == record["document_url"]) == (path.name not in OWN_COPY)
+    assert ("document_sha256" in record) == (path.name in OWN_COPY)
     assert {n: (str(r.lower), str(r.upper)) for n, r in m.ratios.items()} == {
         n: (v["lower"], v["upper"]) for n, v in record["ratios"].items()}
 
 
 @pytest.mark.parametrize("path", FOLDERS, ids=lambda p: p.name)
-def test_every_document_is_on_the_companys_own_site(path):
-    assert measure(path).result.kaynak_turu == "ir"
+def test_the_kind_of_source_is_said(path):
+    m = measure(path)
+    assert m.result.kaynak_turu == ("kap" if path.name in FILED_COPY else "ir")
+    assert ("kap_bildirim" in m.document) == (path.name in FILED_COPY)
+
+
+@pytest.mark.parametrize("path", FOLDERS, ids=lambda p: p.name)
+def test_the_rows_add_up_to_both_bounds(path):
+    m = measure(path)
+    for name, ratio in m.ratios.items():
+        assert sum(r.amount for r in ratio.rows if r.category != "uygun") == ratio.numerator
+        assert sum(r.amount for r in ratio.rows if r.category == "faiz") == ratio.lower_numerator
+        kind = RATIOS[name]
+        assert sum(x for _, x in _steps(kind, m.result.screens[kind].components)) == ratio.numerator
+
+
+def test_every_reason_for_an_open_row_has_an_english_sentence():
+    assert set(EK_KURALLAR) <= set(REASONS)
 
 
 def test_every_kind_of_answer_is_among_them():
@@ -49,7 +74,7 @@ def changed(tmp_path, ticker, change):
 def test_one_changed_amount_changes_the_ratio(tmp_path):
     def more_debt(lines):
         lines["diger_borclar_kv"]["value"] += 1_000_000
-    assert measure(changed(tmp_path, "BIMAS", more_debt)).ratios["debt"].upper == Decimal("1.79")
+    assert measure(changed(tmp_path, "BIMAS", more_debt)).ratios["debt"].upper == Decimal("1.07")
 
 
 def test_a_note_that_is_one_lira_off_is_not_used(tmp_path):

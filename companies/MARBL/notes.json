@@ -1,108 +1,254 @@
 {
  "ticker": "MARBL",
- "period_end": "2026-06-30",
+ "period_end": "2026-09-30",
  "source": {
-  "sha256": "c720a9e1755d07759ab6ea81b2e08642d99155f6e40363d17f96013ad43d823f",
-  "file": "1652318.pdf"
+  "sha256": "d9c497c7891616119b41e68ef4e30f7f7009ac33bcee1c48c874f7761b1b814f",
+  "file": "KAP-1695524.pdf"
  },
- "extractor_version": "0.2.1",
+ "extractor_version": "0.2.6.0",
  "condensed": false,
  "notes": {
   "esas_faaliyetlerden_diger_gelirler": {
-   "dipnot_ref": null,
-   "pages": [],
-   "heading": null,
-   "statement_value": 113063129,
-   "rows": [],
-   "total_row": null,
-   "reconciles": false,
-   "warnings": [
-    "heading_not_found: statement carries no reference and no heading names the caption"
-   ]
+   "dipnot_ref": "not.25",
+   "pages": [
+    42
+   ],
+   "heading": "25 ESAS FAALİYETLERDEN DİĞER GELİRLER / GİDERLER",
+   "statement_value": 151501976,
+   "rows": [
+    {
+     "label": "Kur Farkı Gelirleri",
+     "value": 135339618
+    },
+    {
+     "label": "Önceki Dönem Reeskont İptali",
+     "value": 1514926
+    },
+    {
+     "label": "Cari Dönem Reeskont Geliri",
+     "value": 5796429
+    },
+    {
+     "label": "Konusu Kalmayan Şüpheli Alacak Karşılığı",
+     "value": 119909
+    },
+    {
+     "label": "Nakit İndirim Gelirleri",
+     "value": 0
+    },
+    {
+     "label": "Kira Gelirleri",
+     "value": 2263990
+    },
+    {
+     "label": "Diğer Gelirler ve Karlar",
+     "value": 6467104
+    }
+   ],
+   "total_row": 151501976,
+   "reconciles": true,
+   "warnings": []
   },
   "yatirim_faaliyetlerinden_gelirler": {
-   "dipnot_ref": null,
-   "pages": [],
-   "heading": null,
-   "statement_value": 4567055,
-   "rows": [],
-   "total_row": null,
-   "reconciles": false,
-   "warnings": [
-    "heading_not_found: statement carries no reference and no heading names the caption"
-   ]
+   "dipnot_ref": "not.26",
+   "pages": [
+    43
+   ],
+   "heading": "26 YATIRIM FAALİYETLERİNDEN GELİRLER / GİDERLER",
+   "statement_value": 4680548,
+   "rows": [
+    {
+     "label": "Maddi ve Maddi Olmayan Duran Varlık Satış Karı",
+     "value": 4678907
+    },
+    {
+     "label": "Yatırım Amaçlı Gayrimenkul Değerleme Farkları",
+     "value": 0
+    },
+    {
+     "label": "İştirak Satış Kazancı / Finansal Varlık Satış Gelirleri/",
+     "value": 0
+    },
+    {
+     "label": "Menkul Kıymet Satış Karı",
+     "value": 1641
+    }
+   ],
+   "total_row": 4680548,
+   "reconciles": true,
+   "warnings": []
   },
   "finansman_gelirleri": {
-   "dipnot_ref": null,
-   "pages": [],
-   "heading": null,
-   "statement_value": 27251570,
-   "rows": [],
-   "total_row": null,
-   "reconciles": false,
-   "warnings": [
-    "heading_not_found: statement carries no reference and no heading names the caption"
-   ]
+   "dipnot_ref": "not.27",
+   "pages": [
+    43
+   ],
+   "heading": "27 FİNANSMAN GELİRLERİ / GİDERLERİ",
+   "statement_value": 45719147,
+   "rows": [
+    {
+     "label": "Faiz Gelirleri",
+     "value": 15817536
+    },
+    {
+     "label": "Kur Farkı Gelirleri",
+     "value": 29901611
+    }
+   ],
+   "total_row": 45719147,
+   "reconciles": true,
+   "warnings": []
   },
   "nakit_ve_nakit_benzerleri": {
-   "dipnot_ref": null,
-   "pages": [],
-   "heading": null,
-   "statement_value": 210439965,
-   "rows": [],
-   "total_row": null,
-   "reconciles": false,
+   "dipnot_ref": "not.6",
+   "pages": [
+    27
+   ],
+   "heading": "6 NAKİT VE NAKİT BENZERLERİ",
+   "statement_value": 198356305,
+   "rows": [
+    {
+     "label": "Kasa",
+     "value": 22394
+    },
+    {
+     "label": "Banka / -Vadesiz Mevduat / TL Mevduat",
+     "value": 1737568,
+     "expanded_from": [
+      "Banka / -Vadesiz Mevduat"
+     ],
+     "value_column": 0
+    },
+    {
+     "label": "Banka / -Vadesiz Mevduat / USD Mevduat",
+     "value": 89416898,
+     "expanded_from": [
+      "Banka / -Vadesiz Mevduat"
+     ],
+     "value_column": 0
+    },
+    {
+     "label": "Banka / -Vadesiz Mevduat / EURO Mevduat",
+     "value": 4009,
+     "expanded_from": [
+      "Banka / -Vadesiz Mevduat"
+     ],
+     "value_column": 0
+    },
+    {
+     "label": "Banka / -Vadeli Mevduat",
+     "value": 106997405
+    },
+    {
+     "label": "B Tipi Likit Fon",
+     "value": 60778
+    },
+    {
+     "label": "Diğer Hazır Değerler",
+     "value": 117253
+    }
+   ],
+   "total_row": 198356305,
+   "reconciles": true,
    "warnings": [
-    "heading_not_found: statement carries no reference and no heading names the caption"
+    "split_rows: 'Banka / -Vadesiz Mevduat' 91158475 is broken down by the note's own table (TL Mevduat, USD Mevduat, EURO Mevduat)"
    ]
   },
   "kv_borclanmalar": {
-   "dipnot_ref": null,
-   "pages": [],
-   "heading": null,
-   "statement_value": 502533180,
-   "rows": [],
-   "total_row": null,
-   "reconciles": false,
-   "warnings": [
-    "heading_not_found: statement carries no reference and no heading names the caption"
-   ]
+   "dipnot_ref": "not.7",
+   "pages": [
+    28
+   ],
+   "heading": "7 KISA VE UZUN VADELİ BORÇLANMALAR",
+   "statement_value": 361745994,
+   "rows": [
+    {
+     "label": "Banka Kredileri",
+     "value": 226209800
+    },
+    {
+     "label": "Finansal Kiralama İşlemlerinden Borçlar",
+     "value": 27594220
+    },
+    {
+     "label": "Diğer Kısa Vadeli Borçlanmalar",
+     "value": 6231689
+    },
+    {
+     "label": "Kiralama İşlemlerinden Borçlar",
+     "value": 101710285
+    }
+   ],
+   "total_row": 361745994,
+   "reconciles": true,
+   "warnings": []
   },
   "uv_borclanmalarin_kv_kisimlari": {
-   "dipnot_ref": null,
-   "pages": [],
-   "heading": null,
-   "statement_value": 222025849,
-   "rows": [],
-   "total_row": null,
-   "reconciles": false,
-   "warnings": [
-    "heading_not_found: statement carries no reference and no heading names the caption"
-   ]
+   "dipnot_ref": "not.7",
+   "pages": [
+    28
+   ],
+   "heading": "7 KISA VE UZUN VADELİ BORÇLANMALAR",
+   "statement_value": 357111114,
+   "rows": [
+    {
+     "label": "Uzun Vadeli Kredilerin Anapara Taksitleri ve Faizleri",
+     "value": 357111114
+    }
+   ],
+   "total_row": 357111114,
+   "reconciles": true,
+   "warnings": []
   },
   "uv_borclanmalar": {
-   "dipnot_ref": null,
-   "pages": [],
-   "heading": null,
-   "statement_value": 457054866,
-   "rows": [],
-   "total_row": null,
-   "reconciles": false,
-   "warnings": [
-    "heading_not_found: statement carries no reference and no heading names the caption"
-   ]
+   "dipnot_ref": "not.7",
+   "pages": [
+    28
+   ],
+   "heading": "7 KISA VE UZUN VADELİ BORÇLANMALAR",
+   "statement_value": 495544761,
+   "rows": [
+    {
+     "label": "Banka Kredileri",
+     "value": 283904927
+    },
+    {
+     "label": "Finansal Kiralama İşlemlerinden Borçlar",
+     "value": 24092586
+    },
+    {
+     "label": "Kiralama İşlemlerinden Borçlar",
+     "value": 187547248
+    }
+   ],
+   "total_row": 495544761,
+   "reconciles": true,
+   "warnings": []
   },
   "diger_borclar_kv": {
-   "dipnot_ref": null,
-   "pages": [],
-   "heading": null,
-   "statement_value": 74732957,
-   "rows": [],
-   "total_row": null,
-   "reconciles": false,
-   "warnings": [
-    "heading_not_found: statement carries no reference and no heading names the caption"
-   ]
+   "dipnot_ref": "not.11",
+   "pages": [
+    30
+   ],
+   "heading": "11 DİĞER ALACAK VE BORÇLAR",
+   "statement_value": 73646640,
+   "rows": [
+    {
+     "label": "İlişkili Olmayan Taraflara Diğer Borçlar / - Ödenecek Vergi, Harç ve Diğer Kesintiler",
+     "value": 47797395
+    },
+    {
+     "label": "İlişkili Olmayan Taraflara Diğer Borçlar / - Diğer Borçlar",
+     "value": 3430058
+    },
+    {
+     "label": "İlişkili Taraflara Diğer Borçlar (Not:30)",
+     "value": 22419187
+    }
+   ],
+   "total_row": 73646640,
+   "reconciles": true,
+   "warnings": []
   }
  },
  "bilanco": {}

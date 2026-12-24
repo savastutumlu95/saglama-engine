@@ -1,20 +1,20 @@
 {
  "page": "https://www.saglama.com/hisse/SOKM",
- "read_at": "2026-12-23T16:04:41Z",
- "period_end": "2026-06-30",
- "document_url": "https://sokmarketyatirimciiliskileri.com/images/PDFs/FinansalRaporlar/Sok-Marketler-30062026-Turkish-Report-imzali.pdf",
+ "read_at": "2026-12-24T04:01:51Z",
+ "period_end": "2026-09-30",
+ "document_url": "https://sokmarketyatirimciiliskileri.com/images/PDFs/FinansalRaporlar/4410-1_SOKMarketler_30092026_Sok-Turkish-Report-Word.pdf",
  "ratios": {
   "debt": {
    "lower": "0.00",
    "upper": "0.02"
   },
   "assets": {
-   "lower": "12.46",
-   "upper": "12.46"
+   "lower": "13.12",
+   "upper": "13.12"
   },
   "income": {
-   "lower": "0.93",
-   "upper": "0.96"
+   "lower": "1.18",
+   "upper": "1.26"
   }
  }
 }

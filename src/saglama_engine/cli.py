@@ -13,7 +13,6 @@ from typing import Any
 from . import live
 from .api import RATIOS, Measurement, Ratio, companies, data_dir, measure, published
 from .debt_lines import PrintedLine, UnknownDebtLine, debt_total, place
-from .engine.statements import TR_CAPTIONS
 
 CLASS = {"faiz": "interest: lower bound", "uygun": "permissible: deducted", "belirsiz": "undecided"}
 SUBTOTALS = {"toplam_kv_yukumlulukler": "(printed total of the short-term liabilities)",
@@ -65,13 +64,16 @@ def check(folders: Sequence[Path], *, against_site: bool, against_documents: boo
     day = min(published(f)["read_at"][:10] for f in folders)
     print(f"\n{same} of {len(folders)} give the figures saglama.com printed when the pages were read ({day}).")
     if against_site:
-        print(f"{moved} page(s) have moved on since. Their old figures still follow from the old statement.")
+        print(f"{moved} of these pages have changed since. The old figures still follow from the old statement."
+              if moved else "Every page read today still prints them.")
     if different:
         print("Different: " + ", ".join(different))
     return 1 if different else 0
 
 
 def _document(m: Measurement) -> str:
+    if notice := m.document.get("kap_bildirim"):
+        return f"filed on KAP, notice {notice}: open it there"
     try:
         digest = live.document_hash(m.document["url"])
     except live.Gone:
@@ -85,14 +87,16 @@ def _document(m: Measurement) -> str:
 
 def _steps(kind: str, parts: dict[str, Any]) -> list[tuple[str, Decimal]]:
     """The upper bound as a sum: every line that may hold interest, minus what is proven permissible."""
+    extra = parts.get("ek_suphe")
+    named = [("named by the statement itself, outside the form's lines", extra)] if extra else []
     if kind == "borc":
-        return [("every line that may hold interest-bearing debt", parts["I_toplam"]),
+        return [("every line that may hold interest-bearing debt", parts["I_toplam"]), *named,
                 ("proven permissible in the notes", -parts["J_dipnot"]),
                 ("lease liabilities on the balance sheet", -parts["J_bilanco_kiralama"])]
     if kind == "varlik":
-        return [("every line that may hold interest-bearing assets", parts["F_toplam"]),
+        return [("every line that may hold interest-bearing assets", parts["F_toplam"]), *named,
                 ("proven permissible in the notes", -parts["G_toplam"])]
-    return [("every income line but revenue", parts["B_toplam"] + parts["C_toplam"]),
+    return [("every income line but revenue", parts["B_toplam"] + parts["C_toplam"]), *named,
             ("proven permissible in the notes", -parts["D_toplam"])]
 
 
@@ -104,16 +108,13 @@ def _explain_ratio(m: Measurement, r: Ratio) -> None:
         print(f"  {text:<68}{amount:>20,}")
     base = "total income" if kind == "gelir" else "total assets"
     print(f"  {'upper bound':<68}{r.numerator:>20,}  of {r.denominator:,} {base}")
-    evidence = m.notes.for_screen(kind) if m.notes is not None else None
-    for caption in evidence.captions.values() if evidence is not None else ():
-        pages = ", ".join(str(p) for p in caption.pages)
-        if not caption.usable:
-            where = f"note {caption.dipnot_ref}" if caption.dipnot_ref else "no note found"
-            print(f"  {where} for «{TR_CAPTIONS[caption.caption]}»: not used, so nothing is deducted for it")
-            continue
-        for row in caption.rows:
-            where = f"note {caption.dipnot_ref}, p. {pages}"
-            print(f"  {where:<20}{row.label[:47]:<48}{row.value:>20,}  {CLASS[row.category]}")
+    for row in r.rows:
+        pages = ", ".join(str(p) for p in row.pages)
+        where = (f"note {row.note}, " if row.note else "") + (f"p. {pages}" if pages else "")
+        reason = f" ({row.reason})" if row.reason else ""
+        print(f"  {where:<22}{row.label[:45]:<46}{row.amount:>20,}  {CLASS[row.category]}{reason}")
+    print(f"  {'interest and undecided rows together, the upper bound':<68}{r.numerator:>20,}")
+    print(f"  {'interest rows alone, the lower bound':<68}{r.lower_numerator:>20,}")
 
 
 def explain(folder: Path) -> int:

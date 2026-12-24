@@ -1,20 +1,21 @@
 {
  "page": "https://www.saglama.com/hisse/ALKIM",
- "read_at": "2026-12-23T16:04:41Z",
- "period_end": "2026-06-30",
- "document_url": "https://www.alkim.com.tr/files/file/dosya-wqxSv3MNdXo518O-haziran-2026.pdf",
+ "read_at": "2026-12-24T04:01:51Z",
+ "period_end": "2026-09-30",
+ "document_url": "https://www.kap.org.tr/tr/Bildirim/1694193",
+ "document_sha256": "422657e74f56cb33cde51908cb64275d5e1c3203494fa238e991eebb0600999c",
  "ratios": {
   "debt": {
-   "lower": "6.91",
-   "upper": "6.91"
+   "lower": "10.09",
+   "upper": "10.09"
   },
   "assets": {
-   "lower": "0.50",
-   "upper": "0.60"
+   "lower": "0.80",
+   "upper": "0.90"
   },
   "income": {
    "lower": "0.00",
-   "upper": "4.59"
+   "upper": "4.54"
   }
  }
 }

@@ -1,174 +1,196 @@
 {
  "ticker": "BIMAS",
- "period_end": "2026-06-30",
+ "period_end": "2026-09-30",
  "source": {
-  "sha256": "bb54e65f4266b9ad60be195d64a0ec6d6e85c7195c96bf270cb6ffc4e7f95086",
-  "file": "6_20Ayl_C4_B1k_20Sonu_C3_A7lar.pdf"
+  "sha256": "ec9154464d1f0846973c590fca8d2754a7a1c753a167c5020cb8510547e2ba58",
+  "file": "9 Aylık Sonuçlar.pdf"
  },
- "extractor_version": "0.2.1",
+ "extractor_version": "0.2.6.0",
  "condensed": false,
  "notes": {
   "esas_faaliyetlerden_diger_gelirler": {
    "dipnot_ref": "21",
    "pages": [
-    44
+    43
    ],
    "heading": "21. Esas Faaliyetlerden Diğer Gelirler ve Giderler",
-   "statement_value": 1236589,
+   "statement_value": 2460986,
    "rows": [
     {
      "label": "Hurda satışları",
-     "value": 410508
+     "value": 685526
     },
     {
      "label": "Enerji satış geliri",
-     "value": 184053
+     "value": 351011
     },
     {
      "label": "Faaliyetle ilgili diğer gelir ve karlar",
-     "value": 642028
+     "value": 1424449
     }
    ],
-   "total_row": 1236589,
+   "total_row": 2460986,
    "reconciles": true,
    "warnings": []
   },
   "yatirim_faaliyetlerinden_gelirler": {
    "dipnot_ref": "24",
    "pages": [
-    45
+    44
    ],
    "heading": "24. Yatırım Faaliyetlerinden Gelirler ve Giderler",
-   "statement_value": 5124646,
+   "statement_value": 9655861,
    "rows": [
     {
      "label": "Finansal yatırımlardan gelirler (*)",
-     "value": 5076484,
+     "value": 9605017,
      "footnote": "Grup’un, çeşitli yatırım fonlarından elde ettiği gelirlerden oluşmaktadır."
     },
     {
      "label": "Diğer",
-     "value": 48162
+     "value": 50844
     }
    ],
-   "total_row": 5124646,
+   "total_row": 9655861,
    "reconciles": true,
    "warnings": []
   },
   "finansman_gelirleri": {
    "dipnot_ref": "22",
    "pages": [
-    45
+    44
    ],
    "heading": "22. Finansman Gelirleri",
-   "statement_value": 132836,
+   "statement_value": 208620,
    "rows": [
     {
      "label": "Kambiyo karları",
-     "value": 51360
+     "value": 76368
     },
     {
      "label": "Katılım hesabı gelirleri",
-     "value": 81476
+     "value": 132252
     }
    ],
-   "total_row": 132836,
+   "total_row": 208620,
    "reconciles": true,
    "warnings": []
   },
   "nakit_ve_nakit_benzerleri": {
    "dipnot_ref": "4",
    "pages": [
-    28
+    27
    ],
    "heading": "4. Nakit ve Nakit Benzerleri",
-   "statement_value": 4325864,
+   "statement_value": 6583598,
    "rows": [
     {
      "label": "Kasa",
-     "value": 1873993
+     "value": 1901698
     },
     {
      "label": "Banka / - Vadesiz mevduat",
-     "value": 1660722
+     "value": 3932449
     },
     {
      "label": "Yoldaki para",
-     "value": 791149
+     "value": 749451
     }
    ],
-   "total_row": 4325864,
+   "total_row": 6583598,
    "reconciles": true,
    "warnings": []
   },
   "finansal_yatirimlar_donen": {
    "dipnot_ref": "5",
    "pages": [
-    29
+    28
    ],
    "heading": "5. Finansal Yatırımlar",
-   "statement_value": 25879509,
+   "statement_value": 36148279,
    "rows": [
     {
      "label": "Yatırım fonları",
-     "value": 25879509
+     "value": 36148279
     }
    ],
-   "total_row": 25879509,
+   "total_row": 36148279,
    "reconciles": true,
    "warnings": []
   },
   "finansal_yatirimlar_duran": {
    "dipnot_ref": "5",
    "pages": [
-    29
+    28
    ],
    "heading": "5. Finansal Yatırımlar",
-   "statement_value": 6252508,
+   "statement_value": 6544722,
    "rows": [
     {
-     "label": "Toplam Uzun Vadeli Finansal Yatırımlar",
-     "value": 6252508
+     "label": "FLO Mağazacılık ve Pazarlama A.Ş. (*)",
+     "footnote": "İlgili finansal varlığın gerçeğe uygun değeri 31 Aralık 2025 tarihi itibarıyla değerleme şirketi tarafından indirgenmiş nakit akımları analizi yöntemiyle %21,10 iskonto oranı ve %10,00 nihai büyüme oranı kullanılarak hesaplanmıştır."
     }
    ],
-   "total_row": null,
-   "reconciles": true,
-   "warnings": []
+   "total_row": 5538688,
+   "reconciles": false,
+   "warnings": [
+    "ambiguous_columns: more amounts (4) than columns (2) (row 'FLO Mağazacılık ve Pazarlama A.Ş. (*)')",
+    "non_integer_amount: row 'FLO Mağazacılık ve Pazarlama A.Ş. (*)' value 11.5"
+   ]
   },
   "kv_borclanmalar": {
    "dipnot_ref": "6",
    "pages": [
-    30
+    29
    ],
    "heading": "6. Borçlanmalar",
-   "statement_value": 15350001,
+   "statement_value": 17317746,
    "rows": [
     {
-     "label": "Toplam borçlanmalar",
-     "value": 61852942
+     "label": "3 aydan kısa",
+     "value": 5698915
+    },
+    {
+     "label": "3-12 ay",
+     "value": 10606714
+    },
+    {
+     "label": "12 aydan fazla",
+     "value": 51634960
     }
    ],
-   "total_row": null,
+   "total_row": 67940589,
    "reconciles": false,
    "warnings": [
-    "table_choice: first of 3 tables without a decisive sub-caption; none reconciles to the statement value 15350001",
-    "sum_mismatch: rows sum 61852942 differs from statement value 15350001"
+    "total_mismatch: note total 67940589 differs from statement value 17317746"
+   ],
+   "alt_satirlar": [
+    {
+     "etiket": "- Banka Kredileri",
+     "tutar": 1012117,
+     "dipnot_ref": null
+    },
+    {
+     "etiket": "- Kiralama İşlemlerinden Borçlar",
+     "tutar": 16305629,
+     "dipnot_ref": null
+    }
    ]
   },
   "uv_borclanmalar": {
    "dipnot_ref": "6",
    "pages": [
-    30
+    29
    ],
    "heading": "6. Borçlanmalar",
-   "statement_value": 47242509,
+   "statement_value": 51634960,
    "rows": [
     {
      "label": "Kiralama işlemlerinden kaynaklanan yükümlülükler",
-     "value": 47242509
+     "value": 51634960
     }
    ],
-   "total_row": 47242509,
+   "total_row": 51634960,
    "reconciles": true,
    "warnings": []
   },
@@ -176,12 +198,24 @@
    "dipnot_ref": null,
    "pages": [],
    "heading": null,
-   "statement_value": 5919145,
+   "statement_value": 2959797,
    "rows": [],
    "total_row": null,
    "reconciles": false,
    "warnings": [
     "heading_not_found: statement carries no reference and no heading names the caption"
+   ],
+   "alt_satirlar": [
+    {
+     "etiket": "- İlişkili Taraflara Diğer Borçlar",
+     "tutar": 2958200,
+     "dipnot_ref": null
+    },
+    {
+     "etiket": "- İlişkili Olmayan Taraflara Diğer Borçlar",
+     "tutar": 1597,
+     "dipnot_ref": null
+    }
    ]
   }
  },

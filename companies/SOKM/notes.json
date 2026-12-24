@@ -1,92 +1,92 @@
 {
  "ticker": "SOKM",
- "period_end": "2026-06-30",
+ "period_end": "2026-09-30",
  "source": {
-  "sha256": "80470f2ad9e78077857155323280d917713b2935ded9fcd67b46ab963d3011e4",
-  "file": "Sok-Marketler-30062026-Turkish-Report-imzali.pdf"
+  "sha256": "5f81a2346fd6f9c1834ab10021f129598d83f2bd0732e6ea58c07e9835cd9890",
+  "file": "4410-1_SOKMarketler_30092026_Sok-Turkish-Report-Word.pdf"
  },
- "extractor_version": "0.2.4.6",
- "condensed": true,
+ "extractor_version": "0.2.6.0",
+ "condensed": false,
  "notes": {
   "esas_faaliyetlerden_diger_gelirler": {
    "dipnot_ref": "22",
    "pages": [
-    45
+    43
    ],
    "heading": "22. ESAS FAALİYETLERDEN DİĞER GELİRLER VE GİDERLER",
-   "statement_value": 111022463,
+   "statement_value": 214172869,
    "rows": [
     {
      "label": "Faaliyetlerden kaynaklanan kur farkı geliri",
-     "value": 45665261
+     "value": 14779054
     },
     {
      "label": "Diğer gelirler (*)",
-     "value": 65357202,
-     "footnote": "Bakiyenin büyük bölümü sigorta tazminatından doğan olağandışı gelirlerden oluşmaktadır."
+     "value": 199393815,
+     "footnote": "Bakiyenin büyük bölümü pazarlama gelirleri ile mahkeme iadelerinden ve sigortadan doğan olağandışı gelirlerden oluşmaktadır."
     }
    ],
-   "total_row": 111022463,
+   "total_row": 214172869,
    "reconciles": true,
    "warnings": []
   },
   "yatirim_faaliyetlerinden_gelirler": {
    "dipnot_ref": "23",
    "pages": [
-    45
+    43
    ],
    "heading": "23. YATIRIM FAALİYETLERİNDEN GELİRLER VE GİDERLER",
-   "statement_value": 1569621740,
+   "statement_value": 3247127168,
    "rows": [
     {
      "label": "Faiz gelirleri",
-     "value": 1568702594
+     "value": 3240365383
     },
     {
      "label": "Duran varlık çıkış karı",
-     "value": 919146
+     "value": 6761785
     }
    ],
-   "total_row": 1569621740,
+   "total_row": 3247127168,
    "reconciles": true,
    "warnings": []
   },
   "nakit_ve_nakit_benzerleri": {
    "dipnot_ref": "4",
    "pages": [
-    31
+    29
    ],
    "heading": "4. NAKİT AKIŞ TABLOSUNA İLİŞKİN AÇIKLAMALAR",
-   "statement_value": 17241366639,
+   "statement_value": 19127548693,
    "rows": [
     {
      "label": "Kasa",
-     "value": 982372400
+     "value": 837853523
     },
     {
      "label": "Bankalar / Vadeli mevduatlar",
-     "value": 15465453708
+     "value": 17293432620
     },
     {
      "label": "Bankalar / Vadesiz mevduatlar",
-     "value": 108953430
+     "value": 326106418
     },
     {
      "label": "Kredi kartı alacakları",
-     "value": 684587101
+     "value": 670156132
     }
    ],
-   "total_row": 17241366639,
+   "total_row": 19127548693,
    "reconciles": true,
    "warnings": []
   },
   "diger_borclar_kv": {
    "dipnot_ref": "7",
    "pages": [
-    34
+    32
    ],
    "heading": "7. DİĞER ALACAK VE BORÇLAR",
-   "statement_value": 22180870,
+   "statement_value": 24041979,
    "rows": [
     {
      "label": "Alınan depozito ve teminatlar",
@@ -94,17 +94,17 @@
     },
     {
      "label": "Diğer borçlar",
-     "value": 21680870
+     "value": 23541979
     }
    ],
-   "total_row": 22180870,
+   "total_row": 24041979,
    "reconciles": true,
    "warnings": []
   },
   "diger_borclar_uv": {
    "dipnot_ref": "7",
    "pages": [
-    34
+    32
    ],
    "heading": "7. DİĞER ALACAK VE BORÇLAR",
    "statement_value": 586330,

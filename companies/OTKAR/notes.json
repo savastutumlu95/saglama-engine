@@ -5,7 +5,7 @@
   "sha256": "f081899cdca52ab785dac8294c9fb788a1ca988466a1945efb2bee835fc46513",
   "file": "OTKAR_finansal_rapor_30.09.2026.pdf"
  },
- "extractor_version": "0.2.5.8",
+ "extractor_version": "0.2.6.0",
  "condensed": true,
  "notes": {
   "esas_faaliyetlerden_diger_gelirler": {

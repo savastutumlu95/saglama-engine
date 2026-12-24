@@ -6,15 +6,16 @@ from decimal import Decimal
 
 import pytest
 
-from saglama_engine import cli, companies, live, measure
+from saglama_engine import cli, companies, live, measure, published
 from saglama_engine.engine.dipnot import CATEGORIES
 
 
 def page(ticker, **changes):
-    m = measure(next(p for p in companies() if p.name == ticker))
+    folder = next(p for p in companies() if p.name == ticker)
+    m = measure(folder)
     fields = {
         "url": live.PAGE.format(ticker=ticker), "period_end": m.period_end,
-        "links": frozenset([m.document["url"]]),
+        "links": frozenset([published(folder)["document_url"]]),
         "ratios": {n: (r.lower, r.upper) for n, r in m.ratios.items()},
     }
     return live.Page(**{**fields, **changes})
@@ -47,7 +48,8 @@ def test_check_says_when_a_figure_was_changed(monkeypatch, capsys):
 def test_explain_shows_a_sum_that_adds_up(capsys):
     assert cli.main(["explain", "bimas"]) == 0
     out = capsys.readouterr().out
-    assert "68,511,655" in out and "-47,242,509" in out and "-14,610,433" in out and "6,658,713" in out
+    assert "71,912,503" in out and "-51,634,960" in out and "-16,305,629" in out and "3,971,914" in out
+    assert "its note does not tie to this line" in out
 
 
 def test_debt_lines_shows_both_readings(capsys):
@@ -79,6 +81,12 @@ def test_check_never_blames_the_company_for_a_failed_connection(monkeypatch, cap
     monkeypatch.setattr(cli.time, "sleep", lambda s: None)
     assert cli.main(["check", "--documents", "BIMAS"]) == 0
     assert said in capsys.readouterr().out
+
+
+def test_a_filed_report_is_named_and_not_fetched(monkeypatch, capsys):
+    monkeypatch.setattr(live, "_get", lambda url: pytest.fail(f"fetched {url}"))
+    assert cli.main(["check", "--documents", "RNPOL"]) == 0
+    assert "filed on KAP, notice 1694044" in capsys.readouterr().out
 
 
 def test_a_document_inside_a_java_byte_array_is_unwrapped():

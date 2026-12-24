@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import json
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
-from saglama_engine import companies, measure
+from saglama_engine import measure
 from saglama_engine.api import data_dir
 from saglama_engine.debt_lines import PrintedLine, UnknownDebtLine, debt_total, place
 
@@ -60,7 +61,7 @@ def test_rnpol_3_38_was_the_dictionary_alone_and_34_24_is_the_page():
 
 
 def test_eksun_7_18_without_the_bank_loans_and_41_85_with_them():
-    folder = next(p for p in companies() if p.name == "EKSUN")
+    folder = Path(__file__).parent / "data" / "EKSUN-2026-06-30"        # the statement of that day; companies/ holds the newest
     lines = json.loads((folder / "statement.json").read_text(encoding="utf-8"))["line_items"]
     found_in_october = [v["value"] for v in lines.values() if "borrowing_component" in v]
     assert sum(found_in_october) == 2_177_902_862

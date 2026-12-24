@@ -5,8 +5,18 @@
   "sha256": "0429b99673419939199e6b5c6713761cb95db48967e0bca7aecc331b8b19708b",
   "file": "report-finansal-09-2026-2026-tr.pdf"
  },
- "extractor_version": "0.2.4.6",
+ "extractor_version": "0.2.6.0",
  "condensed": true,
+ "oran_notu": {
+  "tur": "cumle",
+  "sayfa": 39,
+  "metin": "17.233.607 TL Reeskont TL Kredisi bulunmakta olup, kredilerin vadeleri Kasım 2026 - Ağustos 2027 tarihinde bitmektedir ve faiz oranları yüzde 20,32 - yüzde 22,00 arasında değişmektedir"
+ },
+ "talimat": {
+  "goz_ile": false,
+  "durum": "uygulandi",
+  "kalemler": []
+ },
  "notes": {
   "esas_faaliyetlerden_diger_gelirler": {
    "dipnot_ref": "15",
@@ -136,7 +146,13 @@
    ],
    "total_row": null,
    "reconciles": true,
-   "warnings": []
+   "warnings": [
+    "joint_reconciled: table totalling 68097253 covers kv_borclanmalar, uv_borclanmalarin_kv_kisimlari; rows split by subset_sum"
+   ],
+   "joint_captions": [
+    "kv_borclanmalar",
+    "uv_borclanmalarin_kv_kisimlari"
+   ]
   },
   "uv_borclanmalarin_kv_kisimlari": {
    "dipnot_ref": "20",
@@ -147,13 +163,19 @@
    "statement_value": 42408432,
    "rows": [
     {
-     "label": "kısımları Teminatsız Kredi",
+     "label": "Uzun vadeli finansal borçların kısa vadeli kısımları Teminatsız Kredi",
      "value": 42408432
     }
    ],
-   "total_row": 68097253,
+   "total_row": null,
    "reconciles": true,
-   "warnings": []
+   "warnings": [
+    "joint_reconciled: table totalling 68097253 covers kv_borclanmalar, uv_borclanmalarin_kv_kisimlari; rows split by subset_sum"
+   ],
+   "joint_captions": [
+    "kv_borclanmalar",
+    "uv_borclanmalarin_kv_kisimlari"
+   ]
   },
   "uv_borclanmalar": {
    "dipnot_ref": "20",
@@ -182,6 +204,18 @@
    "reconciles": false,
    "warnings": [
     "heading_not_found: statement carries no reference and no heading names the caption"
+   ],
+   "alt_satirlar": [
+    {
+     "etiket": "İlişkili Taraflara",
+     "tutar": 1950000,
+     "dipnot_ref": "4"
+    },
+    {
+     "etiket": "İlişkili Olmayan Taraflara",
+     "tutar": 1944059,
+     "dipnot_ref": null
+    }
    ]
   },
   "diger_borclar_uv": {
@@ -194,6 +228,13 @@
    "reconciles": false,
    "warnings": [
     "heading_not_found: statement carries no reference and no heading names the caption"
+   ],
+   "alt_satirlar": [
+    {
+     "etiket": "İlişkili Olmayan Taraflara",
+     "tutar": 74414,
+     "dipnot_ref": null
+    }
    ]
   }
  },

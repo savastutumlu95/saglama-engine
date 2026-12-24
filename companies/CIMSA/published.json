@@ -1,20 +1,20 @@
 {
  "page": "https://www.saglama.com/hisse/CIMSA",
- "read_at": "2026-12-23T16:04:41Z",
- "period_end": "2026-06-30",
- "document_url": "https://cimsa.com.tr/wp-content/uploads/2026/08/Cimsa-Cimento-30.06.2026-Finansal-Tablo-ve-Dipnotlar.pdf",
+ "read_at": "2026-12-24T04:01:51Z",
+ "period_end": "2026-09-30",
+ "document_url": "https://cimsa.com.tr/wp-content/uploads/2026/10/Cimsa-Cimento-30.09.2026-Finansal-Tablo-ve-Dipnotlar.pdf",
  "ratios": {
   "debt": {
-   "lower": "0.06",
-   "upper": "29.89"
+   "lower": "29.49",
+   "upper": "29.55"
   },
   "assets": {
-   "lower": "2.33",
-   "upper": "5.32"
+   "lower": "6.07",
+   "upper": "8.71"
   },
   "income": {
-   "lower": "1.33",
-   "upper": "2.39"
+   "lower": "1.32",
+   "upper": "2.34"
   }
  }
 }

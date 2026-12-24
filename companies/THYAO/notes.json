@@ -1,300 +1,404 @@
 {
  "ticker": "THYAO",
- "period_end": "2026-06-30",
+ "period_end": "2026-09-30",
  "source": {
-  "sha256": "00f26ee160103050b4fd1937a1f73a6c4ee1a23971235d28a84d79d6e7d41580",
-  "file": "cons_tl-thyao-haziran_2026_final-mzasiz.pdf"
+  "sha256": "3891295b237af42d09bed61d5c2d422e6701f6a79e028d5b4c22deb3c83eb28b",
+  "file": "cons_tlthyaoeylul_2026.pdf"
  },
- "extractor_version": "0.2.4.8",
+ "extractor_version": "0.2.6.0",
  "condensed": true,
+ "talimat": {
+  "goz_ile": false,
+  "durum": "uygulandi",
+  "kalemler": [
+   "kv_borclanmalar",
+   "uv_borclanmalarin_kv_kisimlari",
+   "uv_borclanmalar"
+  ]
+ },
  "notes": {
   "esas_faaliyetlerden_diger_gelirler": {
    "dipnot_ref": "24",
    "pages": [
-    49
+    48
    ],
    "heading": "24. ESAS FAALİYETLERDEN DİĞER GELİRLER VE GİDERLER",
-   "statement_value": 13782,
+   "statement_value": 23776,
    "rows": [
     {
      "label": "Uçak, motor ve diğer alımlara ilişkin hibe kredi gelirleri",
-     "value": 6349
+     "value": 12072
     },
     {
-     "label": "Ticari faaliyetlerden kaynaklanan / kur farkı geliri, brüt",
-     "value": 2592
+     "label": "Ticari faaliyetlerden kaynaklanan kur farkı geliri, brüt",
+     "value": 4627
     },
     {
      "label": "Sigorta, tazminat ve ceza gelirleri",
-     "value": 1183
+     "value": 1698
     },
     {
      "label": "Bankalardan elde edilen faiz dışı gelirler",
-     "value": 971
+     "value": 1475
     },
     {
      "label": "Vade farkı gelirleri",
-     "value": 384
+     "value": 450
     },
     {
      "label": "Reeskont faiz geliri",
-     "value": 315
+     "value": 408
     },
     {
      "label": "Kira gelirleri",
-     "value": 224
+     "value": 233
     },
     {
      "label": "Konusu kalmayan karşılıklar",
-     "value": 97
+     "value": 111
     },
     {
      "label": "Beklenen kredi zararı karşılık iptalleri",
-     "value": 7
+     "value": 45
     },
     {
      "label": "Diğer faaliyet gelirleri",
-     "value": 1660
+     "value": 2657
     }
    ],
-   "total_row": 13782,
+   "total_row": 23776,
    "reconciles": true,
    "warnings": []
   },
   "yatirim_faaliyetlerinden_gelirler": {
    "dipnot_ref": "25",
    "pages": [
-    50
+    48
    ],
    "heading": "25. YATIRIM FAALİYETLERİNDEN GELİRLER VE GİDERLER",
-   "statement_value": 46197,
+   "statement_value": 76880,
    "rows": [
     {
      "label": "Finansal yatırımlar faiz geliri",
-     "value": 33523
+     "value": 54465
     },
     {
      "label": "Devlet teşvik gelirleri",
-     "value": 6465
+     "value": 10293
     },
     {
      "label": "Menkul kıymet satış kârları",
-     "value": 4910
+     "value": 8737
     },
     {
      "label": "Duran varlık satış kârları",
-     "value": 1299
+     "value": 3385
     }
    ],
-   "total_row": 46197,
+   "total_row": 76880,
    "reconciles": true,
    "warnings": []
   },
   "finansman_gelirleri": {
    "dipnot_ref": "26",
    "pages": [
-    50
+    49
    ],
    "heading": "26. FİNANSMAN GELİRLERİ VE GİDERLERİ",
-   "statement_value": 10128,
+   "statement_value": 11472,
    "rows": [
     {
      "label": "Faiz gelirleri",
-     "value": 8187
+     "value": 10174
     },
     {
-     "label": "Türev işlemler gerçeğe / uygun değer fark kârları, brüt",
-     "value": 1557
+     "label": "Finansal faaliyetlerden kaynaklanan kur farkı kârları, brüt",
+     "value": 1296
     },
     {
-     "label": "Finansal faaliyetlerden kaynaklanan / kur farkı kârları, brüt",
-     "value": 383
+     "label": "Türev işlemler gerçeğe uygun değer fark kârları, brüt",
+     "value": 0
     },
     {
      "label": "Diğer finansal gelirler",
-     "value": 1
+     "value": 2
     }
    ],
-   "total_row": 10128,
+   "total_row": 11472,
    "reconciles": true,
    "warnings": []
   },
   "nakit_ve_nakit_benzerleri": {
    "dipnot_ref": "5",
    "pages": [
-    25
+    24
    ],
    "heading": "5. NAKİT VE NAKİT BENZERLERİ",
-   "statement_value": 80346,
+   "statement_value": 85290,
    "rows": [
     {
      "label": "Kasa",
-     "value": 42
+     "value": 37
     },
     {
      "label": "Banka - Vadeli mevduatlar ve repo",
-     "value": 62331
+     "value": 44115
     },
     {
      "label": "Banka - Vadesiz mevduatlar",
-     "value": 13847
+     "value": 29291
     },
     {
      "label": "Yatırım Fonları",
-     "value": 4126
+     "value": 11847
     }
    ],
-   "total_row": 80346,
+   "total_row": 85290,
    "reconciles": true,
    "warnings": []
   },
   "finansal_yatirimlar_donen": {
    "dipnot_ref": "6",
    "pages": [
-    25
+    24
    ],
    "heading": "6. FİNANSAL YATIRIMLAR",
-   "statement_value": 213510,
+   "statement_value": 229277,
    "rows": [
     {
      "label": "yansıtılan finansal varlıklar / - Yatırım Fonları",
-     "value": 12111
+     "value": 14270
     },
     {
      "label": "yansıtılan finansal varlıklar (*) / - Özel Sektör Borçlanma Senetleri",
-     "value": 106270
+     "value": 86218
     },
     {
      "label": "yansıtılan finansal varlıklar (*) / - Devlet Borçlanma Senetleri",
-     "value": 18719
+     "value": 30778
     },
     {
      "label": "3 aydan uzun vadeli mevduatlar",
-     "value": 76410
+     "value": 98011
     }
    ],
-   "total_row": 213510,
+   "total_row": 229277,
    "reconciles": true,
    "warnings": []
   },
   "finansal_yatirimlar_duran": {
    "dipnot_ref": "6",
    "pages": [
-    25,
-    26
+    24,
+    25
    ],
    "heading": "6. FİNANSAL YATIRIMLAR",
-   "statement_value": 151206,
+   "statement_value": 186719,
    "rows": [
     {
      "label": "yansıtılan finansal varlıklar (*) / - Özel Sektör Borçlanma Senetleri",
-     "value": 77682
+     "value": 136829
     },
     {
      "label": "yansıtılan finansal varlıklar (*) / - Devlet Borçlanma Senetleri",
-     "value": 52793
+     "value": 38606
     },
     {
      "label": "1 yıldan uzun vadeli mevduatlar",
-     "value": 20677
+     "value": 11228
     },
     {
      "label": "Diğer uzun vadeli finansal yatırımlar",
-     "value": 54
+     "value": 56
     }
    ],
-   "total_row": 151206,
+   "total_row": 186719,
    "reconciles": true,
    "warnings": []
-  },
-  "kv_borclanmalar": {
-   "dipnot_ref": "7",
-   "pages": [
-    27
-   ],
-   "heading": "7. KISA VE UZUN VADELİ BORÇLANMALAR",
-   "statement_value": 72728,
-   "rows": [
-    {
-     "label": "Banka kredileri",
-     "value": 1467
-    }
-   ],
-   "total_row": null,
-   "reconciles": false,
-   "warnings": [
-    "ref_missing: statement carries no reference; caption-name search found note 7",
-    "sum_mismatch: rows sum 1467 differs from statement value 72728"
-   ]
-  },
-  "uv_borclanmalarin_kv_kisimlari": {
-   "dipnot_ref": "7",
-   "pages": [
-    27
-   ],
-   "heading": "7. KISA VE UZUN VADELİ BORÇLANMALAR",
-   "statement_value": 114529,
-   "rows": [
-    {
-     "label": "Kiralama işlemlerinden borçlar (Not:14)",
-     "value": 103742
-    },
-    {
-     "label": "Banka kredileri",
-     "value": 10787
-    }
-   ],
-   "total_row": 114529,
-   "reconciles": true,
-   "warnings": [
-    "ref_missing: statement carries no reference; caption-name search found note 7"
-   ]
-  },
-  "uv_borclanmalar": {
-   "dipnot_ref": "7",
-   "pages": [
-    27
-   ],
-   "heading": "7. KISA VE UZUN VADELİ BORÇLANMALAR",
-   "statement_value": 726977,
-   "rows": [
-    {
-     "label": "Kiralama işlemlerinden borçlar (Not:14)",
-     "value": 639109
-    },
-    {
-     "label": "Banka kredileri",
-     "value": 87868
-    }
-   ],
-   "total_row": 726977,
-   "reconciles": true,
-   "warnings": [
-    "ref_missing: statement carries no reference; caption-name search found note 7"
-   ]
   },
   "diger_borclar_kv": {
    "dipnot_ref": null,
    "pages": [],
    "heading": null,
-   "statement_value": 20673,
+   "statement_value": 17216,
    "rows": [],
    "total_row": null,
    "reconciles": false,
    "warnings": [
     "heading_not_found: statement carries no reference and no heading names the caption"
+   ],
+   "alt_satirlar": [
+    {
+     "etiket": "- İlişkili Taraflara Diğer Borçlar",
+     "tutar": 1134,
+     "dipnot_ref": "9"
+    },
+    {
+     "etiket": "- İlişkili Olmayan Taraflara Diğer Borçlar",
+     "tutar": 16082,
+     "dipnot_ref": null
+    }
    ]
   },
   "diger_borclar_uv": {
    "dipnot_ref": null,
    "pages": [],
    "heading": null,
-   "statement_value": 1617,
+   "statement_value": 4473,
    "rows": [],
    "total_row": null,
    "reconciles": false,
    "warnings": [
     "heading_not_found: statement carries no reference and no heading names the caption"
+   ],
+   "alt_satirlar": [
+    {
+     "etiket": "- İlişkili Olmayan Taraflara Diğer Borçlar",
+     "tutar": 4473,
+     "dipnot_ref": null
+    }
+   ]
+  },
+  "ek_diger_finansal_yukumlulukler_kv": {
+   "dipnot_ref": "8",
+   "pages": [
+    28
+   ],
+   "heading": "8. DİĞER FİNANSAL YÜKÜMLÜLÜKLER",
+   "statement_value": 4,
+   "rows": [
+    {
+     "label": "Diğer finansal yükümlülükler",
+     "value": 4
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": []
+  },
+  "kv_borclanmalar": {
+   "dipnot_ref": "7",
+   "pages": [
+    26
+   ],
+   "heading": "Not 7 Kısa ve uzun vadeli borçlanmalar",
+   "statement_value": 75947,
+   "rows": [
+    {
+     "label": "Banka kredileri (ilişkili olmayan taraflardan kısa vadeli borçlanmalar)",
+     "value": 75947,
+     "rate": "%2,80 - %3,20",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 26,
+      "sutun": "baslik",
+      "oran_sayfa": 26
+     }
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "reading_instruction: 1 rows read at the places the instruction names"
+   ]
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "dipnot_ref": "7",
+   "pages": [
+    26
+   ],
+   "heading": "Not 7",
+   "statement_value": 122329,
+   "rows": [
+    {
+     "label": "Banka kredileri (ilişkili taraflardan uzun vadeli borçlanmaların kısa vadeli kısımları)",
+     "value": 337,
+     "rate": "%2,80 - %3,20",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 26,
+      "sutun": "baslik",
+      "oran_sayfa": 26
+     }
+    },
+    {
+     "label": "Kiralama işlemlerinden borçlar (Not:14)",
+     "value": 109634,
+     "talimat": {
+      "sinif": "uygun",
+      "kural": "kiralama_borcu",
+      "sayfa": 26,
+      "sutun": "baslik"
+     }
+    },
+    {
+     "label": "Banka kredileri (ilişkili olmayan taraflardan uzun vadeli borçlanmaların kısa vadeli kısımları)",
+     "value": 12358,
+     "rate": "%2,80 - %3,20",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 26,
+      "sutun": "baslik",
+      "oran_sayfa": 26
+     }
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "reading_instruction: 3 rows read at the places the instruction names"
+   ]
+  },
+  "uv_borclanmalar": {
+   "dipnot_ref": "7",
+   "pages": [
+    26
+   ],
+   "heading": "Not 7",
+   "statement_value": 813564,
+   "rows": [
+    {
+     "label": "Banka kredileri (ilişkili taraflardan uzun vadeli borçlanmalar)",
+     "value": 4702,
+     "rate": "%2,80 - %3,20",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 26,
+      "sutun": "baslik",
+      "oran_sayfa": 26
+     }
+    },
+    {
+     "label": "Kiralama işlemlerinden borçlar (Not:14)",
+     "value": 690272,
+     "talimat": {
+      "sinif": "uygun",
+      "kural": "kiralama_borcu",
+      "sayfa": 26,
+      "sutun": "baslik"
+     }
+    },
+    {
+     "label": "Banka kredileri (ilişkili olmayan taraflardan uzun vadeli borçlanmalar)",
+     "value": 118590,
+     "rate": "%2,80 - %3,20",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 26,
+      "sutun": "baslik",
+      "oran_sayfa": 26
+     }
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "reading_instruction: 3 rows read at the places the instruction names"
    ]
   }
  },

@@ -1,167 +1,152 @@
 {
  "ticker": "TUPRS",
- "period_end": "2026-06-30",
+ "period_end": "2026-09-30",
  "source": {
-  "sha256": "e020237ab6c2e645d3eeb33d07e9c6e66df711f8541b183ebe8dcddea6b517b8",
-  "file": "tupras-konsolide-spk-30062026.pdf"
+  "sha256": "262399c180dea4964675c40c9cd2b08725ff5f4a7e735339f82c86949e7c7b46",
+  "file": "tupras-konsolide-spk-30092026.pdf"
  },
- "extractor_version": "0.2.4.4",
+ "extractor_version": "0.2.6.0",
  "condensed": true,
+ "net_presentation": [
+  {
+   "code": "yatirim_faaliyetlerinden_gelirler",
+   "presentation": "net_line",
+   "page": 6,
+   "caption_text": "Yatırım faaliyetlerinden gelirler/(giderler)",
+   "dipnot_ref": "23",
+   "face_value": -12957,
+   "outcome": "gross_read",
+   "note_number": "23",
+   "pages": [
+    37
+   ],
+   "gross_income": 439,
+   "other_rows_sum": -13396
+  }
+ ],
+ "talimat": {
+  "goz_ile": false,
+  "durum": "uygulandi",
+  "kalemler": [
+   "kv_borclanmalar",
+   "uv_borclanmalarin_kv_kisimlari",
+   "uv_borclanmalar"
+  ]
+ },
  "notes": {
   "esas_faaliyetlerden_diger_gelirler": {
    "dipnot_ref": "22",
    "pages": [
-    38
+    37
    ],
    "heading": "22. Esas faaliyetlerden diğer gelirler/(giderler)",
-   "statement_value": 10412127,
+   "statement_value": 18830764,
    "rows": [
     {
      "label": "Vadeli satışlardan kaynaklanan vade farkı gelirleri",
-     "value": 8143647
+     "value": 15527473
     },
     {
      "label": "Ticari alacaklardan oluşan kur farkı karı",
-     "value": 731373
+     "value": 1307530
     },
     {
      "label": "Sigorta hasar tazminat gelirleri",
-     "value": 665882
+     "value": 711659
     },
     {
      "label": "Teşvik gelirleri",
-     "value": 118350
+     "value": 250675
     },
     {
      "label": "Kira gelirleri",
-     "value": 59562
+     "value": 88144
     },
     {
-     "label": "kazanç (*)",
+     "label": "Pazarlıklı satın alma işlemi sonucu elde edilen kazanç (*)",
      "value": 0,
      "footnote": "Söz konusu tutar Eco Sun ve Euromec şirketlerinin iktisap edilmesine ilişkindir."
     },
     {
      "label": "Diğer",
-     "value": 693313
+     "value": 945283
     }
    ],
-   "total_row": 10412127,
+   "total_row": 18830764,
    "reconciles": true,
    "warnings": []
   },
   "finansman_gelirleri": {
    "dipnot_ref": "24",
    "pages": [
-    38
+    37
    ],
    "heading": "24. Finansman gelirleri/(giderleri)",
-   "statement_value": 19543564,
+   "statement_value": 38193893,
    "rows": [
     {
      "label": "Mevduat faiz gelirleri",
-     "value": 14816452
+     "value": 31221605
     },
     {
      "label": "Mevduatlardan oluşan kur farkı karı",
-     "value": 4533263
+     "value": 6602138
     },
     {
      "label": "Türev araçlardan kaynaklanan karlar",
-     "value": 193849
+     "value": 370150
     },
     {
      "label": "Diğer",
      "value": 0
     }
    ],
-   "total_row": 19543564,
+   "total_row": 38193893,
    "reconciles": true,
    "warnings": []
   },
   "nakit_ve_nakit_benzerleri": {
    "dipnot_ref": "5",
    "pages": [
-    21
+    20
    ],
    "heading": "5. Nakit ve nakit benzerleri",
-   "statement_value": 195840940,
+   "statement_value": 255497869,
    "rows": [
     {
      "label": "Vadesiz mevduat",
-     "value": 6368824
+     "value": 337238
     },
     {
      "label": "Vadeli mevduat",
-     "value": 158216182
+     "value": 209507982
     },
     {
      "label": "Vadesiz bloke mevduat",
-     "value": 13191614
+     "value": 25578510
     },
     {
      "label": "Vadeli bloke mevduat",
-     "value": 729
+     "value": 727
     },
     {
      "label": "Gelir payı (bloke)",
-     "value": 15293311
+     "value": 17539112
     },
     {
      "label": "Vadeli mevduat faiz tahakkukları",
-     "value": 2770280
+     "value": 2534300
     }
    ],
-   "total_row": 195840940,
+   "total_row": 255497869,
    "reconciles": true,
    "warnings": []
   },
   "finansal_yatirimlar_donen": {
-   "dipnot_ref": "5",
-   "pages": [
-    21
-   ],
-   "heading": "5. Nakit ve nakit benzerleri",
-   "statement_value": 3077642,
-   "rows": [
-    {
-     "label": "Vadesiz mevduat",
-     "value": 6368824
-    },
-    {
-     "label": "Vadeli mevduat",
-     "value": 158216182
-    },
-    {
-     "label": "Vadesiz bloke mevduat",
-     "value": 13191614
-    },
-    {
-     "label": "Vadeli bloke mevduat",
-     "value": 729
-    },
-    {
-     "label": "Gelir payı (bloke)",
-     "value": 15293311
-    },
-    {
-     "label": "Vadeli mevduat faiz tahakkukları",
-     "value": 2770280
-    }
-   ],
-   "total_row": 195840940,
-   "reconciles": false,
-   "warnings": [
-    "heading_topic_mismatch: heading '5. Nakit ve nakit benzerleri' does not name the caption",
-    "table_choice: first of 2 tables without a decisive sub-caption; none reconciles to the statement value 3077642",
-    "total_mismatch: note total 195840940 differs from statement value 3077642"
-   ]
-  },
-  "finansal_yatirimlar_duran": {
    "dipnot_ref": null,
    "pages": [],
    "heading": null,
-   "statement_value": 1172008,
+   "statement_value": 74,
    "rows": [],
    "total_row": null,
    "reconciles": false,
@@ -169,114 +154,323 @@
     "heading_not_found: statement carries no reference and no heading names the caption"
    ]
   },
-  "kv_borclanmalar": {
-   "dipnot_ref": "6",
-   "pages": [
-    22
-   ],
-   "heading": "6. Borçlanmalar",
-   "statement_value": 17579248,
-   "rows": [
-    {
-     "label": "Kısa vadeli banka kredileri",
-     "value": 17577027
-    },
-    {
-     "label": "Kredi faiz tahakkukları",
-     "value": 2221
-    },
-    {
-     "label": "Diğer kısa vadeli borçlanmalar (*)",
-     "value": 0,
-     "footnote": "Diğer kısa vadeli borçlanmalar, kredi kartı kullanımı kaynaklı oluşan finansal yükümlülükleri içermektedir."
-    }
-   ],
-   "total_row": 17579248,
-   "reconciles": true,
-   "warnings": []
-  },
-  "uv_borclanmalarin_kv_kisimlari": {
-   "dipnot_ref": "6",
-   "pages": [
-    22
-   ],
-   "heading": "6. Borçlanmalar",
-   "statement_value": 14178331,
-   "rows": [
-    {
-     "label": "Uzun vadeli banka kredilerinin kısa vadeli kısımları",
-     "value": 5779817
-    },
-    {
-     "label": "Uzun vadeli tahvil ihraçlarının kısa vadeli kısımları",
-     "value": 6800000
-    },
-    {
-     "label": "Kredi faiz tahakkukları",
-     "value": 949245
-    },
-    {
-     "label": "Tahvil faiz tahakkukları",
-     "value": 488169
-    },
-    {
-     "label": "Kiralama işlemlerinden borçlar",
-     "value": 161100
-    }
-   ],
-   "total_row": 14178331,
-   "reconciles": true,
-   "warnings": []
-  },
-  "uv_borclanmalar": {
-   "dipnot_ref": "6",
-   "pages": [
-    22
-   ],
-   "heading": "6. Borçlanmalar",
-   "statement_value": 36443100,
-   "rows": [
-    {
-     "label": "Uzun vadeli banka kredileri",
-     "value": 35977757
-    },
-    {
-     "label": "Kiralama işlemlerinden borçlar",
-     "value": 465343
-    }
-   ],
-   "total_row": 36443100,
-   "reconciles": true,
-   "warnings": []
+  "finansal_yatirimlar_duran": {
+   "dipnot_ref": null,
+   "pages": [],
+   "heading": null,
+   "statement_value": 1248997,
+   "rows": [],
+   "total_row": null,
+   "reconciles": false,
+   "warnings": [
+    "heading_not_found: statement carries no reference and no heading names the caption"
+   ]
   },
   "diger_borclar_kv": {
    "dipnot_ref": "16",
    "pages": [
-    31
+    30
    ],
    "heading": "16. Diğer alacaklar ve borçlar",
-   "statement_value": 13641486,
+   "statement_value": 7135716,
    "rows": [
     {
-     "label": "İlişkili taraflara temettü borçları (Not 28)",
-     "value": 6648913
-    },
-    {
      "label": "İlişkili olmayan taraflara temettü borçları",
-     "value": 6353322
+     "value": 6442635
     },
     {
      "label": "Alınan depozito ve teminatlar",
-     "value": 639251
+     "value": 663021
+    },
+    {
+     "label": "İlişkili taraflara temettü borçları (Not 28)",
+     "value": 30060
     },
     {
      "label": "İlişkili taraflara diğer borçlar (Not 28)",
      "value": 0
     }
    ],
-   "total_row": 13641486,
+   "total_row": 7135716,
    "reconciles": true,
    "warnings": []
+  },
+  "yatirim_faaliyetlerinden_gelirler": {
+   "dipnot_ref": "23",
+   "pages": [
+    37
+   ],
+   "heading": "23. Yatırım faaliyetlerinden gelirler/(giderler)",
+   "statement_value": 439,
+   "rows": [
+    {
+     "label": "Maddi ve maddi olmayan duran varlık satış (zararları)/karları, net",
+     "value": 439
+    }
+   ],
+   "total_row": 439,
+   "reconciles": true,
+   "warnings": [
+    "net_presentation: the statement prints «Yatırım faaliyetlerinden gelirler/(giderler)» -12957 (page 6, net); note 23 adds up to it exactly and its 1 income row(s) (439) are read as the gross caption; 1 expense or loss row(s) (-13396) are set apart"
+   ],
+   "net_sunum": {
+    "presentation": "net_line",
+    "face_caption": "Yatırım faaliyetlerinden gelirler/(giderler)",
+    "face_page": 6,
+    "face_value": -12957,
+    "face_dipnot_ref": "23",
+    "note_number": "23",
+    "note_total": -12957,
+    "gross_income": 439,
+    "other_rows": [
+     {
+      "label": "Diğer",
+      "value": -13396
+     }
+    ],
+    "other_rows_sum": -13396
+   }
+  },
+  "kv_borclanmalar": {
+   "dipnot_ref": "6",
+   "pages": [
+    21,
+    22
+   ],
+   "heading": "Not 6 Borçlanmalar",
+   "statement_value": 5196549,
+   "rows": [
+    {
+     "label": "TL krediler (*)",
+     "value": 507641,
+     "footnote": "349.204 bin TL tutarında faizsiz kredi",
+     "rate": "41,00",
+     "talimat": {
+      "sinif": "belirsiz",
+      "kural": null,
+      "sayfa": 22,
+      "sutun": "baslik",
+      "oran_sayfa": 22,
+      "karar": "dipnot bu satırın içinde 349.204 bin TL tutarında faizsiz kredi olduğunu yazıyor (sayfa 22)",
+      "aciklama_sayfa": 22
+     }
+    },
+    {
+     "label": "ABD doları krediler",
+     "value": 4660489,
+     "rate": "5,08",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 22,
+      "sutun": "baslik",
+      "oran_sayfa": 22
+     }
+    },
+    {
+     "label": "Kredi faiz tahakkukları",
+     "value": 28419,
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_gelirleri",
+      "sayfa": 21,
+      "sutun": "baslik"
+     }
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "reading_instruction: 3 rows read at the places the instruction names"
+   ]
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "dipnot_ref": "6",
+   "pages": [
+    21,
+    22
+   ],
+   "heading": "Not 6 Borçlanmalar",
+   "statement_value": 5240235,
+   "rows": [
+    {
+     "label": "TL krediler",
+     "value": 46693,
+     "rate": "41,00",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 22,
+      "sutun": "baslik",
+      "oran_sayfa": 22
+     }
+    },
+    {
+     "label": "ABD doları krediler",
+     "value": 3799793,
+     "rate": "5,97",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 22,
+      "sutun": "baslik",
+      "oran_sayfa": 22
+     }
+    },
+    {
+     "label": "Rumen leyi krediler",
+     "value": 271142,
+     "rate": "8,34",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 22,
+      "sutun": "baslik",
+      "oran_sayfa": 22
+     }
+    },
+    {
+     "label": "Avro krediler",
+     "value": 266750,
+     "rate": "5,00",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 22,
+      "sutun": "baslik",
+      "oran_sayfa": 22
+     }
+    },
+    {
+     "label": "TL kiralama borçları",
+     "value": 103639,
+     "talimat": {
+      "sinif": "uygun",
+      "kural": "kiralama_borcu",
+      "sayfa": 22,
+      "sutun": "baslik"
+     }
+    },
+    {
+     "label": "Avro kiralama borçları",
+     "value": 35942,
+     "talimat": {
+      "sinif": "uygun",
+      "kural": "kiralama_borcu",
+      "sayfa": 22,
+      "sutun": "baslik"
+     }
+    },
+    {
+     "label": "GBP kiralama borçları",
+     "value": 40928,
+     "talimat": {
+      "sinif": "uygun",
+      "kural": "kiralama_borcu",
+      "sayfa": 22,
+      "sutun": "baslik"
+     }
+    },
+    {
+     "label": "Kredi faiz tahakkukları",
+     "value": 675348,
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_gelirleri",
+      "sayfa": 21,
+      "sutun": "baslik"
+     }
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "reading_instruction: 8 rows read at the places the instruction names"
+   ]
+  },
+  "uv_borclanmalar": {
+   "dipnot_ref": "6",
+   "pages": [
+    22
+   ],
+   "heading": "Not 6 Borçlanmalar",
+   "statement_value": 40959689,
+   "rows": [
+    {
+     "label": "TL krediler",
+     "value": 46732,
+     "rate": "41,00",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 22,
+      "sutun": "baslik",
+      "oran_sayfa": 22
+     }
+    },
+    {
+     "label": "ABD doları krediler",
+     "value": 38164258,
+     "footnote": "100.000 bin ABD Doları tutarında ilk 2,5 yılı anapara geri ödemesiz olmak üzere toplam vadesi 5 yıl olan; 5 eşit taksitte geri ödemeli ve 6 ayda bir kar payı ödemeli murabaha finansmanı",
+     "rate": "5,82",
+     "talimat": {
+      "sinif": "belirsiz",
+      "kural": null,
+      "sayfa": 22,
+      "sutun": "baslik",
+      "oran_sayfa": 22,
+      "karar": "dipnot 100.000 bin ABD Doları tutarında murabaha finansmanı alındığını, ilk 2,5 yılında anapara ödenmediğini yazıyor (sayfa 21)",
+      "aciklama_sayfa": 21
+     }
+    },
+    {
+     "label": "Avro krediler",
+     "value": 2134983,
+     "rate": "5,00",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 22,
+      "sutun": "baslik",
+      "oran_sayfa": 22
+     }
+    },
+    {
+     "label": "TL kiralama borçları",
+     "value": 432045,
+     "talimat": {
+      "sinif": "uygun",
+      "kural": "kiralama_borcu",
+      "sayfa": 22,
+      "sutun": "baslik"
+     }
+    },
+    {
+     "label": "Avro kiralama borçları",
+     "value": 158397,
+     "talimat": {
+      "sinif": "uygun",
+      "kural": "kiralama_borcu",
+      "sayfa": 22,
+      "sutun": "baslik"
+     }
+    },
+    {
+     "label": "GBP kiralama borçları",
+     "value": 23274,
+     "talimat": {
+      "sinif": "uygun",
+      "kural": "kiralama_borcu",
+      "sayfa": 22,
+      "sutun": "baslik"
+     }
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "reading_instruction: 6 rows read at the places the instruction names"
+   ]
   }
  },
  "bilanco": {}
