@@ -13,12 +13,12 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from .engine import compute_olcum, load_all, load_lexicon
-from .engine.dipnot import DipnotEvidence, build_evidence, load_notes
+from .engine.dipnot import DipnotEvidence, build_evidence, load_lexicon, load_notes
+from .engine.errors import StatementError
 from .engine.okuma import okuma_durumu
-from .engine.rulesets import Ruleset
-from .engine.screens import OlcumResult, ScreenResult
-from .engine.statements import TR_CAPTIONS, ParsedStatement, load_statement
+from .engine.rulesets import Ruleset, load_all
+from .engine.screens import OlcumResult, ScreenResult, compute_olcum
+from .engine.statements import _IR_PARSER_COMPONENTS, _IR_PARSER_MAP, TR_CAPTIONS, ParsedStatement, load_statement
 from .engine.tablo_kalemleri import tablo_kalemleri
 
 PACKAGE = Path(__file__).resolve().parent
@@ -133,16 +133,46 @@ def _rows(screen: ScreenResult, open_lines: list[dict[str, Any]], lines: dict[st
     return tuple(out)
 
 
+# the statement lines that hold a company's borrowings, by the reader's codes
+BORROWINGS = frozenset(
+    code
+    for caption in ("kisa_vadeli_borclanmalar", "uv_borclanmalarin_kv_kisimlari", "uzun_vadeli_borclanmalar",
+                    "ek_finansal_borclanmalar", "ek_diger_finansal_yukumlulukler", "ek_finansal_kiralama_borclari")
+    for code in (*_IR_PARSER_MAP.get(caption, ()), *_IR_PARSER_COMPONENTS.get(caption, ())))
+
+
+def _refuse_missing_borrowings(ticker: str, lines: dict[str, Any], notes: dict[str, Any]) -> None:
+    """A note that explains a borrowing proves that the line is on the balance sheet.
+
+    The reader says whether it read the whole statement, and a line it does not report counts as
+    zero. This holds that word against the notes: their amount must be the line's, or the sum of
+    the lines the note explains together. It changes no figure, it only refuses.
+    """
+    def amount(code: str) -> int:
+        return (lines.get(code) or {}).get("value") or 0
+
+    for code, note in notes.items():
+        explained = note.get("statement_value")
+        if code not in BORROWINGS or not explained:
+            continue
+        if explained not in (amount(code), sum(amount(c) for c in note.get("joint_captions") or [code])):
+            raise StatementError(
+                f"{ticker}: note {note.get('dipnot_ref')} explains {explained:,} of borrowings ({code}), and the "
+                f"statement holds {amount(code):,}; refused, absence is not zero")
+
+
 def measure(folder: Path) -> Measurement:
     """Measure the company whose ``statement.json`` and ``notes.json`` lie in ``folder``."""
     statement = load_statement(folder / "statement.json")
+    lines = json.loads((folder / "statement.json").read_text(encoding="utf-8"))["line_items"]
     notes = None
     if (folder / "notes.json").is_file():
+        printed = json.loads((folder / "notes.json").read_text(encoding="utf-8"))["notes"]
+        _refuse_missing_borrowings(statement.ticker, lines, printed)
         lexicon = load_lexicon(data_dir("rulesets") / "gelir_kalemleri.yaml")
         notes = build_evidence(statement, load_notes(folder / "notes.json"), lexicon)
     reading = okuma_durumu(statement)
     result = compute_olcum(statement, rules(), dipnot=notes, okuma_tam=reading.okuma_tam)
-    lines = json.loads((folder / "statement.json").read_text(encoding="utf-8"))["line_items"]
     table = tablo_kalemleri(result, notes.statement(statement) if notes is not None else statement, lines)
     ratios = {}
     for name, kind in RATIOS.items():

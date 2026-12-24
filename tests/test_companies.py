@@ -9,7 +9,7 @@ from decimal import Decimal
 import pytest
 
 from saglama_engine import companies, measure, published
-from saglama_engine.api import REASONS
+from saglama_engine.api import BORROWINGS, REASONS
 from saglama_engine.cli import RATIOS, _steps
 from saglama_engine.engine import StatementError
 from saglama_engine.ir.talimat import EK_KURALLAR
@@ -69,6 +69,23 @@ def changed(tmp_path, ticker, change):
     change(data["line_items"])
     (copy / "statement.json").write_text(json.dumps(data), encoding="utf-8")
     return copy
+
+
+# the lines whose loss nothing here can notice yet: two leases that move no ratio, and one loan no note breaks down
+UNNOTICED = {("CIMSA", "ek_finansal_kiralama_borclari_kv"), ("CIMSA", "ek_finansal_kiralama_borclari_uv"),
+             ("RNPOL", "ek_finansal_borclanmalar_uv")}
+
+
+@pytest.mark.parametrize("path", FOLDERS, ids=lambda p: p.name)
+def test_a_borrowing_line_cannot_get_lost(path, tmp_path):
+    lines = json.loads((path / "statement.json").read_text(encoding="utf-8"))["line_items"]
+    for code in sorted(c for c in lines if c in BORROWINGS and lines[c]["value"]):
+        copy = changed(tmp_path / code, path.name, lambda x, code=code: x.pop(code))
+        if (path.name, code) in UNNOTICED:
+            assert measure(copy).ratios["debt"].upper <= measure(path).ratios["debt"].upper
+        else:
+            with pytest.raises(StatementError):
+                measure(copy)
 
 
 def test_one_changed_amount_changes_the_ratio(tmp_path):
