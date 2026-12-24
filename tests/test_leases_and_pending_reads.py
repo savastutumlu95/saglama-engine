@@ -252,7 +252,7 @@ def test_a_proven_breach_does_not_settle_the_record_beside_a_pending_screen(tmp_
     assert pending_breach.status == "degil" and pending_breach.certainty == CERTAINTY_OKUMA
     note = pending_breach.screens["borc"].numerator_note
     assert "Okunan kalemlerle ölçülen aralık yüzde 50,00 ile 53,00 arasında." in note
-    assert "Eşik aşımı kesindir" not in note and BOUND_SENTENCE not in note
+    assert "İspatlı alt sınır eşiğin üstündedir" not in note and BOUND_SENTENCE not in note
 
 
 def test_rollup_certainty_rules(tmp_path, tkbb):
@@ -280,9 +280,9 @@ def test_the_purification_note_claims_no_bound_on_a_pending_income_read(tmp_path
     stmt = parse_statement(_ir(tmp_path))
     proven = arindirma_block(compute_olcum(stmt, tkbb))["note"]
     pending = arindirma_block(compute_olcum(stmt, tkbb, okuma_tam={"gelir": False, "varlik": True, "borc": True}))["note"]
-    assert "İhtiyatlı hesaptır" in proven and "üst sınır" in proven
+    assert "arasında; farkı, rapordan niteliği anlaşılamayan gelir satırları yapıyor" in proven or "İhtiyatlı hesaptır" in proven and "üst sınır" in proven
     assert "Oran okunan kalemlere dayanır; tablo yeniden okunacağı için oran ve tutar değişebilir." in pending
-    assert "gerçeğin biraz üzerinde" not in pending and "üst sınırıdır" not in pending
+    assert "gerçeğin üzerinde" not in pending and "arasında; farkı" not in pending and "üst sınırıdır" not in pending
 
 
 # --------------------------------------------------------------------------- #

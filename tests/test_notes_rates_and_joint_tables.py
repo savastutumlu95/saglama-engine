@@ -6,14 +6,9 @@ fixtures only; no network."""
 from __future__ import annotations
 from decimal import Decimal
 import pytest
+from saglama_engine.engine import dipnot as D
 from saglama_engine.engine import build_evidence, compute_olcum, load_all, load_lexicon, parse_statement
-from saglama_engine.engine.dipnot import (
-    RATE_RULE_ID,
-    caption_tr,
-    clean_note_ref,
-    note_failure_reason_tr,
-    parse_notes,
-)
+from saglama_engine.engine.dipnot import RATE_RULE_ID, caption_tr, clean_note_ref, line_tr, parse_notes
 from saglama_engine.engine.statements import REQUIRED_CAPTIONS, TR_CAPTIONS, _IR_PARSER_MAP
 
 SHA = "cd" * 32
@@ -124,7 +119,6 @@ def test_failed_note_falls_back_to_the_balance_sheet_rows(tkbb, lexicon):
     assert cap["dipnot_ref"] == "" and cap["pages"] == [4]
     assert [r["category"] for r in cap["rows"]] == ["belirsiz", "uygun"]
     assert cap["warnings"] == [
-        "Dipnot 6 (Kısa Vadeli Borçlanmalar): dipnot tutarları bu kalemle otomatik eşleştirilemedi; kullanılmadı.",
         "Kısa Vadeli Borçlanmalar: dipnot yerine bilanço alt satırları kullanıldı (sayfa 4).",
     ]
     assert s.value_pct == Decimal("8.26") and s.lower_pct == Decimal("0.00")
@@ -151,11 +145,8 @@ def test_face_rows_are_gated_like_a_note(tkbb, lexicon):
     s = _olcum(tkbb, lexicon, _stmt(kisa_vadeli_borclanmalar=900), doc).screens["borc"]
     cap = s.dipnot["captions"]["kisa_vadeli_borclanmalar"]
     assert cap["usable"] is False
-    assert cap["warnings"] == [
-        "Dipnot 6 (Kısa Vadeli Borçlanmalar): dipnotta tablo bulunamadı; kullanılmadı.",
-        "Bilanço alt satırları (sayfa 4) (Kısa Vadeli Borçlanmalar): satır toplamı (826) tablo tutarına "
-        "(900) eşit değil; mutabakat doğrulanamadı, kullanılmadı.",
-    ]
+    # one sentence, whatever kept the note out (24.12.2026): «dipnotta tablo bulunamadı» was untrue beside a printed table
+    assert cap["warnings"] == ["Kısa Vadeli Borçlanmalar (900 TL): Dipnot 6 bu hesapta kullanılmadı; tutarın tamamı üst sınırda sayıldı."]
 
 
 def test_malformed_bilanco_block_is_refused():
@@ -167,25 +158,6 @@ def test_malformed_bilanco_block_is_refused():
         parse_notes(_doc("TEST", {"kv_borclanmalar": _note([("A", 1, 19)])}))
 
 
-@pytest.mark.parametrize("warnings,condensed,expected", [
-    (["heading_not_found: statement carries no reference"], True,
-     "bu kalem için dipnot bulunamadı (özet ara dönem raporu)"),
-    (["heading_not_found: no heading"], False, "bu kalem için dipnot bulunamadı"),
-    (["region_open: no following heading", "total_mismatch: note total 1 differs"], False,
-     "dipnot tutarları bu kalemle otomatik eşleştirilemedi"),
-    (["table_choice: first of 3 tables", "sum_mismatch: rows sum 1 differs"], False,
-     "dipnot tutarları bu kalemle otomatik eşleştirilemedi"),
-    (["region_open: no following heading within 4 pages"], False, "dipnot bölümünün sonu belirlenemedi"),
-    (["table_choice: first of 2 tables"], False, "dipnotta kalemi açıklayan tablo belirlenemedi"),
-    (["ambiguous_columns: more amounts (4) than columns (2) (row 'X')"], False,
-     "dipnot tablosunun sütunları güvenle okunamadı"),
-    (["ref_missing: caption-name search found note 3"], False, "dipnot bu kalemle otomatik eşleştirilemedi"),
-    ([], False, "dipnot bu kalemle otomatik eşleştirilemedi"),
-])
-def test_note_failure_reason_tr(warnings, condensed, expected):
-    assert note_failure_reason_tr(warnings, condensed) == expected
-
-
 def test_caption_names_and_note_references_render_in_turkish():
     assert caption_tr("kv_borclanmalar") == "Kısa Vadeli Borçlanmalar"
     assert caption_tr("kisa_vadeli_borclanmalar") == "Kısa Vadeli Borçlanmalar"
@@ -193,7 +165,11 @@ def test_caption_names_and_note_references_render_in_turkish():
     assert caption_tr("finansal_yatirimlar_donen") == TR_CAPTIONS["finansal_yatirimlar"]
     assert caption_tr("bilinmeyen_anahtar") == "sözlük dışı kalem"
     assert clean_note_ref("not.5") == "5" and clean_note_ref("Not 10") == "10"
+    assert clean_note_ref("22,1") == "22.1" and clean_note_ref("9,33") == "9, 33"
     assert clean_note_ref("3, 16") == "3, 16" and clean_note_ref(None) == "" and clean_note_ref("") == ""
+    assert clean_note_ref("4-9") == "4, 9" and clean_note_ref("25-c") == "25-c"        # BINBN p4; ESEN p5
+    assert line_tr("finansal_yatirimlar_duran") == "Finansal Yatırımlar, duran varlıklar" and line_tr("diger_borclar_kv") == "Diğer Borçlar, kısa vadeli"
+    assert line_tr("kv_borclanmalar") == "Kısa Vadeli Borçlanmalar" and line_tr("diger_borclar") == "Diğer Borçlar"
 
 
 def test_no_internal_identifier_or_question_mark_reaches_the_turkish_text(tkbb, lexicon):
@@ -215,11 +191,45 @@ def test_no_internal_identifier_or_question_mark_reaches_the_turkish_text(tkbb, 
     for key in list(TR_CAPTIONS) + [c for codes in _IR_PARSER_MAP.values() for c in codes]:
         assert key not in blob, key
     g = o.screens["gelir"]
-    assert "Kullanılamayan dipnot: " in g.numerator_note
-    assert ("Finansman Gelirleri: bu kalem için dipnot bulunamadı (özet ara dönem raporu); "
-            "kullanılmadı.") in g.numerator_note
+    assert "Dipnotu kullanılmayan kalemler: " in g.numerator_note
+    assert ("Finansman Gelirleri (100 TL): bu satırın dipnot numarası yok; tutarın tamamı üst sınırda "
+            "sayıldı.") in g.numerator_note
+    assert "bulunamadı" not in blob
     cap = o.screens["borc"].dipnot["captions"]["kisa_vadeli_borclanmalar"]
     assert cap["dipnot_ref"] == "" and cap["label"] == "Dipnot (numarası okunamadı)"
+
+
+@pytest.mark.parametrize("ref,lines,said", [
+    # ALKLC 30.09.2026 p4: the caption names no note, its first sub-line names Not 3
+    (None, [(250_381_618, "3"), (7_290_691, None)], "Dipnot 3 bu hesapta kullanılmadı, 7.290.691 TL tutarındaki bölümün "
+                                                    "dipnot numarası yok; tutarın tamamı üst sınırda sayıldı."),
+    # MOBTL p4: every sub-line names one; SISE p4 «9,33» are two notes
+    (None, [(257_672_309, "4")], "Dipnot 4 bu hesapta kullanılmadı; tutarın tamamı üst sınırda sayıldı."),
+    ("9, 33", [], "Dipnot 9 ve 33 bu hesapta kullanılmadı; tutarın tamamı üst sınırda sayıldı."),
+    # BAKAB p5: no number anywhere on the line
+    (None, [], "bu satırın dipnot numarası yok; tutarın tamamı üst sınırda sayıldı."),
+    (None, [(257_672_309, None)], "bu satırın dipnot numarası yok; tutarın tamamı üst sınırda sayıldı."),
+])
+def test_a_caption_without_a_read_note_says_its_amount_and_whether_it_names_a_note(tkbb, lexicon, ref, lines, said):
+    note = _note([], ref=ref, statement_value=257_672_309, reconciles=False, warnings=["heading_not_found: no heading"])
+    note["alt_satirlar"] = [{"etiket": "x", "tutar": v, "dipnot_ref": r} for v, r in lines]
+    doc = _doc("TEST", {"diger_borclar_kv": note})
+    s = _olcum(tkbb, lexicon, _stmt(diger_borclar=257_672_309), doc).screens["borc"]
+    assert f"Diğer Borçlar, kısa vadeli (257.672.309 TL): {said}" in s.numerator_note
+    assert "bulunamadı" not in s.numerator_note
+
+
+def test_an_empty_line_says_nothing(tkbb, lexicon):
+    """PATEK 30.09.2026 p5 «Finansman gelirleri -»: no note is missing."""
+    note = _note([], ref=None, statement_value=0, reconciles=False, warnings=["heading_not_found: no heading"])
+    s = _olcum(tkbb, lexicon, _stmt(), _doc("TEST", {"finansman_gelirleri": note})).screens["gelir"]
+    assert "Finansman Gelirleri" not in s.numerator_note
+
+
+def test_several_note_numbers_are_named_once_and_in_order():
+    assert D.join_note_refs(["9", "9, 33", "", "4"]) == "4, 9, 33"
+    assert D.note_refs_tr("4, 9, 33") == "4, 9 ve 33" and D.note_refs_tr("8.3") == "8.3"
+    assert D.note_label_tr(D.ORIGIN_NOTE, "9, 33") == "Dipnot 9 ve 33"
 
 
 def test_note_number_prefixes_are_normalised_in_sentences(tkbb, lexicon):
@@ -236,7 +246,7 @@ def test_usable_note_without_rows_prints_no_empty_sentence(tkbb, lexicon):
                         "diger_borclar_kv": _note([("İlişkili olmayan taraflara diğer borçlar", 300)], ref="8")})
     s = _olcum(tkbb, lexicon, _stmt(diger_borclar=300), doc).screens["borc"]
     assert "Dipnot 2.09.06:" not in s.numerator_note and ": ." not in s.numerator_note
-    assert "Dipnot 2.09.06; Dipnot 8" == s.dipnot["captions"]["diger_borclar"]["label"]
+    assert s.dipnot["captions"]["diger_borclar"]["label"] == "Dipnot 8"
 
 
 def test_joint_captions_pass_through_the_contract(tkbb, lexicon):

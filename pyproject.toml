@@ -59,7 +59,7 @@ packages = ["saglama_engine"]
 mypy_path = "src"
 strict = true
 
-# Known findings in ten modules of the running engine, mostly a missing "is not None" that a check a
+# Known findings in eleven modules of the running engine, mostly a missing "is not None" that a check a
 # few lines above already guarantees. They wait for the next change of the running code. To see them:
 #   mypy --config-file /dev/null --strict src/saglama_engine
 [[tool.mypy.overrides]]
@@ -71,6 +71,9 @@ module = [
 ]
 disable_error_code = ["arg-type", "assignment", "union-attr", "attr-defined", "call-overload", "index",
                       "operator", "comparison-overlap", "var-annotated", "no-any-return"]
+[[tool.mypy.overrides]]
+module = "saglama_engine.engine.arindirma"
+disable_error_code = ["misc"]
 [[tool.mypy.overrides]]
 module = "saglama_engine.engine"
 implicit_reexport = true

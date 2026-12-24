@@ -18,8 +18,8 @@ def lexicon():
 
 
 def test_version_and_dated_changelog(lexicon):
-    assert lexicon.version == "2026-11.v5"
-    first = lexicon.raw["changelog"][0]
+    assert lexicon.version == "2026-12.v6"
+    first = lexicon.raw["changelog"][2]  # the two notes of sürüm 6 (23. and 24.12.2026) stand above it
     assert first.startswith("04.11.2026, sürüm 5:") and "karar 58" in first
     # the dated note names the pages it was decided on
     assert "Not 47, PDF s.54" in first and "Not 4, PDF s.32" in first and "akreditiflerden" in first

@@ -171,7 +171,12 @@ def test_the_minimum_reader_is_0_4_17(tmp_path):
     assert not okuma_durumu(parse_statement(_ir(tmp_path, version="0.4.16"))).okuma_tam["borc"]
 
 
-@pytest.mark.parametrize("total_sources", [None, 9999])
+def test_two_totals_one_unit_apart_are_the_same_balance_sheet(tmp_path):
+    """24.12.2026: a statement printed in thousands rounds each total by itself; one unit between them is rounding."""
+    assert parse_statement(_ir(tmp_path, total_sources=9999)).balance_identity is True
+
+
+@pytest.mark.parametrize("total_sources", [None, 9998])
 def test_a_balance_identity_the_read_did_not_prove_withholds_the_balance_sheet_claims(tmp_path, tkbb, total_sources):
     stmt = parse_statement(_ir(tmp_path, total_sources=total_sources))
     assert stmt.balance_identity is False

@@ -129,13 +129,13 @@ def _verify_purification(move: Any, where: str) -> None:
         raise CorrectionIntegrityError(f"{where}: the rate does not move")
 
 
-_DONEM = re.compile(r"(\d{4})/(?:([369])A|(Yıllık)|(\d{2}))")
+_DONEM = re.compile(r"(\d{4})/(?:([369])A|(Yıllık)|(?:\d{2}-)?(\d{2}))")
 
 
 def donem_sonu(label: Any) -> tuple[int, int] | None:
     """(year, month) at which a period label ends: 2026/6A -> (2026, 6),
     2025/Yıllık -> (2025, 12), 2026/09 (``derive_period_label`` for a month that
-    is no quarter end) -> (2026, 9). None for anything else (never guessed)."""
+    is no quarter end) and 2026/04-09 (``special_year_label``) -> (2026, 9). None for anything else (never guessed)."""
     m = _DONEM.fullmatch(str(label or "").strip())
     if not m:
         return None
@@ -146,6 +146,14 @@ def donem_sonu(label: Any) -> tuple[int, int] | None:
         return (year, 12)
     month = int(m.group(4))
     return (year, month) if 1 <= month <= 12 else None
+
+
+def ayni_donem(a: Any, b: Any) -> bool:
+    """The same period under two labels: a special fiscal year's «2026/06» of an entry written before 24.12.2026 is the
+    page's «2026/04-06» today (``special_year_label``). A calendar label (2026/9A) equals only itself."""
+    ay = re.compile(r"(\d{4})/(?:\d{2}-)?(\d{2})")
+    x, y = ay.fullmatch(str(a or "")), ay.fullmatch(str(b or ""))
+    return a == b or bool(x and y and x.groups() == y.groups() and ("-" in str(a)) != ("-" in str(b)))
 
 
 def names_its_period(entry: dict[str, Any], donem: str) -> bool:
@@ -169,24 +177,30 @@ def published_figure_mismatches(entries: list[dict[str, Any]],
     because it corrects what was published for its own period, and it does not
     stop the export, provided its text names that period (``names_its_period``).
     The same period with another figure, an older period, an unreadable label or
-    a text that does not name its period still stops the export."""
+    a text that does not name its period still stops the export. So does a note on a record without any measurement, unless
+    the measurement was withdrawn on purpose and the note is closed."""
     out: list[str] = []
+    # a measurement withdrawn on purpose (an open «olcum_geri_cekildi») leaves its closed notes as history (YUNSA, 24.12.2026)
+    geri = set(retraction_reasons(entries))
     for e in entries:
         figure = e.get("yayimlanan")
         if not isinstance(figure, dict):
             continue
         olcum = measurements.get(e["ticker"])
+        if not olcum and e.get("status") == "kapandi" and e["ticker"] in geri and names_its_period(e, str(figure.get("donem"))):
+            continue
         if not olcum:
             out.append(f"{e['ticker']} {e['date']}: the note announces {figure}, the export publishes no measurement")
             continue
-        if olcum.get("period") != figure["donem"]:
+        ayni = ayni_donem(olcum.get("period"), figure["donem"])
+        if not ayni:
             announced, shown = donem_sonu(figure["donem"]), donem_sonu(olcum.get("period"))
             if announced is not None and shown is not None and shown > announced \
                     and names_its_period(e, figure["donem"]):
                 continue
         ratio = (olcum.get("ratios") or {}).get(figure["ekran"]) or {}
         upper = ratio.get("upper_pct", ratio.get("value_pct"))
-        if olcum.get("period") != figure["donem"] or upper is None \
+        if not ayni or upper is None \
                 or round(float(upper), 2) != round(float(figure["ust_sinir_pct"]), 2):
             out.append(f"{e['ticker']} {e['date']}: the note announces {figure['ekran']} "
                        f"{figure['ust_sinir_pct']} for {figure['donem']}, the export publishes "
@@ -260,8 +274,25 @@ def load_corrections(
             _verify_published_figure(entry["yayimlanan"], f"{where}.yayimlanan")
         if "arindirma" in entry:
             _verify_purification(entry["arindirma"], f"{where}.arindirma")
+        if "geri_cekme_sonu" in entry and (action != "olcum_geri_cekildi" or entry["status"] == "acik"
+                                           or _iso_date(entry["geri_cekme_sonu"], f"{where}.geri_cekme_sonu") <= effective_date):
+            raise CorrectionIntegrityError(f"{where}.geri_cekme_sonu: only on a closed withdrawal, and after its own date")
         if effective_date <= cutoff:
             out.append(entry)
+    return out
+
+
+def geri_cekme_araliklari(entries: list[dict[str, Any]]) -> dict[str, list[tuple[str, str]]]:
+    """ticker -> the spans [withdrawn, measured again) in which its measurement was off the site (24.12.2026).
+
+    The store records a run at every export, a withdrawn measurement's too. Those runs were never on a page, so the
+    page's history must not call them «Önceki ölçüm» (TMPOL: three lines with the very ratio the withdrawal calls
+    wrong). The span's end is the entry's own field ``geri_cekme_sonu``; an entry closed before the field existed has
+    none, and its page keeps the lines it already shows."""
+    out: dict[str, list[tuple[str, str]]] = {}
+    for e in entries:
+        if e["action"] == "olcum_geri_cekildi" and e.get("geri_cekme_sonu"):
+            out.setdefault(e["ticker"], []).append((e["date"], e["geri_cekme_sonu"]))
     return out
 
 
@@ -276,7 +307,7 @@ def retraction_reasons(entries: list[dict[str, Any]]) -> dict[str, str]:
     return {
         e["ticker"]: f"Ölçüm {_tr_tarih(e['date'])} tarihinde ihtiyaten geri çekildi. {e['ozet'] or e['gerekce']}"
         for e in entries
-        if e["action"] == "olcum_geri_cekildi" and e.get("status") not in ("geri_alindi", "kapandi")
+        if e.get("action") == "olcum_geri_cekildi" and e.get("status") not in ("geri_alindi", "kapandi")
     }
 
 

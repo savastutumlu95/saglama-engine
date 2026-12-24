@@ -234,7 +234,9 @@ CAPTIONS: tuple[CaptionSpec, ...] = (
                  # 30.06.2026 p5 close the side with the singular «TOPLAM
                  # YÜKÜMLÜLÜK VE ÖZKAYNAKLAR»; unread, the balance identity
                  # was never checked (toplam_kaynaklar not found)
-                 "toplam yukumluluk ve ozkaynaklar")),
+                 "toplam yukumluluk ve ozkaynaklar",
+                 # AHGAZ 30.09.2026 p4, TTKOM 30.09.2026 p5: «TOPLAM YÜKÜMLÜLÜKLER VE ÖZKAYNAK»
+                 "toplam yukumlulukler ve ozkaynak")),
     # ---- gelir tablosu (4C + 4E) ----
     CaptionSpec("hasilat", "gelir", None, ("hasilat", "satis gelirleri", "hasilat, net",
                                           "net satislar", "net satis gelirleri", "satis gelirleri (net)",

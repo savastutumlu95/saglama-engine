@@ -73,7 +73,7 @@ def test_face_derivatives_enter_the_lower_bound_of_both_balance_screens():
     assert (borc.lower_pct, borc.value_pct) == (Decimal("3.00"), Decimal("23.00"))
     assert "Tablodaki türev araçlar satırı 50 TL ispatlı mahzurlu (Rehber 5.1); alt sınıra eklendi." \
         in varlik.numerator_note
-    assert "Tablodaki türev araçlar satırı 30 TL ispatlı mahzurlu (Rehber 4.1); alt sınıra eklendi." \
+    assert "Tablodaki türev araçlar satırı 30 TL ispatlı mahzurlu (Rehber 6.1); alt sınıra eklendi." \
         in borc.numerator_note
     # the lower bound is no longer 0, so the «alt sınır yüzde 0» sentence is gone
     assert "alt sınır yüzde 0" not in varlik.numerator_note + borc.numerator_note

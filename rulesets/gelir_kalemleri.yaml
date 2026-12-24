@@ -25,6 +25,8 @@
 #               (sürüm 4). unless'ten farkı: sınıfı "uygun"a çevirmez; kural satırla
 #               eşleşmemiş sayılır ve karar satırla eşleşen öteki kurallara kalır (hiçbiri
 #               eşleşmiyorsa satır belirsizdir). Yalnız etikette aranır, dipnotta aranmaz.
+#   unless_except : unless parçasının başka anlama geldiği söz öbekleri (sürüm 6): parça yalnız
+#               bu öbeğin içinde geçiyorsa sınıfı çevirmez («yatırım fonları katılım belgeleri»)
 #   match_footnote : yalnız "uygun" kurallarda; satır adı bir kalem adlandırmıyorsa
 #               (yalnız "diğer" gibi genel sözcükler ya da çıplak "banka kredileri"),
 #               satırın kendi dipnot açıklaması bu kuralın parçasını taşıyor ve başka
@@ -39,10 +41,12 @@
 # üzerinde parça araması ile yapılır. Türkçe büyük İ küçük i, büyük I küçük ı olur.
 
 sozluk_id: gelir_kalemleri
-version: "2026-11.v5"
+version: "2026-12.v6"
 status: active
 
 changelog:
+  - "24.12.2026, sürüm 6: bankanın türü yazılmayan promosyon geliri belirsizdir (ORGE, VAKKO, SUWEN 30.09.2026); «VİOP» türev piyasasıdır (CEMZY 30.09.2026, PDF s.26); borç tablosundaki türev satırının maddesi 6.1'dir."
+  - "23.12.2026, sürüm 6: beş düzeltme ve bir yeni kural; her biri belgenin sayfasıyla. «Katılım faiz geliri» katılım ile faizi birlikte adlandırdığı için belirsizdir (DOFRB 30.09.2026, PDF s.43). «Antrepoculuk» sözcüğündeki «repo» repo işlemi değildir (EGGUB 30.09.2026, PDF s.16). «Kur geliri» kur farkı geliridir (BRKSN 30.09.2026, PDF s.49). «Karşılığı iptali» ve «karşılıkları iptali», konusu kalmayan karşılıkla aynı kalemdir (POLHO 30.09.2026 Not 17; BUCIM Not 26, PDF s.43). «Yatırım fonları katılım belgeleri» fon payıdır, katılım esaslı fon olduğunu göstermez (GLYHO 30.09.2026 Not 7, PDF s.30). Yeni kural verilen_kredi: bir bankanın ya da finansman şirketinin müşterisine verdiği kredi, kredi kartı alacağıyla aynı satırda da yazılsa, belirsizdir (SAHOL 30.09.2026 Not 9, PDF s.27). 24.12.2026 ekleri, hepsi basılı yazılış: araya para birimi giren vadeli mevduat («vadeli TL mevduat», ALARK, BRLSM, FRMPL, MOBTL) ispatlı faizlidir; «gecikmiş tahsilatlardan kaynaklı faiz geliri» gecikme faizidir ve belirsizdir (OYAKC s.43); «(TFRS- 16)» ve «kullanım hakkı yükümlükleri» kiralama borcudur (CITAS, YIGIT, ALBTN); «İngbank» ve «Finans Bank» konvansiyonel bankadır (SNICA)."
   - "04.11.2026, sürüm 5: kiralama kuralı satırın kendi açıklamasını da okur (karar 58, 04.11.2026; yöntem sahibinin yetkisiyle). Kendi açıklaması kiralama yükümlülüğü olduğunu söyleyen satır kiralama borcudur: etiketi «Kullanım hakkı yükümlülüğü» (ya da «Kullanım hakkı varlıklarına ilişkin yükümlülükler») olan satır, ve adı bir kalem adlandırmayan satırın kendi yıldız açıklaması bunu söylüyorsa o satır. Örnekler: «Kullanım hakkı yükümlülüğü (*)» satırları, açıklaması «TFRS 16 Kiralama işlemleri standardı kapsamında kaydedilen taşıt kira sözleşmelerine … ödenecek kira bedellerinden oluşmaktadır» (GOLDA 30.09.2026, Not 47, PDF s.54); «Diğer mali borçlar (uzun vadeli) (**) 30.509.754», açıklaması «Kullanım hakkı yükümlülüklerinden oluşmaktadır.» (BTCIM 30.06.2026, Not 4, PDF s.32). Açıklama kiralamanın yanında başka bir kalemi de adlandırıyorsa satır belirsiz kalır: «Diğer mali borçlar (kısa vadeli) (*)», açıklaması «Kullanım hakkı yükümlülükleri ve akreditiflerden oluşmaktadır.» (aynı sayfa). Dayanak: Rehber 6.2 «kiralama işlemlerinden borçlar»; tablo okuyucusu aynı ifadeyi bilançoda zaten kiralama sayıyordu."
   - "04.11.2026, sürüm 4: kurallara exclude alanı eklendi: etikette bu parçalardan biri varsa kural o satıra hiç uygulanmaz (sınıfı uygun'a çevirmez). Açıkça «faiz geliri» yazan satır finansal yatırım kuralına takılmaz, faiz kuralıyla ispatlı mahzurlu sayılır (Rehber 4.1). Örnek: «Finansal yatırımlar faiz geliri 33.523» (THYAO 30.06.2026, Not 25, PDF s.50) önceden iki kural çatıştığı için belirsiz kalıyordu. «Faiz dışı» yazan satır faiz kuralıyla eşleşmez. Örnek: «Bankalardan elde edilen faiz dışı gelirler 971» (THYAO 30.06.2026, Not 24, PDF s.49) önceden ispatlı mahzurlu sayılıyordu. Böyle satır başka kurala uymuyorsa belirsiz kalır: alt sınıra girmez, üst sınırda tutulur. Dayanak: üçüncü göz incelemesi, 04.11.2026."
   - "17.10.2026, sürüm 3: katılım ifadesi bir satırı yalnız satırın tamamını kapsıyorsa uygun sınıfına çevirir. Etiketi iki kalemi birlikte adlandıran satır (ör. «vadeli mevduat ile katılım hesabı») ve açıklaması tutarı katılım bankaları ile başka bankalar arasında bölen satır belirsiz kalır: üst sınırda tutulur, alt sınıra girmez. Aynı dipnot kaleminde eksi tutarla gösterilen uygun satır (ör. ertelenmiş finansal kiralama borçları) aynı kalemin uygun satırlarından düşülür."
@@ -94,7 +98,9 @@ rules:
     unless: ["faizsiz", "kâr pay", "kar pay", "katılım hesa", "katılma hesa", "katılım banka", "katılım esaslı", "kira sertifika", "sukuk"]
     # sürüm 4: «faiz dışı gelirler» faizi değil, faiz olmayanı adlandırır; kural bu satıra
     # uygulanmaz (uygun'a da çevrilmez). THYAO 30.06.2026 Not 24, PDF s.49.
-    exclude: ["faiz dışı"]
+    # sürüm 6 (23.12.2026): «Katılım Faiz Geliri» katılım ile faizi birlikte adlandırır; başlıktaki
+    # kural gereği satır belirsiz kalır. DOFRB 30.09.2026, PDF s.43 (tek finansman geliri satırı).
+    exclude: ["faiz dışı", "katılım faiz"]
     priority: 0
     basis:
       - source: rehber
@@ -122,7 +128,9 @@ rules:
   - id: vadeli_mevduat
     category: faiz
     screens: [gelir, varlik]
-    match: ["vadeli mevduat", "vadeli hesap", "vadeli banka", "mevduat faiz", "bloke mevduat"]
+    # sürüm 6 (24.12.2026): para birimi iki sözcüğün arasına da yazılır: «- vadeli TL mevduat» (ALARK s.31, BRLSM s.21,
+    # FRMPL, MOBTL s.23, 30.09.2026).
+    match: ["vadeli mevduat", "vadeli hesap", "vadeli banka", "mevduat faiz", "bloke mevduat", "vadeli tl mevduat", "vadeli türk lirası mevduat", "vadeli döviz mevduat", "vadeli yabancı para mevduat", "vadeli abd doları mevduat", "vadeli usd mevduat", "vadeli avro mevduat", "vadeli euro mevduat", "vadeli eur mevduat"]
     unless: ["katılım hesa", "katılma hesa", "katılım banka", "kâr pay", "kar pay", "katılım esaslı"]
     priority: 1
     basis:
@@ -169,6 +177,9 @@ rules:
     category: faiz
     screens: [gelir, varlik]
     match: ["repo"]
+    # sürüm 6 (23.12.2026): «Antrepoculuk» sözcüğündeki «repo» repo işlemi değildir.
+    # EGGUB 30.09.2026 Not 4 b), PDF s.16 («Ege Gübre Özel Antrepoculuk Tahmil Tahliye Ltd. Şti.»).
+    exclude: ["antrepo"]
     priority: 0
     basis:
       source: rehber
@@ -216,19 +227,26 @@ rules:
   - id: turev
     category: faiz
     screens: [gelir, varlik, borc]
-    match: ["türev", "forward", "swap", "opsiyon", "vadeli işlem", "future", "vadeli döviz", "vadeli alım satım"]
+    # sürüm 6 (24.12.2026): VİOP, Vadeli İşlem ve Opsiyon Piyasası'dır («Viop Gelirleri», CEMZY 30.09.2026 Not 14 s.26)
+    match: ["türev", "forward", "swap", "opsiyon", "vadeli işlem", "viop", "vi̇op", "future", "vadeli döviz", "vadeli alım satım"]
     priority: 1
     basis:
       - source: rehber
         clause: "4.1"
         pdf_page: 9
-        screens: [gelir, borc]
+        screens: [gelir]
         quote: "Standart madde 2.7’de belirtildiği üzere future, forward, opsiyon, swap ve diğer her türlü türev araçlardan kaynaklı gelirler de katılım finansı ilkelerine uygun olmayan gelirlerdir."
       - source: rehber
         clause: "5.1"
         pdf_page: 10
         screens: [varlik]
         quote: "türev araç pozisyonları ve tüm kripto varlıklar, katılım esaslı olmayan ortaklık payları ve fonlar, katılım finansı ilkelerine uygun olmayan varlıklar olarak değerlendirilir."
+      # borç oranında 4.1 değil 6.1 (24.12.2026): 4.1 gelir maddesidir
+      - source: rehber
+        clause: "6.1"
+        pdf_page: 11
+        screens: [borc]
+        quote: "içinde faiz barındıran tüm ilişkili veya ilişkili olmayan taraflara borçlar Standart hükümleri çerçevesinde katılım finansı ilkelerine uygun olmayan borçlar olarak değerlendirilir."
     note: "Korunma amaçlı olsa da türev geliri ve türev pozisyonu mahzurlu sayılır."
 
   - id: kripto
@@ -285,7 +303,7 @@ rules:
   - id: konvansiyonel_banka
     category: faiz
     screens: [borc, varlik]
-    match: ["akbank", "garanti bankası", "garanti bbva", "iş bankası", "işbank", "yapı kredi", "yapı ve kredi", "ziraat bankası", "t.c. ziraat", "halkbank", "halk bankası", "vakıfbank", "vakıflar bankası", "qnb", "finansbank", "denizbank", "türk ekonomi bankası", "ing bank", "hsbc", "şekerbank", "odeabank", "odea bank", "fibabanka", "anadolubank", "burgan bank", "icbc", "alternatif bank", "alternatifbank", "citibank", "eximbank", "tskb", "sınai kalkınma bankası", "iller bankası", "kalkınma ve yatırım bankası", "aktif yatırım bankası", "deutsche bank", "jp morgan", "jpmorgan", "bnp paribas", "société générale", "societe generale", "unicredit", "standard chartered", "ebrd", "avrupa imar ve kalkınma bankası"]
+    match: ["akbank", "garanti bankası", "garanti bbva", "iş bankası", "işbank", "yapı kredi", "yapı ve kredi", "ziraat bankası", "t.c. ziraat", "halkbank", "halk bankası", "vakıfbank", "vakıflar bankası", "qnb", "finansbank", "finans bank", "denizbank", "türk ekonomi bankası", "ing bank", "ingbank", "hsbc", "şekerbank", "odeabank", "odea bank", "fibabanka", "anadolubank", "burgan bank", "icbc", "alternatif bank", "alternatifbank", "citibank", "eximbank", "tskb", "sınai kalkınma bankası", "iller bankası", "kalkınma ve yatırım bankası", "aktif yatırım bankası", "deutsche bank", "jp morgan", "jpmorgan", "bnp paribas", "société générale", "societe generale", "unicredit", "standard chartered", "ebrd", "avrupa imar ve kalkınma bankası"]
     priority: 1
     basis:
       - source: rehber
@@ -361,7 +379,9 @@ rules:
   - id: kur_farki
     category: uygun
     screens: [gelir]
-    match: ["kur fark", "kambiyo kâr", "kambiyo kar", "kambiyo gelir", "döviz kuru fark"]
+    # sürüm 6 (23.12.2026): «kur geliri» kur farkı geliridir. BRKSN 30.09.2026, PDF s.49
+    # («Faaliyetlerden elde edilen kur geliri»).
+    match: ["kur fark", "kur gelir", "kambiyo kâr", "kambiyo kar", "kambiyo gelir", "döviz kuru fark"]
     priority: 0
     basis:
       source: rehber
@@ -419,7 +439,9 @@ rules:
   - id: karsilik_iptali
     category: uygun
     screens: [gelir]
-    match: ["konusu kalmayan", "karşılık iptal", "karşılıkların iptal", "iptal edilen karşılık", "karşılık gelir"]
+    # sürüm 6 (23.12.2026): «karşılığı iptali», «karşılıkları iptal gelirleri» aynı kalemin k/ğ yumuşamalı
+    # yazımıdır. POLHO 30.09.2026 Not 17 («Stok değer düşüklüğü karşılığı iptali»), BUCIM Not 26, PDF s.43.
+    match: ["konusu kalmayan", "karşılık iptal", "karşılığı iptal", "karşılıkları iptal", "karşılıkların iptal", "iptal edilen karşılık", "karşılık gelir"]
     priority: 0
     basis:
       source: rehber
@@ -530,16 +552,19 @@ rules:
       quote: "SGK prim gelirleri"
 
   - id: promosyon
-    category: uygun
+    # sürüm 6 (24.12.2026): Rehber yalnız katılım bankasından alınan promosyonu sayar. Bankanın türü satırda yazmıyorsa satır
+    # belirsizdir (ORGE Not 23 s.30, VAKKO Not 17 s.30, SUWEN Not 30 s.41, 30.09.2026; üç form da D-6'ya 0 yazıyor).
+    category: belirsiz
     screens: [gelir]
     match: ["promosyon"]
+    unless: ["katılım banka"]
     priority: 0
     basis:
       source: rehber
       clause: "4.2"
       pdf_page: 10
       quote: "katılım bankalarından alınan promosyon gelirleri"
-    note: "Rehber, katılım bankası promosyonunu sayar. Promosyonu veren bankanın türü etiketten görünmüyorsa şirket beyanı ile doğrulanmalıdır."
+    note: "Rehber, katılım bankası promosyonunu sayar. Promosyonu veren bankanın türü etiketten görünmüyorsa satır belirsizdir; şirketin formu D-6 satırında tutar yazıyorsa hakem kararıyla uygun sayılır."
 
   - id: musteri_pesinat
     category: uygun
@@ -676,6 +701,28 @@ rules:
       clause: "5.2"
       pdf_page: 11
       quote: "tutarlar ve kredi kartları ve borsada işlem görsün veya görmesin katılım finansı ilkelerine uygun faaliyet gösteren ortaklık payları ve katılım esaslı fonlardır."
+    note: >
+      Kural, satıcının kredi kartı satışından doğan alacağı içindir. «Finans Sektörü
+      Faaliyetlerinden Alacaklar» kaleminde aynı ad bir bankanın müşterisine açtığı krediyi
+      anlatır; motor bu kalemde satırı belirsiz sayar (sürüm 6, 23.12.2026; engine/dipnot.py
+      BANKA_ALACAK_KALEMI). KCHOL 30.09.2026 Not 9, PDF s.41.
+
+  # sürüm 6 (23.12.2026): bir bankanın ya da finansman şirketinin müşterisine verdiği kredi. Etiket krediyi
+  # verenin katılım bankası olup olmadığını göstermez; satır belirsiz kalır. Kredi kartı alacağıyla aynı
+  # satırda yazıldığında tutar kalemlere bölünmediği için satır yine belirsizdir (SAHOL 30.09.2026 Not 9,
+  # PDF s.27, «Tüketici kredileri ve kredi kartı alacakları»). Belge krediyi veren konvansiyonel bankayı ya da
+  # finansman şirketini adlandırıyorsa satır konvansiyonel_banka kuralıyla mahzurlu sayılır.
+  - id: verilen_kredi
+    category: belirsiz
+    screens: [varlik]
+    match: ["tüketici kredi", "verilen kredi", "krediler ve avans", "ticari kredi", "konut kredi", "taşıt kredi"]
+    priority: 1
+    basis:
+      source: rehber
+      clause: "5.1"
+      pdf_page: 10
+      quote: "faiz barındıran diğer her türlü finansal araçlardaki tutarlar"
+    note: "Krediyi veren kuruluşun türü etiketten görünmez; karar şirketin beyanına bağlıdır."
 
   - id: yasal_zorunlu_tutar
     category: uygun
@@ -694,7 +741,8 @@ rules:
     # sürüm 5 (karar 58, 04.11.2026): «kullanım hakkı yükümlülüğü» kiralama yükümlülüğünün TFRS 16'daki adıdır;
     # adı bir kalem adlandırmayan satır kendi açıklamasından da tanınır (match_footnote). Açıklama başka bir
     # kalemi de adlandırıyorsa («… ve akreditiflerden») satır belirsiz kalır.
-    match: ["kiralama", "kira yükümlülük", "kiralama yükümlülük", "kira borç", "kira sözleşme", "tfrs 16", "kullanım hakkı yükümlülü", "kullanım hakkı varlıklarına ilişkin yükümlülü"]
+    # sürüm 6 (24.12.2026): aynı adın basımdaki iki yazılışı: «(TFRS- 16)» (CITAS, YIGIT), «Yükümlükleri» (ALBTN s.26)
+    match: ["kiralama", "kira yükümlülük", "kiralama yükümlülük", "kira borç", "kira sözleşme", "tfrs 16", "tfrs- 16", "tfrs-16", "tfrs - 16", "kullanım hakkı yükümlülü", "kullanım hakkı yükümlük", "kullanım hakkı varlıklarına ilişkin yükümlülü"]
     match_footnote: true
     priority: 1
     basis:
@@ -781,7 +829,8 @@ rules:
   - id: gecikme_faizi
     category: belirsiz
     screens: [gelir]
-    match: ["gecikme faiz", "temerrüt faiz", "gecikme zam", "vadesi geçmiş", "vadesi geçen"]
+    # sürüm 6 (24.12.2026): «Gecikmiş tahsilatlardan kaynaklı faiz geliri» satış bedelinin gecikme faizidir (OYAKC 30.09.2026 s.43)
+    match: ["gecikme faiz", "temerrüt faiz", "gecikme zam", "vadesi geçmiş", "vadesi geçen", "gecikmiş tahsilat"]
     priority: 1
     basis:
       source: rehber
@@ -795,6 +844,9 @@ rules:
     screens: [gelir, varlik]
     match: ["likit fon", "para piyasası", "yatırım fonu", "yatırım fonları", "fon katılma pay", "fon pay", "borçlanma araçları fonu", "serbest fon", "b tipi", "değişken fon"]
     unless: ["katılım", "katılma fonu"]
+    # sürüm 6 (23.12.2026): «yatırım fonları katılım belgeleri» fonun pay belgesidir, katılım esaslı fon demek
+    # değildir; satır belirsiz kalır. GLYHO 30.09.2026 Not 7, PDF s.30.
+    unless_except: ["katılım belge"]
     priority: 1
     basis:
       - source: rehber

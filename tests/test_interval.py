@@ -314,8 +314,9 @@ def test_unreconciled_note_is_ignored(tkbb, lexicon):
     assert s.lower_pct == Decimal("0.00") and s.status == "beyana_bagli"
     cap = s.dipnot["captions"]["kisa_vadeli_borclanmalar"]
     assert cap["usable"] is False and cap["reconciles"] is False and cap["rows"] == []
-    # the failure is worded as the reading's, never as a defect of the company's note
-    assert any("otomatik eşleştirilemedi" in w for w in cap["warnings"])
+    # one sentence: the note is not used and the whole amount counts, never a defect of the company's note
+    assert cap["warnings"] == [f"Kısa Vadeli Borçlanmalar (5.000 TL): {w}; tutarın tamamı üst sınırda sayıldı." for w in (
+        f"Dipnot {cap['dipnot_ref']} bu hesapta kullanılmadı" if cap["dipnot_ref"] else "bu satırın dipnot numarası yok",)]
 
 
 def test_reconciliation_claim_is_verified_not_trusted(tkbb, lexicon):
@@ -323,7 +324,8 @@ def test_reconciliation_claim_is_verified_not_trusted(tkbb, lexicon):
     notes = _notes("TEST", "kv_borclanmalar", rows, statement_value=4999)   # rows do not add up
     s = _olcum(tkbb, lexicon, _stmt(kisa_vadeli_borclanmalar=4999), notes).screens["borc"]
     assert s.lower_pct == Decimal("0.00")
-    assert any("mutabakat doğrulanamadı" in w for w in s.dipnot["captions"]["kisa_vadeli_borclanmalar"]["warnings"])
+    cap = s.dipnot["captions"]["kisa_vadeli_borclanmalar"]
+    assert not cap["usable"] and "(4.999 TL)" in cap["warnings"][0] and cap["warnings"][0].endswith("tutarın tamamı üst sınırda sayıldı.")
 
 
 def test_note_that_disagrees_with_the_statement_caption_is_ignored(tkbb, lexicon):
@@ -331,7 +333,8 @@ def test_note_that_disagrees_with_the_statement_caption_is_ignored(tkbb, lexicon
     s = _olcum(tkbb, lexicon, _stmt(kisa_vadeli_borclanmalar=6000),         # statement says 6000
                _notes("TEST", "kv_borclanmalar", rows)).screens["borc"]
     assert s.lower_pct == Decimal("0.00") and s.value_pct == Decimal("60.00")
-    assert any("eşit değil" in w for w in s.dipnot["captions"]["kisa_vadeli_borclanmalar"]["warnings"])
+    cap = s.dipnot["captions"]["kisa_vadeli_borclanmalar"]
+    assert not cap["usable"] and "(6.000 TL)" in cap["warnings"][0]          # the statement's amount, not the note's
 
 
 def test_notes_for_another_period_or_document_are_unusable(tkbb, lexicon):
@@ -402,9 +405,11 @@ def test_arindirma_uses_upper_bound_and_says_so(tkbb, lexicon):
     g = o.screens["gelir"]
     assert (g.lower_pct, g.value_pct) == (Decimal("4.17"), Decimal("12.50"))
     block = arindirma_block(o)
-    assert set(block) == {"oran_pct", "method", "note"}
+    # 24.12.2026: a single undecided row of 3 points or more also gives both ends in figures (the row counted / not counted)
+    assert set(block) == {"oran_pct", "method", "note", "alt_pct", "satirsiz_pct"}
     assert block["oran_pct"] == 12.5 and block["method"] == "temettu"
-    assert "üst sınırıdır (alt sınır yüzde 4,17)" in block["note"]
+    assert block["alt_pct"] == 4.17
+    assert "O satır sayılmazsa oran en çok yüzde 4,17 olur." in block["note"]
     data = _stmt(finansman_gelirleri=200)                                        # 1.96 %, uygun
     data["adjustments"] = {code: {"total": 0, "basis": "beyan", "exhaustive": True} for code in "BD"}
     exact = compute_olcum(parse_statement(data), tkbb)
@@ -447,4 +452,4 @@ def test_note_made_only_of_total_rows_is_not_evidence(tkbb, lexicon):
     s = _olcum(tkbb, lexicon, data, notes).screens["varlik"]
     cap = s.dipnot["captions"]["finansal_yatirimlar"]
     assert cap["usable"] is False and cap["rows"] == []
-    assert any("yalnız toplam satırı" in w for w in cap["warnings"])
+    assert cap["warnings"][0].startswith("Finansal Yatırımlar, dönen varlıklar (534.129.977 TL): ")

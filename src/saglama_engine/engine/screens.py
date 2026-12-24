@@ -56,8 +56,9 @@ bounds are rounded the same way.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
@@ -68,18 +69,26 @@ from .dipnot import (
     FOOTNOTE_NOTE_TR,
     DipnotEvidence,
     ScreenEvidence,
+    clean_note_ref,
     empty_dipnot_block,
     format_amount_tr,
     format_pct_tr,
+    normalise_label,
+    caption_tr,
+    note_label_tr,
+    note_not_used_tr,
+    note_refs_tr,
     rate_rule_enabled,
 )
 from .errors import (
     InconsistentAdjustmentError,
     MarketCapError,
+    StatementError,
     ZeroDenominatorError,
 )
 from .rulesets import Ruleset, Screen
 from .statements import (
+    _IR_PARSER_MAP,
     BORC_SUSPECTS,
     EXTRA_LIABILITY_CAPTIONS,
     GELIR_SUSPECTS,
@@ -91,6 +100,7 @@ from .statements import (
     MarketCap,
     ParsedStatement,
     _exact_sum,
+    _parser_codes,
 )
 from ..ir import kaynak
 
@@ -249,6 +259,9 @@ class OlcumResult:
     sources: tuple[dict[str, Any], ...] = ()
     certainty: str = CERTAINTY_KESIN       # beyana_bagli when the roll-up is undecided
     beyana_bagli_screens: tuple[str, ...] = ()
+    # the company's declared income outside the principles, when it alone makes the result depend on the declaration
+    # (engine/beyan_siniri.py faaliyet_geliri_baglar, 24.12.2026): share and the two ends with it, in per cent
+    faaliyet_geliri: dict[str, Any] | None = None
 
     @property
     def kaynak_turu(self) -> str:
@@ -279,6 +292,8 @@ class OlcumResult:
         }
         if self.sources and self.kaynak_turu != kaynak.IR:
             out["kaynak_turu"] = self.kaynak_turu
+        if self.faaliyet_geliri:
+            out["faaliyet_geliri"] = dict(self.faaliyet_geliri)
         return out
 
 
@@ -483,7 +498,20 @@ def _bound_note(kind: str, uses: dict[str, _AdjUse], tam: bool = True) -> tuple[
 # --------------------------------------------------------------------------- #
 # dipnot evidence -> Turkish sentences
 # --------------------------------------------------------------------------- #
-def _dipnot_sentences(ev: ScreenEvidence | None, unit: str | None, exact: bool, tam: bool = True) -> str:
+def row_source_tr(c: Any, r: Any, kind: str) -> str:
+    """Where a row stands: «Dipnot 7», or «Bilanço (sayfa 4)» for a line the balance sheet prints and the note does not
+    (KONKA, DYOBY, GOLDA, ISSEN 30.09.2026: «Dipnot 9» named an amount of Note 6)."""
+    if r.bilanco:
+        return f"{'Gelir tablosu' if kind == 'gelir' else 'Bilanço'} (sayfa {r.bilanco})"
+    return note_label_tr("dipnot", r.dipnot) if r.dipnot else c.label
+
+
+def _row_class_tr(r: Any) -> str:
+    return "alt sınırdan düşüldü" if (r.talimat or {}).get("dagitilmayan") else CATEGORY_LABEL_TR[r.category]
+
+
+def _dipnot_sentences(ev: ScreenEvidence | None, unit: str | None, exact: bool, tam: bool = True,
+                      kiralama: Mapping[str, Decimal] | None = None) -> str:
     """What the notes proved, dipnot by dipnot; or the honest absence.
 
     ``exact``: the lower bound is already settled elsewhere (an exhaustive
@@ -503,21 +531,27 @@ def _dipnot_sentences(ev: ScreenEvidence | None, unit: str | None, exact: bool, 
         return ("Dipnot kanıtı yok; " if tam else "Dipnotlar bu okumaya alınmadı; ") + zero
     parts: list[str] = []
     for c in ev.captions.values():
-        if not c.usable or not c.rows:
-            continue
-        bits = [
-            f"{r.label} {format_amount_tr(r.value, unit)} {CATEGORY_LABEL_TR[r.category]}"
-            for r in c.rows[:_MAX_NOTE_ROWS]
-        ]
-        extra = len(c.rows) - _MAX_NOTE_ROWS
-        if extra > 0:
-            bits.append(f"ve {extra} satır daha")
-        parts.append(f"{c.label}: " + "; ".join(bits) + ".")
+        # a row that is empty this period enters no ratio and says nothing
+        rows = [r for r in c.rows if r.value] if c.usable else []
+        shown, extra = rows[:_MAX_NOTE_ROWS], len(rows) - _MAX_NOTE_ROWS
+        groups: dict[str, list[str]] = {}
+        for r in shown:
+            groups.setdefault(row_source_tr(c, r, ev.kind), []).append(
+                f"{r.label} {format_amount_tr(r.value, unit)} {_row_class_tr(r)}")
+        for n, (label, bits) in enumerate(groups.items(), 1):
+            if extra > 0 and n == len(groups):
+                bits.append(f"ve {extra} satır daha")
+            said = f"{label}: " + "; ".join(bits) + "."
+            # the same words for a second line of the statement (FADE Not 47): that line is named
+            parts.append(said if said not in parts else f"{label}, {caption_tr(c.caption)}: " + "; ".join(bits) + ".")
     # one line per distinct reason: two borrowing rows of one caption that cite
     # the same note (EKSUN note 4) give the same sentence
-    unusable = list(dict.fromkeys(w for c in ev.captions.values() if not c.usable for w in c.warnings))
+    kullanilan = frozenset(p for c in ev.captions.values() if c.usable for r in c.rows if not r.bilanco
+                           for p in (r.dipnot or c.dipnot_ref).split(", ") if p)
+    unusable = list(dict.fromkeys(note_not_used_tr(u, unit, (kiralama or {}).get(u.kod, Decimal(0)), kullanilan, tam)
+                                  for c in ev.captions.values() for u in c.kullanilmayan))
     if unusable:
-        parts.append("Kullanılamayan dipnot: " + " ".join(unusable))
+        parts.append("Dipnotu kullanılmayan kalemler: " + " ".join(unusable))
     if not ev.has_usable and not exact:
         parts.append("Kullanılabilir dipnot kanıtı yok; " + zero)
     return " ".join(parts)
@@ -569,6 +603,259 @@ def net_gross_sentence(ev: ScreenEvidence | None, unit: str | None) -> str:
     return " ".join(parts)
 
 
+_EK_SONUC = "tutar belirsiz sayıldı, üst sınıra eklendi ve alt sınıra girmedi."
+
+
+def ek_suphe_sentence(stmt: ParsedStatement, kind: str) -> str:
+    """The amounts the statement itself names outside the form's lines, one
+    sentence each (ir/talimat.py ``EK_KURALLAR``): where they stand, how much, and
+    that they widen the range only upwards."""
+    parts = []
+    for x in stmt.ek_suphe:
+        if x.get("ekran") != kind:
+            continue
+        where = f"Dipnot {note_refs_tr(clean_note_ref(x['dipnot']))} (sayfa {x['sayfa']})" if x.get("dipnot") else f"Belge (sayfa {x['sayfa']})"
+        amount = format_amount_tr(Decimal(str(x["value"])), stmt.unit)
+        if x["kural"] == "hasilat_ici_faiz":
+            parts.append(f"{where} hasılatın içinde «{x['label']}» adıyla {amount} gösteriyor. Beyan formunda bu satırın "
+                         f"ayrı bir yeri yok; {_EK_SONUC}")
+        elif x["kural"] == "imtiyaz_varligi":
+            # off a note the amount is the balance sheet's current and non-current line together (ENJSA, AKFIS, ARASE p3: no
+            # single line prints it, last readers 24.12.2026)
+            place, two = (where, "") if x.get("dipnot") else (f"Finansal tablo (sayfa {x['sayfa']})", "dönen ve duran varlıklarda toplam ")
+            parts.append(f"{place} «{x['label']}» adıyla {two}{amount} gösteriyor. Beyan formunda "
+                         f"bu satırın ayrı bir yeri yok; {_EK_SONUC}")
+        elif x["kural"] == "donem_ici_netlesme":
+            place = where if x.get("dipnot") else f"Finansal tablo (sayfa {x['sayfa']})"
+            son = "üst sınırın payına ve paydasına geri eklendi, alt sınırın payına girmedi."
+            if x.get("yol") == "iki_rapor":
+                ay = _ay_adi(int(x["once_donem"][5:7]))
+                parts.append(f"{place} «{x['label']}» satırında, {ay} raporunun (sayfa {x['once_sayfa']}) ilk yarı için yazdığı gelirin "
+                             f"{amount} tutarındaki bölümü aynı tutarda bir giderle birlikte düşülmüş. Tutar {son}")
+                continue
+            if x.get("yol") == "form":
+                dokuz, ilk = (format_amount_tr(Decimal(str(x[k])), stmt.unit) for k in ("dokuz_ay", "ilk_yari"))
+                parts.append(f"{place} «{x['label']}» satırını dokuz ayda {dokuz} yazıyor; şirketin {_form_donemi(x['form_donem'])} "
+                             f"formunda ilk yarı için {ilk} vardı. Aradan eksilen {amount} {son}")
+                continue
+            parts.append(f"{place} «{x['label']}» satırını son üç ayda eksi {amount} gösteriyor; dokuz aylık tutar, ilk yarıda yazılan "
+                         "geliri bu kadar küçültüyor. Tutar üst sınırın payına ve paydasına geri eklendi, alt sınırın payına girmedi.")
+        elif x["kural"] == "finansman_kurulusuna_borc" and x.get("tur"):
+            what = {"akreditif": "akreditif borcu", "banka_akreditifi": "bankalara akreditif borcu",
+                    "tedarikci_finansmani": "tedarikçi finansmanı borcu"}[x["tur"]]
+            parts.append(f"{where} ticari borçların {amount} tutarındaki bölümünün {what} olduğunu yazıyor. Beyan formunda "
+                         f"ticari borçların ayrı bir yeri yok; {_EK_SONUC}")
+        elif x["kural"] == "faizli_ticari_borc" and x.get("tur") == "cari_hesap":       # DGATE 30.09.2026 Not 37 p42
+            parts.append(f"{where} ticari borçların {amount} tutarındaki bölümünün cari hesapta durduğunu ve cari hesaplara faiz "
+                         f"işletildiğini yazıyor. Beyan formunda ticari borçların ayrı bir yeri yok; {_EK_SONUC}")
+        elif x["kural"] == "faizli_ticari_borc" and x.get("oran"):
+            parts.append(f"{where} ticari borçların {amount} tutarındaki bölümünün yıllık {x['oran']} faiz taşıdığını yazıyor. Beyan "
+                         f"formunda ticari borçların ayrı bir yeri yok; {_EK_SONUC}")
+        elif x["kural"] == "faizi_sahipsiz_ticari_borc":
+            paid = format_amount_tr(Decimal(str(x["faiz_gideri"])), stmt.unit)
+            parts.append(f"{where} «{x['label']}» satırında {amount} ticari borç gösteriyor. Şirket aynı ilişkili tarafa {paid} faiz "
+                         f"gideri yazıyor (sayfa {x['faiz_sayfa']}), hangi borca ait olduğunu yazmıyor; {_EK_SONUC}")
+        elif x["kural"] == "finansman_kurulusuna_borc":
+            parts.append(f"{where} ticari borçların {amount} tutarındaki bölümünün finansman kuruluşlarına borç olduğunu "
+                         f"yazıyor. Faiz taşıyıp taşımadığı yazılı değil; {_EK_SONUC}")
+        elif x["kural"] == "faizli_ticari_borc":
+            parts.append(f"{where} ticari borçların {amount} tutarındaki bölümü için vadesine göre faiz ödendiğini yazıyor. "
+                         f"Ne kadarının faiz taşıdığı yazılı değil; {_EK_SONUC}")
+        else:
+            noted, counted = (format_amount_tr(Decimal(str(x[k])), stmt.unit) for k in ("dipnottaki", "tablodaki"))
+            parts.append(f"{where} {noted} adat geliri yazıyor, tablodaki finansman gelirleri satırının tamamı {counted}. "
+                         f"Aradaki {amount} için iki yer birbirini tutmuyor; {_EK_SONUC}")
+    return " ".join(parts)
+
+
+# the two lines of the debt answer: the limit and the edge of its tolerance band
+_BORC_SINIRLARI = (Decimal(33), Decimal("36.3"))
+_AY_DA = ("Ocak'ta", "Şubat'ta", "Mart'ta", "Nisan'da", "Mayıs'ta", "Haziran'da", "Temmuz'da", "Ağustos'ta", "Eylül'de",
+          "Ekim'de", "Kasım'da", "Aralık'ta")
+
+
+def _ay_adi(ay: int) -> str:
+    return _AY_DA[ay - 1].split("'")[0].lower()
+
+
+def _form_donemi(period: str) -> str:
+    """«2026/6A» → «haziran dönemine ait», «2026/04-09» → «eylül dönemine ait», «2025/Yıllık» → «2025 yılına ait»."""
+    m = re.fullmatch(r"(\d{4})/(?:\d{2}-)?0?(\d{1,2})A?", period)
+    if m and 1 <= int(m.group(2)) <= 12:
+        return _ay_adi(int(m.group(2))) + " dönemine ait"
+    return f"{period.split('/')[0]} yılına ait"
+
+
+def _beyan_dusumu(stmt: ParsedStatement, lower: Decimal, upper: Decimal) -> tuple[Decimal, str]:
+    """The lower bound of the debt screen without the participation loans the
+    company itself declares, and the sentence that says so (rulesets/
+    tkbb_current.yaml rate_rule.beyan, 23.12.2026: DARDL, HEKTS, MEGMT, MERCN,
+    SMRTG): the note proves the loans by their printed rate, the form counts part
+    of them as participation loans, and that part moves the lower bound across a
+    line of the answer. Where it crosses none, the proven bound stands and the
+    declaration is named beside it (KLSER, IDGYO 30.09.2026)."""
+    b = stmt.beyan_dusumu
+    if not b:
+        return lower, ""
+    assets = stmt.caption("toplam_varliklar")
+    declared = Decimal(b["value"])
+    if not 0 < declared <= lower:
+        raise StatementError(f"{stmt.ticker}: declared participation loans ({declared}) exceed the proven debt ({lower})")
+    after, before = round_pct(lower - declared, assets), round_pct(lower, assets)
+    crossed = [line for line in _BORC_SINIRLARI if after <= line < before]
+    _yil, ay, gun = (int(x) for x in str(stmt.period_end).split("-"))
+    if not crossed:
+        return lower, (
+            f"Şirket {_form_donemi(b['form_donem'])} formunda {format_amount_tr(declared, stmt.unit)} katılım bankası kredisi beyan "
+            f"ediyor. Bu krediler {gun} {_AY_DA[ay - 1]} aynı tutarda duruyorsa ve ispatlı tutardan düşülürse oran en az yüzde "
+            f"{format_pct_tr(after)} olur; bu oranın sonucu değişmez. Alt sınırdan bir şey düşülmedi.")
+
+    def span(x: Decimal, y: Decimal) -> str:
+        return f"yüzde {format_pct_tr(x)}" + (f"–{format_pct_tr(y)}" if y != x else "")
+
+    form = (f"şirketin {_form_donemi(b['form_donem'])} formunda beyan ettiği {format_amount_tr(declared, stmt.unit)} "
+            "katılım bankası kredisine bağlı.")
+    if after > 33:
+        head = f"Borç oranı iki durumda da yüzde 33 eşiğinin üzerinde; yüzde 36,3 sınırını aşıp aşmadığı, {form}"
+    else:
+        head = f"Borç oranının yüzde 33 eşiğini aşıp aşmadığı, {form}"
+    return lower - declared, (
+        f"{head} Bu krediler {gun} {_AY_DA[ay - 1]} aynı tutarda duruyorsa oran {span(after, round_pct(upper - declared, assets))}, "
+        f"dipnotun faiz oranı yazdığı kredilerin tamamı faizliyse {span(before, round_pct(upper, assets))}.")
+
+
+# an income row that is net by its own printed name («…, net», «Reeskont geliri, gideri net»)
+# («gerçeğe uygun değer farkı kâr/zarara yansıtılan» is the name of an asset class, no net row: MOGAN, OYAKC, PATEK, VAKKO)
+_NET_ETIKET = re.compile(r"\bnet\b|gelir\w*\s*[/,]\s*\(?\s*gider|\(gider\w*\)\s*/\s*gelir")
+_NET_YAKIN = Decimal(4)          # from this upper end on, the page also says what would carry it over the threshold
+
+
+def net_satir_sentence(stmt: ParsedStatement, ev: ScreenEvidence | None, upper: Decimal) -> str:
+    """AMB-12, 24.12.2026: a note row that is net by its own label and is not proven
+    permissible is counted with its net amount, and the page says so (twelve
+    records of 30.09.2026; MAVI Not 18 p36 also names what its result hangs on)."""
+    notlar = ev.captions if ev is not None else {}
+    names = [r.label for c in notlar.values() if c.usable for r in c.rows
+             if r.category != "uygun" and r.value and _NET_ETIKET.search(normalise_label(r.label))]
+    # the statement's own line, where no note opens it
+    names += [ad for k, ad in stmt.gelir_adlari.items() if stmt.captions.get(k, Decimal(0)) > 0
+              and not (k in notlar and notlar[k].usable) and _NET_ETIKET.search(normalise_label(ad))]
+    names = list(dict.fromkeys(names))
+    if not names:
+        return ""
+    what = " ve ".join(filter(None, [", ".join(f"«{n}»" for n in names[:-1]), f"«{names[-1]}»"]))
+    said = (f"Şirket {what} satır{'ını' if len(names) == 1 else 'larını'} net yazıyor; brüt tutar raporda yok, üst sınır net tutarla "
+            "hesaplandı.")
+    total = toplam_gelir(stmt)
+    if total > 0 and _NET_YAKIN <= upper / total * 100 < 5:
+        gider = ((total * 5 / 100 - upper) / Decimal("0.95")).to_integral_value()
+        said += f" Netleşen gider {format_amount_tr(gider, stmt.unit)} tutarını aşıyorsa oran yüzde 5 eşiğini geçer."
+    return said
+
+
+def oran_notu_sentence(stmt: ParsedStatement, lower: Decimal, upper: Decimal) -> str:
+    """The note prints a rate for loans that are not in the lower bound (ir/talimat.py
+    ``OranNotu``). Without this line the page said only «etiketten karar verilemedi»
+    beside a loan whose interest rate stands in the same note (24.12.2026)."""
+    x = stmt.oran_notu
+    if not x or lower >= upper:
+        return ""
+    if x["tur"] == "tablo":
+        yer = ", ".join(str(p) for p in x.get("sayfalar") or [x["sayfa"]])
+        # beside loans that are in the lower bound «bu krediler» pointed at the wrong ones (SISE, ZOREN)
+        if lower > 0:
+            return f"Dipnot, alt sınıra girmeyen kredilere de faiz oranı yazıyor (sayfa {yer}); bu tutar alt sınıra henüz alınmadı."
+        return f"Dipnot bu kredilere faiz oranı yazıyor (sayfa {yer}); tutar alt sınıra henüz alınmadı."
+    # ASELS prints a rate for every loan, each in a sentence of its own: «yalnız bir cümlede» was untrue there
+    son = "alt sınıra girmeyen krediler bu yüzden yalnız üst sınırda sayıldı." if lower > 0 else "bu krediler üst sınırda sayıldı."
+    return (f"Dipnot kredilerin faiz oranını tabloda değil, cümle içinde yazıyor (sayfa {x['sayfa']}): «{x['metin']}». Kural setinde "
+            f"bir krediyi alt sınıra almaya böyle bir cümle yetmez; {son}")
+
+
+def celiski_sentence(stmt: ParsedStatement, ev: ScreenEvidence | None, lower: Decimal, upper: Decimal, payda: Decimal) -> str:
+    """A decided row that another sentence of the same note names otherwise (LKMNH Not 4 p28: «Vadeli Katılım Hesabı»,
+    «vadeli mevduatların … faiz oranı %37»; MCARD Not 5 p31). The class follows the row's own name (the decision of
+    24.12.2026); the page quotes the other sentence and says what the end would be without it."""
+    parts = []
+    for c in ev.captions.values() if ev is not None else ():
+        for r in c.rows if c.usable else ():
+            x = (r.talimat or {}).get("celiski")
+            if not x:
+                continue
+            uygun = r.category == "uygun"
+            son = round_pct(upper + r.value if uygun else max(lower - r.value, Decimal(0)), payda)
+            parts.append(f"«{r.label}» satırı ({format_amount_tr(r.value, stmt.unit)}) kendi adına göre {'uygun' if uygun else 'mahzurlu'} sayıldı. "
+                         f"Aynı dipnot bu tutarı başka bir adla da anıyor (sayfa {x['sayfa']}): «{x['metin']}». Satır belirsiz sayılsaydı oran "
+                         f"{'en çok' if uygun else 'en az'} yüzde {format_pct_tr(son)} olurdu.")
+    return " ".join(parts)
+
+
+def ticari_faiz_sentence(stmt: ParsedStatement, upper: Decimal) -> str:
+    """SANKO 30.09.2026 (decision of 24.12.2026): an interest expense on trade that the statement ties to no debt.
+    The figures stay; the page names the expense and what the ratio would at most be."""
+    x = stmt.ticari_faiz
+    if not x:
+        return ""
+    en_cok = round_pct(upper + Decimal(x["ticari_borc"]), stmt.caption("toplam_varliklar"))
+    son = "; sonuç değişmezdi" if en_cok <= _BORC_SINIRLARI[0] else ""
+    return (f"Rapor ticari işlemler için {format_amount_tr(Decimal(x['gider']), stmt.unit)} «{x['metin']}» gideri yazıyor "
+            f"(dipnot {x['dipnot']}, sayfa {x['sayfa']}), hangi borca ait olduğunu yazmıyor. Ticari borçların tamamı faizli "
+            f"sayılsaydı oran en çok yüzde {format_pct_tr(en_cok)} olurdu{son}.")
+
+
+def oranli_belirsiz_sentence(stmt: ParsedStatement, ev: ScreenEvidence | None) -> str:
+    """Loan rows printed with an interest rate that stay undecided all the same, because the
+    note itself names interest-free or murabaha money inside them (TUPRS 30.09.2026 Not 6
+    p21 and p22). The reason is the instruction's own (``karar``), with its page."""
+    rows = [r for c in (ev.captions.values() if ev is not None else ()) if c.usable for r in c.rows
+            if r.category == "belirsiz" and r.rate and (r.talimat or {}).get("karar")]
+    return " ".join(f"«{r.label}» satırı ({format_amount_tr(r.value, stmt.unit)}) faiz oranıyla yazılı, yine de belirsiz sayıldı: "
+                    f"{r.talimat['karar']}; faizli bölümün tutarı ayrı yazılı değil." for r in rows if r.talimat)
+
+
+_TALIMAT_SONUC = "Program her tutarı talimatın gösterdiği satırdan aldı ve belgenin iki ayrı okumasıyla karşılaştırdı."
+_GOZ_SENTENCE = ("Belge taranmış sayfalardan oluşuyor, metin katmanı yok. Tutarları sayfa görüntüsünden iki ayrı yapay zekâ "
+                 "okuması aldı; iki okuma eşit, toplamlar tabloyla tutuyor.")
+
+
+def talimat_sentence(stmt: ParsedStatement, ev: ScreenEvidence | None, kind: str) -> str:
+    """Which places of this ratio a written reading instruction read (ir/talimat.py):
+    the notes with their pages, and the statement's own lines of this screen."""
+    named: dict[str, set[int]] = {}
+    oranlar: set[int] = set()          # where the printed rate that proves a loan stands, when not beside its amount
+    eye = ayri = False
+    keys = {"gelir": GELIR_SUSPECTS + ("hasilat", "ozkaynak_yontemi_kar_zarar"), "varlik": VARLIK_SUSPECTS + ("toplam_varliklar",),
+            "borc": BORC_SUSPECTS}[kind]
+    codes = {c for k in keys for c in _parser_codes(k)}
+    mark = stmt.okuma_talimati or {}
+    if codes & set(mark.get("kalemler") or []):
+        named.setdefault("finansal tablo", set()).update(mark.get("sayfalar") or [])
+        eye = bool(mark.get("goz_ile"))
+    for c in (ev.captions.values() if ev is not None else ()):
+        rows = [r for r in c.rows if r.talimat is not None] if c.usable else []
+        if rows:
+            for r in rows:
+                t = r.talimat or {}
+                yer = f"{'gelir tablosu' if kind == 'gelir' else 'bilanço'}" if r.bilanco else row_source_tr(c, r, kind)
+                named.setdefault(yer, set()).update(p for p in (t.get("sayfa"),) if isinstance(p, int))
+                if isinstance(t.get("aciklama_sayfa"), int) and r.bilanco:
+                    named.setdefault(c.label, set()).add(t["aciklama_sayfa"])      # the note's sentence that names the amount (EBEBK Not 13 p23)
+                if isinstance(t.get("oran_sayfa"), int):
+                    oranlar.add(t["oran_sayfa"])
+                    ayri = ayri or t["oran_sayfa"] != t.get("sayfa")
+            eye = eye or any(r.talimat.get("sutun") == "goz" for r in rows if r.talimat)
+    for x in stmt.ek_suphe:
+        if x.get("ekran") == kind:
+            named.setdefault(f"Dipnot {note_refs_tr(clean_note_ref(x['dipnot']))}" if x.get("dipnot") else "finansal tablo", set()).add(x["sayfa"])
+    if not named:
+        return ""
+    if eye:
+        return _GOZ_SENTENCE
+    places = ", ".join(f"{label} (sayfa {', '.join(str(p) for p in sorted(pages))})" if pages else label for label, pages in named.items())
+    oran = f" Kredileri faizli saydıran oranların yazdığı yer: sayfa {', '.join(str(p) for p in sorted(oranlar))}." if ayri else ""      # all of them, once one stands apart (SARKY p30 and 31)
+    return f"Bu belge için yazılmış okuma talimatıyla okunan yerler: {places}.{oran} {_TALIMAT_SONUC}"
+
+
 def _numerator_gelir(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool = True) -> _Numerator:
     b = _use_adjustment(stmt, "B")
     d = _use_adjustment(stmt, "D")
@@ -584,7 +871,10 @@ def _numerator_gelir(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool
     if notes_adj is not None:
         d = _AdjUse(total=notes_adj.total, defaulted=False, exhaustive=False, basis="dipnot")
     _check_within("4D", d.total, c_sum, "4C")
-    upper = b.total + c_sum - d.total
+    ek = stmt.ek_suphe_toplami("gelir")
+    upper = b.total + c_sum - d.total + ek
+    if ek:
+        parts.append(ek_suphe_sentence(stmt, "gelir"))
     if d.defaulted:
         parts.append("İspat edilebilir uygun gelir indirimi (4D) bilinmiyor ve 0 alındı." + bound_4c)
     elif not d.exhaustive:
@@ -619,8 +909,12 @@ def _numerator_gelir(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool
     sentence = _dipnot_sentences(ev, stmt.unit, exact=d.exhaustive, tam=tam)
     if sentence:
         parts.append(sentence)
-    bounded = (not d.exhaustive) or (not b.exhaustive)
+    for extra in (net_satir_sentence(stmt, ev, upper), talimat_sentence(stmt, ev, "gelir")):
+        if extra:
+            parts.append(extra)
+    bounded = (not d.exhaustive) or (not b.exhaustive) or ek > 0
     comps = {
+        **({"ek_suphe": ek} if ek else {}),
         "B_toplam": b.total, "C_toplam": c_sum, "D_toplam": d.total, "D_dayanak": d.basis,
         "alt_sinir_pay": lower,
         "ozkaynak_kar_zarar_kural": "zarar → 0 (Rehber 4.3)",
@@ -636,11 +930,11 @@ def _numerator_gelir(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: bool
 # tutan dipnotlardan … faiz içerdiği kesin olan satırların toplamıdır»; the
 # lexicon's rule «turev» (gelir_kalemleri.yaml, category faiz, screens gelir,
 # varlik, borc) proves a derivatives line impure by its name, with the basis
-# clause it gives per screen (5.1 varlık, 4.1 borç; pinned by a test). The face
+# clause it gives per screen (5.1 varlık, 6.1 borç; pinned by a test). The face
 # caption is its own 5F / 6I line, never a row of the notes the lower bound
 # already counts, so nothing is counted twice.
 FACE_DERIVATIVE_CAPTION = {"varlik": "turev_araclar_varlik", "borc": "turev_araclar_yukumluluk"}
-FACE_DERIVATIVE_CLAUSE = {"varlik": "5.1", "borc": "4.1"}
+FACE_DERIVATIVE_CLAUSE = {"varlik": "5.1", "borc": "6.1"}
 
 
 def _face_derivatives(stmt: ParsedStatement, kind: str) -> Decimal:
@@ -664,8 +958,10 @@ def _numerator_varlik_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam
     if notes_adj is not None:
         g = _AdjUse(total=notes_adj.total, defaulted=False, exhaustive=False, basis="dipnot")
     _check_within("5G", g.total, f_sum, "5F")
-    upper = f_sum - g.total
+    ek = stmt.ek_suphe_toplami("varlik")
+    upper = f_sum - g.total + ek
     bounded, note = _bound_note("varlik", {"5G": g}, tam)
+    bounded = bounded or ek > 0
     if notes_adj is None and ev is not None and ev.proven_clean > 0 and not g.defaulted:
         note += " Tabloda 5G bloğu bulunduğu için dipnot indirimi ayrıca uygulanmadı."
     # lower bound: the exact side, else the best PROVEN-impure evidence — the
@@ -695,7 +991,12 @@ def _numerator_varlik_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam
         )
     if not g.exhaustive and face_turev > 0:
         note += " " + face_derivative_sentence(face_turev, stmt.unit, "varlik")
-    comps = {"F_toplam": f_sum, "G_toplam": g.total, "G_dayanak": g.basis, "alt_sinir_pay": lower,
+    for extra in (ek_suphe_sentence(stmt, "varlik"), celiski_sentence(stmt, ev, lower, upper, stmt.caption("toplam_varliklar")),
+                  talimat_sentence(stmt, ev, "varlik")):
+        if extra:
+            note += " " + extra
+    comps = {**({"ek_suphe": ek} if ek else {}),
+             "F_toplam": f_sum, "G_toplam": g.total, "G_dayanak": g.basis, "alt_sinir_pay": lower,
              "alt_sinir_dipnot_dokumu": lower_bd, "alt_sinir_turev_bilanco": face_turev}
     return _Numerator(
         upper=upper, lower=lower, bounded=bounded, note=note, comps=comps,
@@ -709,9 +1010,8 @@ def _proven_deduction_sentence(total: Decimal, ev: ScreenEvidence | None, unit: 
     assumption the added rows rest on (recheck 17.10.2026, finding E)."""
     labels: list[str] = []
     if ev is not None:
-        labels = list(dict.fromkeys(
-            c.label for c in ev.usable_captions
-            if c.label and any(r.category == "uygun" and r.value > 0 for r in c.rows)))
+        labels = list(dict.fromkeys(row_source_tr(c, r, ev.kind) for c in ev.usable_captions
+                                    for r in c.rows if c.label and r.category == "uygun" and r.value > 0))
     source = f"; kaynak: {'; '.join(labels)}" if labels else ""
     return f"Uygun olduğu ispatlanan {format_amount_tr(total, unit)} borç payından düşüldü (6J{source})."
 
@@ -726,7 +1026,7 @@ def _instrument_sentences(ev: ScreenEvidence | None, unit: str | None) -> list[s
             name = INSTRUMENT_NAME_TR.get(r.rule_id or "")
             if r.category != "uygun" or r.value <= 0 or name is None or FOOTNOTE_NOTE_TR not in r.note:
                 continue
-            source = f" (kaynak: {c.label})" if c.label else ""
+            source = f" (kaynak: {row_source_tr(c, r, ev.kind)})" if c.label and ev is not None else ""
             out.append(f"«{r.label}» satırı ({format_amount_tr(r.value, unit)}) dipnot açıklamasına göre "
                        f"{name}; Rehber 6.2 gereği borç payından düşüldü{source}.")
     return out
@@ -768,6 +1068,14 @@ def note_decides_lease(caption_ev: Any, code: str) -> bool:
     return any(r.category == "uygun" and r.rule_id in LEASE_RULE_IDS for r in caption_ev.rows)
 
 
+def _evidence_of(ev: ScreenEvidence | None, caption: str, code: str) -> Any:
+    """The caption's note evidence, or the one instructed note that covers its
+    statement row together with another caption's (engine/dipnot._instructed_joint)."""
+    if ev is None:
+        return None
+    return ev.captions.get(caption) or next((c for c in ev.captions.values() if c.covers(code)), None)
+
+
 def face_leases(stmt: ParsedStatement, ev: ScreenEvidence | None) -> FaceLeases:
     rows: list[dict[str, Any]] = []
     kept: list[dict[str, Any]] = []
@@ -786,7 +1094,7 @@ def face_leases(stmt: ParsedStatement, ev: ScreenEvidence | None) -> FaceLeases:
                    "value": value, "page": item.get("page"), "kind": "ayri_satir"}
             # a note keyed to the standalone caption that proves the lease has
             # already put it into the note-proven 6J: never deducted twice
-            if note_decides_lease(ev.captions.get(key) if ev is not None else None, code):
+            if note_decides_lease(_evidence_of(ev, key, code), code):
                 kept.append({**row, "neden": "dipnot"})
                 continue
             standalone += value
@@ -801,9 +1109,11 @@ def face_leases(stmt: ParsedStatement, ev: ScreenEvidence | None) -> FaceLeases:
         value = Decimal(str(row.get("value")))
         if value <= 0:
             continue
-        caption_ev = ev.captions.get(str(row.get("caption"))) if ev is not None else None
+        caption_ev = _evidence_of(ev, str(row.get("caption")), str(row.get("parent_code")))
         if note_decides_lease(caption_ev, str(row.get("parent_code"))):
-            kept.append({**row, "neden": "dipnot"})
+            # the caption's lease rows were themselves read on the balance sheet (EFOR, PENTA, SOHOE p4): no note breaks them down
+            yuzden = all(r.bilanco for r in caption_ev.rows if r.category == "uygun" and r.rule_id in LEASE_RULE_IDS)
+            kept.append({**row, "neden": "bilanco" if yuzden else "dipnot"})
             continue
         if not row.get("confirmed"):
             kept.append({**row, "neden": "hucre"})
@@ -814,6 +1124,37 @@ def face_leases(stmt: ParsedStatement, ev: ScreenEvidence | None) -> FaceLeases:
     pages = tuple(sorted({int(r["page"]) for r in rows if isinstance(r.get("page"), int)}))
     return FaceLeases(total=standalone + sub_rows, standalone=standalone, sub_rows=sub_rows,
                       pages=pages, rows=tuple(rows), kept=tuple(kept))
+
+
+def _lease_rows_named(ev: ScreenEvidence | None, face: FaceLeases) -> ScreenEvidence | None:
+    """The evidence as the page shows it: note rows that ARE the lease the balance sheet deduction took off are «uygun»
+    (Rehber 6.2), not «belirsiz, üst sınırda» (last readers, 24.12.2026: TKNSA's lease table by maturity, SELEC «12 aydan
+    fazla», AKYHO, CMBTN, CCOLA's unnamed remainder). Only on a caption whose undecided rows, all of them or exactly one,
+    equal the lease rows deducted from it to the unit. Display only: every ratio and bound is computed before."""
+    if ev is None or not face.rows:
+        return ev
+    dusulen: dict[str, Decimal] = {}
+    for r in face.rows:
+        kod = str(r.get("code") or "")
+        ana = next((k for k, v in _IR_PARSER_MAP.items() if kod in v), kod)
+        c = ev.captions.get(ana)
+        if c is None or not c.usable:                            # one note table over two borrowing lines (CCOLA Not 7)
+            ana = next((k for k, x in ev.captions.items() if x.usable and kod in x.joint_captions), ana)
+        dusulen[ana] = dusulen.get(ana, Decimal(0)) + Decimal(str(r["value"]))
+    captions = dict(ev.captions)
+    for ana, tutar in dusulen.items():
+        c = captions.get(ana)
+        if c is None or not c.usable:
+            continue
+        acik = [i for i, r in enumerate(c.rows) if r.category == "belirsiz" and r.value != 0]
+        tek = [i for i in acik if c.rows[i].value == tutar]
+        hedef = acik if acik and sum((c.rows[i].value for i in acik), Decimal(0)) == tutar else tek if len(tek) == 1 else []
+        if hedef:
+            rows = tuple(replace(r, category="uygun", rule_id="kiralama_borcu", basis_clause="6.2",
+                                 note="kiralama_borcu: ispatlı uygun (Rehber 6.2); bilançodaki kiralama satırıyla düşüldü.")
+                         if i in hedef else r for i, r in enumerate(c.rows))
+            captions[ana] = replace(c, rows=rows, proven_clean=c.proven_clean + tutar)
+    return replace(ev, captions=captions)
 
 
 def _face_lease_sentence(face: FaceLeases, unit: str | None) -> str:
@@ -831,6 +1172,10 @@ def _face_lease_sentence(face: FaceLeases, unit: str | None) -> str:
         if by_note > 0:
             parts.append(f"Bilançodaki öteki kiralama satırları ({format_amount_tr(by_note, unit)}) "
                          "için dipnottaki döküm esas alındı.")
+    own = face.kept_total("bilanco")
+    if own > 0:
+        parts.append(f"Bilançodaki {'öteki ' if face.total > 0 else ''}kiralama satırları ({format_amount_tr(own, unit)}) doğrudan bilançodan "
+                     "okundu ve uygun borç sayıldı.")
     by_cell = face.kept_total("hucre")
     if by_cell > 0:
         parts.append(f"Tutarı tablodaki hücreyle doğrulanamayan kiralama satırları "
@@ -866,7 +1211,8 @@ def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: 
         basis = " + ".join(b for b, v in (("dipnot", note_j), ("bilanço", face.total)) if v > 0)
         j = _AdjUse(total=note_j + face.total, defaulted=False, exhaustive=False, basis=basis)
     _check_within("6J", j.total, i_sum, "6I")
-    upper = i_sum - j.total
+    ek = stmt.ek_suphe_toplami("borc")
+    upper = i_sum - j.total + ek
     other_extras = _sum(stmt, OTHER_EXTRA_LIABILITY_CAPTIONS)
     # the separate lines that are not lease captions («Diğer Finansal
     # Yükümlülükler») stay in 6I as a precaution, except what their own note
@@ -956,7 +1302,13 @@ def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: 
         lower = upper
     else:
         lower = min(max(lower_ev, lower_bd) + face_turev, upper)
-    sentence = _dipnot_sentences(ev, stmt.unit, exact=lower == upper or lower_bd > 0 or face_turev > 0, tam=tam)
+    ispatli = lower
+    lower, beyan_note = _beyan_dusumu(stmt, lower, upper)
+    ev_sayfa = _lease_rows_named(ev, face)
+    kiralama: dict[str, Decimal] = {}
+    for r in face.rows:
+        kiralama[str(r.get("code"))] = kiralama.get(str(r.get("code")), Decimal(0)) + Decimal(str(r["value"]))
+    sentence = _dipnot_sentences(ev_sayfa, stmt.unit, exact=lower == upper or lower_bd > 0 or face_turev > 0, tam=tam, kiralama=kiralama)
     if sentence:
         note += " " + sentence
     if lower != upper and lower_bd > 0 and lower_bd >= lower_ev:
@@ -968,12 +1320,20 @@ def _numerator_borc_tkbb(stmt: ParsedStatement, ev: ScreenEvidence | None, tam: 
         )
     if not exhaustive and face_turev > 0:
         note += " " + face_derivative_sentence(face_turev, stmt.unit, "borc")
+    for extra in (beyan_note, oranli_belirsiz_sentence(stmt, ev), oran_notu_sentence(stmt, lower, upper), ek_suphe_sentence(stmt, "borc"),
+                  ticari_faiz_sentence(stmt, upper), talimat_sentence(stmt, ev, "borc")):
+        if extra:
+            note += " " + extra
+    if ek:
+        bounded, comps["ek_suphe"] = True, ek
+    if lower != ispatli:
+        comps["alt_sinir_beyan_dusumu"] = Decimal(stmt.beyan_dusumu["value"])
     comps["alt_sinir_pay"] = lower
     comps["alt_sinir_dipnot_dokumu"] = lower_bd
     comps["alt_sinir_turev_bilanco"] = face_turev
     return _Numerator(
         upper=upper, lower=lower, bounded=bounded, note=note, comps=comps,
-        dipnot=_dipnot_block(ev, upper - lower, stmt.unit, _NO_NOTES),
+        dipnot=_dipnot_block(ev_sayfa, upper - lower, stmt.unit, _NO_NOTES),
     )
 
 
@@ -1077,6 +1437,10 @@ def _denominator(
     if screen.denominator_kind == "total_income":
         den = toplam_gelir(stmt)
         info: dict[str, Any] = {"kaynak": "4E = Hasılat + 4C kalemleri"}
+        geri = stmt.donem_ici_toplami()
+        if geri:
+            den += geri
+            info["donem_ici_netlesme"] = geri
     elif screen.denominator_kind == "total_assets":
         den = stmt.caption("toplam_varliklar")
         info = {"kaynak": "5H Toplam Varlıklar"}
@@ -1207,7 +1571,7 @@ def compute_screen(
             )
         elif band_state == "asim_kesin_bant_belirsiz":
             note += (
-                f" Eşik aşımı kesindir; aşımın bant içinde (≤ %{limit_tr}) kalıp "
+                f" İspatlı alt sınır eşiğin üstündedir; aşımın bant içinde (≤ %{limit_tr}) kalıp "
                 "kalmadığı şirket beyanına bağlıdır."
             )
     note += " " + _interval_sentence(lower_pct, value_pct, certainty, tam)

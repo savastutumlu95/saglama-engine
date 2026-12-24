@@ -27,6 +27,7 @@ the published call, not a recomputation, with the announced list.
 
 from __future__ import annotations
 
+import calendar
 import json
 import re
 from datetime import date, timedelta
@@ -131,6 +132,18 @@ def _fiscal_year_company(olcum: dict[str, Any] | None) -> bool:
         return False
     p = str(olcum.get("period") or "")
     return bool(p) and not (p.endswith("A") or p.endswith("Yıllık"))
+
+
+_AYLAR = ("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık")
+
+
+def donem_yazi(period: str) -> str:
+    """A period label as a sentence prints it: «2026/6A» stays, «2026/04-09» is «1 Nisan – 30 Eylül 2026»."""
+    m = re.fullmatch(r"(\d{4})/(\d{2})-(\d{2})", str(period or ""))
+    if not m:
+        return str(period)
+    y, a, b = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    return f"1 {_AYLAR[a - 1]} – {calendar.monthrange(y, b)[1]} {_AYLAR[b - 1]} {y}"
 
 
 def _olcum_block(olcum: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -239,7 +252,7 @@ def call_for(row: dict[str, Any], *, dayanak_donemi: str, as_of: date, beyan_son
             )
         else:
             out["cagri"] = "beyan_bekleniyor"
-            seen = f" Okunan son beyan {beyan['period']} dönemine ait." if beyan and beyan.get("period") else ""
+            seen = f" Okunan son beyan {donem_yazi(beyan['period'])} dönemine ait." if beyan and beyan.get("period") else ""
             out["gerekce"] = (
                 f"{dayanak_donemi} beyanı {beyan_son_gunu.strftime('%d.%m.%Y')} tarihine kadar verilebilir; "
                 f"verilmezse Kural Seti 6.8.b gereği kriterlerin sağlanmadığı varsayılır.{seen}"
@@ -254,7 +267,7 @@ def call_for(row: dict[str, Any], *, dayanak_donemi: str, as_of: date, beyan_son
     if evet:
         out["cagri"] = "cikmasi_beklenir"
         out["gerekce"] = (
-            f"Şirketin {beyan['period']} KAFİF formu «{FAALIYET_TR[evet[0]]}» sorusuna EVET cevabı veriyor. "
+            f"Şirketin {donem_yazi(beyan['period'])} KAFİF formu «{FAALIYET_TR[evet[0]]}» sorusuna EVET cevabı veriyor. "
             "Kural Seti 6.8.e endekse alınmayı ana sözleşme ve faaliyet ilkelerine uyuma bağlar; bu cevap "
             "oranlardan bağımsız olarak çıkışa işaret eder."
         )
@@ -270,7 +283,7 @@ def call_for(row: dict[str, Any], *, dayanak_donemi: str, as_of: date, beyan_son
         e = ek[k]
         out["cagri"], out["ekran"] = "cikmasi_beklenir", k
         out["gerekce"] = (
-            f"Şirketin {beyan['period']} beyanında {SCREEN_TR[k]} {_pct(e['beyan_pct'])}; bant sınırı "
+            f"Şirketin {donem_yazi(beyan['period'])} beyanında {SCREEN_TR[k]} {_pct(e['beyan_pct'])}; bant sınırı "
             f"{_pct(e['grace_pct'])} aşılmış. Standart 3.5 ve Kural Seti 6.8.f: aşım bant sınırını geçince "
             f"dönem sonu beklenmeksizin uygunluk kaybedilir.{fiscal_note}"
         )
@@ -279,7 +292,7 @@ def call_for(row: dict[str, Any], *, dayanak_donemi: str, as_of: date, beyan_son
         e = ek[k]
         out["cagri"], out["ekran"] = "bant_ici", k
         out["gerekce"] = (
-            f"Şirketin {beyan['period']} beyanında {SCREEN_TR[k]} {_pct(e['beyan_pct'])}; eşik "
+            f"Şirketin {donem_yazi(beyan['period'])} beyanında {SCREEN_TR[k]} {_pct(e['beyan_pct'])}; eşik "
             f"{_pct(e['threshold_pct'])} aşılmış, bant sınırı {_pct(e['grace_pct'])} aşılmamış. Standart 3.5: "
             f"bir sonraki değerlemeye kadar beklenir. Önceki değerlemede de aşım varsa Kural Seti 6.8.f gereği "
             f"çıkar; önceki beyan bu kayıtta okunmadı.{fiscal_note}"
@@ -287,7 +300,7 @@ def call_for(row: dict[str, Any], *, dayanak_donemi: str, as_of: date, beyan_son
     else:
         k = _worst(ek, "beyan_pct")
         out["cagri"], out["ekran"] = "kalir", k
-        out["gerekce"] = f"Şirketin {beyan['period']} beyanında üç oran da eşik içinde.{fiscal_note}"
+        out["gerekce"] = f"Şirketin {donem_yazi(beyan['period'])} beyanında üç oran da eşik içinde.{fiscal_note}"
         if out["celiski"]:
             out["gerekce"] += " Dipnot kanıtı beyanla çelişiyor; Komite karar vermezse resmî liste beyanı izler."
     return out
@@ -360,14 +373,27 @@ def period_start(next_change: str) -> date:
     return date(nxt.year, 5, 1) if nxt.month == 10 else date(nxt.year - 1, 10, 1)
 
 
+def members_at_start(current_members: set[str], donem_ici: list[dict[str, Any]], start: date) -> set[str]:
+    """The Katılım Tüm list of the period's first day: today's list with every dated change made after that day taken
+    back, newest first. A forecast is graded against the list it was about; a company that leaves in December does not
+    turn October's right call into a wrong one (SEKUR and TUCLK, 01.12.2026)."""
+    uyeler = set(current_members)
+    for r in sorted(donem_ici, key=lambda r: r["etkin_tarih"], reverse=True):
+        if "XKTUM" in r["endeksler"] and date.fromisoformat(r["etkin_tarih"]) > start:
+            (uyeler.add if r["olay"] == "endeksten_cikarildi" else uyeler.discard)(r["kod"])
+    return uyeler
+
+
 def build_or_load(companies: list[dict[str, Any]], tkbb: Any, *, as_of: date, donem: dict[str, str],
                   curated_dir: Path, official_as_of: str | None = None,
-                  current_members: set[str] | None = None) -> dict[str, Any]:
+                  current_members: set[str] | None = None,
+                  donem_ici: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """``guncel``: the call for the next period, computed live until the
     declaration cutoff and then frozen under ``curated/cagri/<YYYY-MM>.json``
     (the grading later compares the published call, not a recomputation).
     ``onceki``: the previous period's frozen call, graded against the official
-    list once that list carries the new period's date."""
+    list once that list carries the new period's date. ``donem_ici``: the dated changes
+    between the reviews (engine/donemler.py), so the grade stays that of the period's first list."""
     path = frozen_path(curated_dir, donem["next_change"])
     fresh = build_cagri(companies, tkbb, as_of=as_of, donem=donem, formsuz=load_formsuz(curated_dir))
     son = date.fromisoformat(fresh["beyan_son_gunu"])
@@ -389,7 +415,7 @@ def build_or_load(companies: list[dict[str, Any]], tkbb: Any, *, as_of: date, do
         onceki = json.loads(prev_path.read_text(encoding="utf-8"))
         onceki["dondurulmus"] = True
         if current_members is not None and official_as_of and date.fromisoformat(official_as_of) >= start:
-            onceki["sonuc"] = grade(onceki, current_members, official_as_of,
+            onceki["sonuc"] = grade(onceki, members_at_start(current_members, donem_ici or [], start), start.isoformat(),
                                     load_sonuc_notlari(curated_dir, start.isoformat()[:7]))
     return {"guncel": guncel, "onceki": onceki}
 

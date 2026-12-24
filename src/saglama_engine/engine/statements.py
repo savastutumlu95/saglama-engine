@@ -76,7 +76,7 @@ TR_CAPTIONS: dict[str, str] = {
         "Özkaynak Yöntemiyle Değerlenen Yatırımların Karlarından (Zararlarından) Paylar",
     # bilanço varlık tarafı (5F + 5H)
     "nakit_ve_nakit_benzerleri": "Nakit ve Nakit Benzerleri",
-    "finansal_yatirimlar": "Finansal Yatırımlar (dönen+duran)",
+    "finansal_yatirimlar": "Finansal Yatırımlar",
     "turev_araclar_varlik": "Türev Araçlar (varlık)",
     "finans_sektoru_alacaklar": "Finans Sektörü Faaliyetlerinden Alacaklar",
     "ozkaynak_yontemi_yatirimlar": "Özkaynak Yöntemiyle Değerlenen Yatırımlar",
@@ -384,6 +384,37 @@ class ParsedStatement:
     # engine counts a gross income only through the note of such a line
     # (engine/dipnot.py ``net_presentation_gross``); the line itself is never income.
     net_income_lines: tuple[dict[str, Any], ...] = ()
+    # Amounts the statement itself names as interest, or as debt to a financing
+    # institution, outside the lines the KAFİF form lists (ir/talimat.py
+    # ``EK_KURALLAR``; rulesets/tkbb_current.yaml ``form_disi_kalemler``): undecided, they
+    # enter the upper numerator of their screen and nothing else. Set from the
+    # notes evidence (engine/dipnot.py ``DipnotEvidence.statement``).
+    ek_suphe: tuple[dict[str, Any], ...] = ()
+    # Loans the company's own form declares as participation-bank loans, where
+    # the note prices the loans with interest and the result turns on them
+    # (ir/talimat.py ``BeyanDusumu``): out of the proven lower bound of the debt
+    # screen, still in the upper one.
+    beyan_dusumu: dict[str, Any] | None = None
+    # a loan rate the note prints without proving a row by it (ir/talimat.py ``OranNotu``): said, never measured
+    oran_notu: dict[str, Any] | None = None
+    # interest on trade the statement ties to no debt (ir/talimat.py ``TicariFaiz``): said, never measured
+    ticari_faiz: dict[str, Any] | None = None
+    # the income lines as the statement prints them, by engine caption: a line whose own name is net («Yatırım Faaliyetlerinden
+    # Gelirler/Giderler», TCKRC, ARENA p5) is said to be net although no note of it was read
+    gelir_adlari: dict[str, str] = field(default_factory=dict)
+    # the statement lines a written reading instruction read (ir/talimat.py):
+    # {"kalemler": [codes], "sayfalar": [pages], "goz_ile": bool}; empty: none
+    okuma_talimati: dict[str, Any] = field(default_factory=dict)
+
+    def ek_suphe_toplami(self, ekran: str) -> Decimal:
+        return _exact_sum((Decimal(str(x["value"])) for x in self.ek_suphe if x.get("ekran") == ekran),
+                          f"{self.ticker} ek şüphe {ekran}")
+
+    def donem_ici_toplami(self) -> Decimal:
+        """The third quarter's negative income put back (ir/talimat.py
+        ``donem_ici_netlesme``): it also belongs to the total income."""
+        return _exact_sum((Decimal(str(x["value"])) for x in self.ek_suphe if x.get("kural") == "donem_ici_netlesme"),
+                          f"{self.ticker} dönem içi netleşme")
 
     def __post_init__(self) -> None:
         _validate_liability_evidence(self)
@@ -429,6 +460,33 @@ def derive_period_label(period_end: str) -> str:
     if month in quarters:
         return f"{year}/{quarters[month]}"
     return f"{year}/{month:02d}"
+
+
+def special_year_label(parser_period: str, span: dict[str, Any] | None) -> str:
+    """The label of an interim statement of a fiscal year that does not start on 1 January: the months it covers,
+    «2026/04-09» for 1 April to 30 September 2026 (24.12.2026; the page writes the span out). Until then the label
+    named the last month only («2026/09»), and a reader took ARENA's and BORSK's six months for nine. Without a start
+    date read from the statement, or across a year end, the last month stays the label: no span is guessed."""
+    span = span or {}
+    bas, bit = str(span.get("start") or ""), str(span.get("end") or "")
+    if re.fullmatch(r"\d{4}-\d{2}-01", bas) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", bit) and bas[:4] == bit[:4] == parser_period[:4] \
+            and "01" < bas[5:7] <= bit[5:7] == parser_period[5:7]:
+        return f"{bas[:4]}/{bas[5:7]}-{bit[5:7]}"
+    return parser_period
+
+
+# companies whose fiscal year does not start on 1 January and whose column heading prints the last day only, so the reader
+# finds no start: ticker -> the first month of the year, as the statement itself writes it (24.12.2026)
+SPECIAL_YEAR_START = {
+    "MAVI": 2,     # KAP 1709499, 31.10.2026, p6: «1 Şubat - 31 Ekim 2026»; year end 31 January
+    "FENER": 6,    # KAP 1679718, 31.08.2026, p5: «1 Haziran 2026 - 31 Ağustos 2026»; year end 31 May
+}
+
+
+def special_year_of(ticker: str, period_end: str) -> str | None:
+    """«2026/02-10» for MAVI's 31.10.2026; None for every company that is not in the table and across a year end"""
+    bas, m = SPECIAL_YEAR_START.get(ticker.upper()), re.fullmatch(r"(\d{4})-(\d{2})-\d{2}", period_end)
+    return f"{m.group(1)}/{bas:02d}-{m.group(2)}" if bas and m and bas <= int(m.group(2)) else None
 
 
 def _canon_key(key: str) -> str:
@@ -613,6 +671,31 @@ def _validate_covered_leases(stmt: ParsedStatement) -> None:
             raise StatementError(f"{ctx}: lease sub-rows ({total}) exceed their caption {parent} ({parent_values[parent]})")
 
 
+def _validate_instructed_line(code: str, item: dict[str, Any], items: dict[str, Any], ctx: str) -> None:
+    """A separate liability line a written reading instruction read at its printed
+    place (ir/talimat.py: the page, the line and the current-period column were
+    checked there, the amount equals the adjudicated one). Here: the line's own
+    wording must be the category it is counted under, and it may not repeat a
+    line the parser already kept."""
+    from ..ir import parse as ir_parser
+
+    caption, section = str(item.get("caption_text") or ""), code.rsplit("_", 1)[1]
+    if not caption.strip() or type(item.get("page")) is not int or item.get("section") != section \
+            or not isinstance(item.get("raw_values"), list) or not item["raw_values"]:
+        raise StatementError(f"{ctx}: {code} read by instruction without its printed line")
+    lease = code.startswith(("ek_kiralama_borclari_", "ek_finansal_kiralama_borclari_"))
+    other = code.startswith("ek_diger_finansal_yukumlulukler_")
+    if code.startswith("ek_") and not (lease and "kirala" in _caption_key(caption)) and \
+            not (other and "finansal yukumluluk" in _caption_key(caption)) and \
+            ir_parser._extra_liability_category(_caption_key(caption)) != code.removeprefix("ek_").rsplit("_", 1)[0]:
+        raise StatementError(f"{ctx}: {caption!r} is not a line of the kind {code}")
+    for kept, row in items.items():
+        if kept != code and isinstance(row, dict) and row.get("page") == item["page"] \
+                and row.get("raw_values") == item["raw_values"] \
+                and _caption_key(str(row.get("caption_text") or "")) == _caption_key(caption):
+            raise StatementError(f"{ctx}: {code} repeats the line kept as {kept}")
+
+
 def _validate_liability_evidence(stmt: ParsedStatement) -> None:
     """Validate the additive parser contract at the canonical boundary too.
 
@@ -704,6 +787,9 @@ def _validate_liability_evidence(stmt: ParsedStatement) -> None:
         item = items[code]
         if not isinstance(item, dict):
             raise StatementError(f"{ctx}: {code} must carry a source row")
+        if item.get("talimat") is True:
+            _validate_instructed_line(code, item, items, ctx)
+            continue
         proof = item.get(proof_name)
         if not isinstance(proof, dict):
             raise StatementError(f"{ctx}: {code} missing {proof_name} proof")
@@ -965,6 +1051,13 @@ def _kaynak_turu(source: dict[str, Any], ticker: str, ctx: str, etiket_beyani: b
         raise StatementError(f"{ctx}: {exc}") from exc
 
 
+def _bilanco_denk(varlik: Any, kaynak: Any) -> bool:
+    """TOPLAM VARLIKLAR equals TOPLAM KAYNAKLAR as printed. The two may differ by one presentation unit, the
+    statement's own rounding (BAKAB 30.09.2026 p3 and p5: 7.168.889.628 and ...627; TGSAS p3 and p4)."""
+    a, b = ((x.get("value") if isinstance(x, dict) else None) for x in (varlik, kaynak))
+    return a is not None and b is not None and abs(a - b) <= 1
+
+
 def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict[str, Any]:
     """IR-parser output -> the engine statement shape.
 
@@ -1102,9 +1195,7 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
     # the latter; a missing or different total leaves the identity unproven
     total_assets = items.get("toplam_varliklar")
     total_sources = items.get("toplam_kaynaklar")
-    balance_identity = (isinstance(total_assets, dict) and isinstance(total_sources, dict)
-                        and total_assets.get("value") is not None
-                        and total_assets.get("value") == total_sources.get("value"))
+    balance_identity = _bilanco_denk(total_assets, total_sources)
     # lease sub-rows the reader found inside a retained borrowing caption: the
     # parser's covered rows with a lease wording (method version 3 deducts the
     # confirmed ones under 6J, Rehber 6.2)
@@ -1172,6 +1263,13 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
         "section_subtotals": {k: str(v) for k, v in section_subtotals.items()},
     }
     out["net_income_lines"] = _net_income_lines_from_ir(data, ctx)
+    out["gelir_adlari"] = {k: " ".join(str(items[c].get("caption_text")).split()) for k in GELIR_SUSPECTS for c in _parser_codes(k)
+                           if isinstance(items.get(c), dict) and items[c].get("caption_text")}
+    mark = data.get("talimat")
+    if isinstance(mark, dict) and mark.get("durum") == "uygulandi":
+        codes = [c for c in mark.get("kalemler") or [] if isinstance(items.get(c), dict)]
+        out["okuma_talimati"] = {"kalemler": codes, "goz_ile": bool(mark.get("goz_ile")),
+                                 "sayfalar": sorted({items[c]["page"] for c in codes if items[c].get("page")})}
     component_rows = any(code in items and isinstance(items[code], dict)
                          and items[code].get("value") not in (None, 0)
                          for codes in _IR_PARSER_COMPONENTS.values() for code in codes)
@@ -1187,8 +1285,11 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
     if data.get("fiscal_note"):
         parser_period = str(data.get("period") or "")
         if re.fullmatch(r"\d{4}/\d{2}", parser_period):
-            out["period_label"] = parser_period
+            out["period_label"] = special_year_label(parser_period, data.get("period_span"))
         out["note"] = str(out["note"]) + " · " + str(data["fiscal_note"])
+    tablodan = special_year_of(str(data.get("ticker") or ""), str(data.get("statement_date") or "")[:10])
+    if tablodan and "-" not in str(out.get("period_label") or ""):
+        out["period_label"] = tablodan
     return out
 
 
@@ -1377,6 +1478,8 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
         section_debt=_section_amounts(data.get("section_debt"), ctx, "section_debt"),
         section_subtotals=_section_amounts(data.get("section_subtotals"), ctx, "section_subtotals"),
         net_income_lines=_net_income_lines(data.get("net_income_lines"), ctx),
+        okuma_talimati=dict(data.get("okuma_talimati") or {}),
+        gelir_adlari={str(k): str(v) for k, v in (data.get("gelir_adlari") or {}).items()},
     )
 
 

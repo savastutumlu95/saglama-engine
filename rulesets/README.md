@@ -5,11 +5,11 @@ No limit is written in the code. The engine reads these files, and every limit s
 | File | What it holds |
 |---|---|
 | `tkbb_current.yaml` | the rules in force: TKBB Standard No. 1 (18 July 2024), its guide, and Borsa Istanbul's ground rules of August 2025 |
-| `gelir_kalemleri.yaml` | 55 rules that read the label of a note's row: interest, permissible, or undecided. Each quotes the guide |
+| `gelir_kalemleri.yaml` | 56 rules that read the label of a note's row: interest, permissible, or undecided. Each quotes the guide |
 | `faaliyet_kalemleri.yaml` | words that point to a business the standard excludes |
 | `bmd_legacy.yaml` | the rules before 2021, kept for comparison |
 | `aaoifi_ss21.yaml` | the three limits of AAOIFI Standard 21, which divides by market value. The site prints no AAOIFI result |
-| `AMBIGUITIES.md` | 18 open questions: where the text leaves room, what I chose, and what would settle it. The site prints the same list |
+| `AMBIGUITIES.md` | 19 open questions: where the text leaves room, what I chose, and what would settle it. The site prints the same list |
 | `fixtures/` | one company, Otokar at 30 June 2024, worked out step by step outside the engine under all three rule sets |
 
 The `file:` entries name the copies in my archive. The documents belong to their publishers and are not here; the `url:` beside each one leads to the original.

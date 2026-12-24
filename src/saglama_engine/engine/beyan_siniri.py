@@ -27,9 +27,14 @@ declaration line shows both figures (fix round 17.10.2026).
 Form line amounts are not printed on the record (wording review W10 and W13:
 the record links to the company's own form instead of repeating it, and a form
 line read beside a statement line invites questions the record cannot answer);
-the export report lists them for review. Nothing here changes a ratio, a bound, a status or a certainty:
+the export report lists them for review. The note functions change no ratio, bound, status or certainty,
 only the note text of the varlık and borç screens. The publication audit
 recomputes every other field and leaves ``numerator_note`` out of the comparison.
+
+One function changes a status, never a figure: :func:`faaliyet_geliri_baglar`
+(ruling of 24.12.2026) does not let a record keep a clean label when the
+company's own form declares income from an activity outside the principles
+(table B) that would take our upper end over the threshold.
 """
 
 from __future__ import annotations
@@ -37,11 +42,11 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import replace
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
 from .dipnot import format_pct_tr
-from .screens import BOUND_SENTENCE, EXTENSION_BOUND_SENTENCE, OlcumResult
+from .screens import BOUND_SENTENCE, CERTAINTY_BEYAN, EXTENSION_BOUND_SENTENCE, OlcumResult
 from .statements import EXTRA_LIABILITY_CAPTIONS, ParsedStatement
 
 # the sentences that claim the bound (screens.py); kept for the old exports' tests
@@ -196,3 +201,84 @@ def gaps_for_report(gaps: Mapping[str, list[tuple[str, str, Decimal, Decimal]] |
     return {kind: [{"line": code, "label": label, "declared_tl": float(declared),
                     "statement_tl": float(statement)} for code, label, declared, statement in rows]
             for kind, rows in (gaps or {}).items() if rows}
+
+
+def form_hasilati_sifir(form: dict[str, Any]) -> bool:
+    """True when the form writes 0 on its own revenue row (table 4E, «1) Hasılat»)."""
+    rows = ((form.get("tables") or {}).get("E") or {}).get("rows") or []
+    return any(str(r.get("label") or "").strip().endswith(") Hasılat") and str(r.get("value")).strip() in ("0", "0,00") for r in rows)
+
+
+_FORM_BIRIMI = {"TL": 1, "1 TL": 1, "1.000 TL": 1000, "bin TL": 1000, "1.000.000 TL": 1_000_000, "milyon TL": 1_000_000}
+
+
+# the form says «TL» but its amounts are in thousands. Tested on 24.12.2026 for 321 of the 322 forms with a measurement (declared debt or
+# asset sum ÷ declared ratio, or revenue, against the company's own statement): this is the only one
+_BIRIM_DUZELTMESI = {("TKFEN", "2026/6A"): 1000}
+_J_SATIRI = {2: r"\s*2\)\s*Katılım bankalarından", 3: r"\s*3\)\s*Kira sertifikası"}
+
+
+def beyan_edilen_j_satiri(form: dict[str, Any], satir: int) -> int | None:
+    """Table J of the form, row 2 («Katılım bankalarından alınmış krediler») or row 3 («Kira sertifikası, sukuk vb. … ihraçlar»), in
+    full TL: the page names both beside the debt ratio (decisions of 23 and 24.12.2026). None when the row, its amount or the
+    form's unit is not read, and for 0."""
+    kat = _BIRIM_DUZELTMESI.get((str(form.get("ticker")), str(form.get("period"))), _FORM_BIRIMI.get(str(form.get("unit") or "").strip()))
+    rows = ((form.get("tables") or {}).get("J") or {}).get("rows") or []
+    ham = next((str(r.get("value")) for r in rows if re.match(_J_SATIRI[satir], str(r.get("label") or ""))), "")
+    if kat is None or not re.fullmatch(r"\d{1,3}(?:\.\d{3})*|\d+", ham):
+        return None
+    return int(ham.replace(".", "")) * kat or None
+
+
+def beyan_edilen_faaliyet_geliri(form: dict[str, Any]) -> list[dict[str, int]]:
+    """Table B of the form (Rehber 3.2: tobacco retail, services to and rent from companies outside the principles, advertising), the rows
+    above 0 in full TL. The measurement holds none of it (component 4B is 0 there), so the page names it beside the income ratio (GMTAS,
+    HOROZ, SOKM; last readers, 24.12.2026)."""
+    kat = _BIRIM_DUZELTMESI.get((str(form.get("ticker")), str(form.get("period"))), _FORM_BIRIMI.get(str(form.get("unit") or "").strip()))
+    out = []
+    for r in ((form.get("tables") or {}).get("B") or {}).get("rows") or []:
+        no, ham = re.match(r"\s*([1-4])\)\s*Rehber madde 3\.2\.[2-5]", str(r.get("label") or "")), str(r.get("value"))
+        if kat and no and re.fullmatch(r"\d{1,3}(?:\.\d{3})*|\d+", ham) and int(ham.replace(".", "")):
+            out.append({"satir": int(no.group(1)), "tutar": int(ham.replace(".", "")) * kat})
+    return out
+
+
+def _tablo_toplami(form: Mapping[str, Any], tablo: str) -> int | None:
+    """the sum of a form table's rows; None when a row is not a plain number (a form that was not read whole proves nothing)"""
+    satirlar = ((form.get("tables") or {}).get(tablo) or {}).get("rows") or []
+    toplam = 0
+    for r in satirlar:
+        ham = str(r.get("value") or "").strip()
+        if not re.fullmatch(r"\d{1,3}(?:\.\d{3})*|\d+", ham):
+            return None
+        toplam += int(ham.replace(".", ""))
+    return toplam if satirlar else None
+
+
+def beyan_edilen_faaliyet_payi(form: Mapping[str, Any] | None) -> Decimal | None:
+    """Table B of the company's own form (income from activities outside the principles) as a share of its table E (total income), in per
+    cent with two decimals. Both tables are in the form's own unit, so the unit does not matter. None when either was not read whole."""
+    if not isinstance(form, Mapping):
+        return None
+    b, e = _tablo_toplami(form, "B"), _tablo_toplami(form, "E")
+    return None if b is None or not e else (Decimal(b) * 100 / Decimal(e)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def faaliyet_geliri_baglar(olcum: OlcumResult, form: Mapping[str, Any] | None) -> OlcumResult:
+    """24.12.2026 (MOPAS, KIMMR, OZGYO): the statements do not print income from tobacco retail, from rent paid by companies outside the
+    principles and the like (component 4B is 0 in the measurement); only the form does. When that declared share, added to our upper end,
+    passes the income threshold, a clean label would be better than what the company itself has filed. The result is then «karar beyana
+    bağlı»; the measured figures stay. A company that answers «Evet» in the form is held by the activity guard and keeps that label."""
+    gelir = olcum.screens.get("gelir")
+    if olcum.status not in ("uygun", "yakin") or gelir is None or not all(s.okuma_tam for s in olcum.screens.values()):
+        return olcum
+    if any(str(v).strip().upper() == "EVET" for v in ((form or {}).get("faaliyet") or {}).values()):
+        return olcum
+    pay = beyan_edilen_faaliyet_payi(form)
+    if not pay:
+        return olcum
+    alt, ust = (Decimal(str(x)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) + pay for x in (gelir.lower_pct_effective, gelir.value_pct))
+    if ust <= Decimal(str(gelir.threshold_pct)):
+        return olcum
+    return replace(olcum, status="beyana_bagli", certainty=CERTAINTY_BEYAN, beyana_bagli_screens=(gelir.screen_id,),
+                   faaliyet_geliri={"pay_pct": float(pay), "alt_pct": float(alt), "ust_pct": float(ust), "period": str((form or {}).get("period") or "")})

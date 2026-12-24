@@ -48,6 +48,13 @@ _KOD_BASTA = re.compile(r"^\s*[-–]?\s*(?P<kod>[A-Z0-9]{3})\s*[-–]\s*\(?\s*")
 _KOD_PARANTEZ = re.compile(r"\s*\((?P<kod>[A-Z0-9]{3})\)\s*$")                   # «… (PUR)»
 
 
+# 24.12.2026 (UCAYM p28): the manager printed once more after the fund, with the fund's ISIN («… Fonu (<manager> Portföy
+# Yönetimi A.Ş., TRY…)»), and the one row whose manager a reading instruction left out («portföy şirketi … Serbest Fon»): the
+# seven rows print alike, so that none of them stands out
+_YONETICI_AYRACI = re.compile(r"(?P<fon>Fon(?:u|ı)?)\s*\([^()]*Portf[öo]y[^()]*\)")
+_ADSIZ = re.compile(r"portföy şirketi\s+(?P<ad>[A-ZÇĞİÖŞÜ].*Fon)")
+
+
 def _kod(parca: str) -> str | None:
     for desen in (_KOD_SONDA, _KOD_PARANTEZ, _KOD_BASTA):
         m = desen.search(parca)
@@ -83,8 +90,12 @@ def fon_etiketi(etiket: str) -> str:
     """The label a page prints for a row: unchanged unless it names a fund under its managing company; then the fund's
     code (when printed anywhere in the label) and the fund's own name, «KOD - Fon adı». The label's other parts (a
     column that repeats the manager's short name beside the code, a distributor, a parent caption) are not printed."""
-    if not etiket or not re.search(r"Portf[öo]y", etiket):
+    if not etiket or not re.search(r"[Pp]ortf[öo]y", etiket):
         return etiket
+    m = _ADSIZ.fullmatch(etiket)
+    if m:
+        return m.group("ad") + "u"
+    etiket = _YONETICI_AYRACI.sub(r"\g<fon>", etiket)
     parcalar = etiket.split(" / ")
     for i in range(len(parcalar) - 1, -1, -1):
         bulunan = _fon_adi(parcalar[i])

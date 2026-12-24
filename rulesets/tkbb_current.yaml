@@ -244,6 +244,10 @@ screens:
           değildir; satır etiketiyle değerlendirilir. Okuma aracı bir satırın oran hücresini
           okuyamazsa satır belirsiz kalır (üst sınırda tutulur, alt sınıra girmez): alt sınır
           yine doğrudur, ama olabileceği kadar sıkı olmayabilir.
+          Dipnot kredileri ayrı bir tabloda para birimine, bankaya ya da vadeye göre faiz oranıyla
+          döküyorsa, tablonun tutarları kredi satırlarının toplamına eşit olduğunda (en çok bir sunum
+          birimi fark) o satırların hepsi fiyatlanmış sayılır (24 Aralık 2026; ARCLK 30.09.2026, PDF
+          s.23 ve 25). Oranı yalnız bir cümle söylüyorsa satır belirsiz kalır.
         sinir: >
           Sütun başlığı tek başına kanıt değildir: bazı dipnotlar katılım hesabının kâr payı
           oranını «Faiz Oranı» başlığı altında basar (KRVGD 30.06.2026, Not 5, PDF s.22: «TL
@@ -258,6 +262,12 @@ screens:
           fark gizlenmez. Bir dipnotun basılı faiz oranı ile şirketin beyanı çeliştiğinde
           karar ölçümü yapanın değil, KAFİF Komitesinindir (Rehber 9, Kural Seti 6.8.c;
           kafif_interplay.committee_override).
+          Tek istisna (23 Aralık 2026'dan beri): Dipnot kredilerin faiz oranını yazıyor, şirket ise
+          kendi formunda katılım bankası kredisi beyan ediyorsa ve bu tutar sonucu değiştirebiliyorsa,
+          tutar alt sınırdan düşülür ve sayfada adıyla yazılır. Tutar en yeni formun J-2 satırından ya da
+          J-4 satırının yazılı açıklamasından okunur; sonucu değiştirmek, alt sınırı yüzde 33'ün ya da
+          yüzde 36,3'ün öbür yanına geçirmek demektir. Hiçbirini geçirmiyorsa ispatlı sınır durur ve
+          beyan yalnız yanında anılır. Üst sınır hiçbir durumda oynamaz.
     denominator:
       definition: "Toplam varlıklar (5H), gelir ekranı hariç iki ekranın ortak paydası."
       averaging: none
@@ -321,6 +331,47 @@ grace_band:
     Rehber 8: Standart 1.2 ve 1.5 yasaklarına esas sözleşme değişikliği veya fiilî
     faaliyetle aykırılık dönem sonu beklenmeksizin uygunluk kaybettirir
     (tescil veya tespit tarihi esas alınır, Standart 1.6).
+
+# ---------------------------------------------------------------------------
+# 3b. FORM BAŞLIKLARININ DIŞINDA KALAN TUTARLAR (belirsiz; yalnız üst sınır)
+# ---------------------------------------------------------------------------
+# 23.12.2026 tarihli yöntem kararı. Motor: ir/talimat.py EK_KURALLAR, engine/screens.py
+# ek_suphe_sentence; gerekçe: AMBIGUITIES.md madde 19. Her tutar belgede basılı satırından
+# okunur (data/curated/okuma_talimatlari); şirket adına ya da hesap adına bakılarak istisna verilmez.
+form_disi_kalemler:
+  yazildi: "2026-12-23"
+  sonuc: "Tutar belirsiz sayılır: üst sınıra girer, alt sınıra girmez. Karar şirketin beyanına ve Komite'ye bağlıdır."
+  kurallar:
+    hasilat_ici_faiz: "gelir ekranı: hasılatın içinde, finansal tablonun kendisinin faiz diye adlandırdığı gelir satırı"
+    imtiyaz_varligi: "varlık ekranı: faiz geliri getiren imtiyaz sözleşmesinden doğan finansal varlık"
+    finansman_kurulusuna_borc: "borç ekranı: ticari borçların, dipnotun bankaya, leasing ya da faktoring kuruluşuna borç dediği ya da akreditiften, tedarikçi finansmanından doğduğunu yazdığı bölümü; finansmandan doğan borç demektir, hizmet faturası değil (YEOTK s.37, KRDMA s.24, HEKTS s.20, KOTON s.24, MAVI s.26)"
+    faizli_ticari_borc: "borç ekranı: ticari borçların, dipnotun faiz taşıdığını yazdığı bölümü (Rehber 6.1, trade_payables_rule; DOAS s.28, BRSAN s.18, PAGYO s.17)"
+    faizi_sahipsiz_ticari_borc: "borç ekranı: şirketin faiz gideri yazdığı, ama hangi borca ait olduğunu yazmadığı ilişkili tarafa ticari borç; o tarafa olan, paya giren borçlar gideri açıklayamıyorsa (24.12.2026; CMBTN s.17 ve 19, NTGAZ s.16)"
+    celisen_dipnot: "gelir ekranı: dipnotun yazdığı faizli gelirin, onu taşıması gereken tablo satırını aşan bölümü"
+    # 23.12.2026, sonuca bakar: kayıt iki türlü denenir; dokuz ay basıldığı gibi ve raporun yıl içinde geri aldığı
+    # tutar üst sınırın payına ve paydasına (alt sınırın payına hiçbir zaman) geri eklenerek. Sonuç iki durumda aynıysa
+    # basılı tutar durur. Daha iyi sonuç yalnız netleşmeden geliyorsa geniş aralık sayılır; sayfa satırı, sayfasını ve
+    # iki ucu yazar. Yıl içi netleşme: (a) son üç ayı eksi olan ya da yanlış satıra basılmış hücre kendi satırında okununca
+    # eksi olan dipnot satırı, dipnot bölmüyorsa tablo kalemi (dokuz ay «-» ya da 0 basıyorsa da; yarıyıl tutarı bunu
+    # liraya kadar ispatlamalıdır, RUBNS s.35); (b) dokuz aylık raporun ilk yarıyı gelir ve gider tarafında aynı tutarla
+    # küçülttüğü satır: yarıyıl tutarı × katsayı − (dokuz ay − son üç ay), katsayı aynı iki raporun hasılatından; gider
+    # tarafında aynı fark, en çok 1 TL oynar (BYDNR s.5, EUREN s.52). Farkın tamamı geri eklenir. Sözlüğün uygun saydığı satır geri eklenmez; özkaynak yöntemi satırı dışarıda kalır (AMBIGUITIES 15).
+    donem_ici_netlesme: "gelir ekranı: yıl içinde geri alınan gelir, yalnız sonucu iyileştirdiği kayıtta, belgenin sayfasıyla adı yazılarak (FONET s.43, SAMAT s.31, TUREX s.5, EUREN s.52 ve 53, VANGD s.5, LINK s.26, RUBNS s.35, BYDNR s.5, 30.09.2026)"
+  # Beyan edilen katılım bankası kredisi: kural screens faizli_borclar, numerator.rate_rule.beyan (23.12.2026).
+  # DARDL, HEKTS, MEGMT, MERCN, SMRTG 30.09.2026; bir sınırı geçirmediği için uygulanmayanlar: AKSEN, ARENA, IDGYO, KLSER, KMPUR, SASA.
+  beyan_edilen_katilim_kredisi: "borç ekranı: sonucun bir sınırını geçiriyorsa beyan edilen tutar alt sınırdan düşülür"
+  # 23.12.2026: tablonun faiz diye adlandırdığı bir gelir satırı alt sınırdan ancak şu dört koşul BİRLİKTE tutarsa
+  # çıkar; üst sınırda her durumda kalır. Beyan tek başına hiçbir şeyi değiştirmez. COSMO 30.09.2026 Not 25 s.40:
+  # dördü de tutuyor. BINHO, TGSAS: tutmuyor, satır alt sınırda kalır.
+  faiz_adli_satir_istisnasi:
+    a: "şirketin tabloları hiçbir raporlama tarihinde faizli varlık (vadeli mevduat, tahvil, repo) göstermiyor"
+    b: "aynı tablolar katılım esaslı araç gösteriyor"
+    c: "tutar konsolidasyondan önce başka satırdaydı ya da bu araçların getirisi için başka satır yok"
+    d: "şirketin beyan formu satırı katılım esaslı gelir yazıyor"
+  # Grubun bankasının ya da finansman şirketinin müşterisine faizle verdiği kredi, belgede adı ya da faiz oranı
+  # yazılıysa mahzurlu varlıktır (SAHOL Not 9 s.27, KCHOL Not 9 s.16 ve 41, TOASO Not 9 s.22, FROTO Not 8 s.32). Kredi
+  # kartı alacağıyla tek satırda yazılan tutar ve katılım bankasının kredileri belirsiz kalır.
+  verilen_kredi: "varlık ekranı: konvansiyonel bankanın ya da finansman şirketinin müşterilerine verdiği krediler alt sınıra girer"
 
 # ---------------------------------------------------------------------------
 # 4. KAFİF ETKİLEŞİMİ (beyan vs hesap — divergence motorunun hukuku)
@@ -452,3 +503,4 @@ changelog:
   - "15.09.2026, sürüm 2: dipnot ayrıştırması ve aralıklı ölçüm. Her oran için ispatlı alt sınır ve ihtiyatlı üst sınır hesaplanır; eşik aralığın içindeyse karar beyana bağlıdır ve kayıt sapma sayılmaz. Gelir, varlık ve borç kalemleri için sınıflandırma sözlüğü Rehber 4.1, 4.2, 5.1, 5.2, 6.1 ve 6.2 alıntılarıyla eklendi. Eşikler ve kural metni değişmedi."
   - "17.10.2026, sürüm 3: bilançoda gösterilen kiralama yükümlülükleri (ayrı satırda ya da borçlanma kaleminin alt satırında) Rehber 6.2 gereği uygun borç sayılır ve 6J'de düşülür; önceki sürümde ayrı satırdakiler borç payına ihtiyaten ekleniyor, alt satırdakiler yalnız dipnot ayrıca gösterdiğinde düşülüyordu. Değişiklik yalnız borç oranını etkiler ve bu oranı yalnız düşürebilir. Eşikler ve kural metni değişmedi."
   - "05.11.2026: faiz oranı kuralı kaynak metniyle bu dosyaya yazıldı (04.11.2026 tarihli yöntem kararı). Ölçüm bu kuralla 16.09.2026'dan beri yapılıyordu; kural yalnız hesap motorunda yazılıydı. Kural: dipnotu bir krediyi kendi faiz oranıyla fiyatlıyorsa kredi faizli borç sayılır ve ispatlı alt sınıra girer (Rehber 6.1: katılım bankaları dışından kullanılan krediler uygun olmayan borçtur). Basılı oran aralığı da (ör. «49-63») oran sayılır. «Faiz oranı» sütun başlığı tek başına kanıt değildir: kural yalnız borç satırlarına ve etiketi kâr payı ya da katılım demeyen satırlara uygulanır. Açık sorular madde 18 bu kurala göre düzeltildi. Eşikler, kural metni, sürüm numarası ve yayımlanmış ölçümler değişmedi."
+  - "24.12.2026: Şirketin formunda faaliyet geliri (4B) varsa ve bu pay ölçümün üst ucuyla birlikte eşiği aşıyorsa sonuç «karar beyana bağlı»dır; ölçümün rakamları değişmez. Kural bütün kayıtlara aynı biçimde uygulanır (açık sorular, madde 13). Eşikler, kural metni ve sürüm numarası değişmedi."

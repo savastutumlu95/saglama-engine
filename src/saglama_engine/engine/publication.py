@@ -28,6 +28,8 @@ from typing import Any
 
 import yaml
 
+from ..ir import talimat
+from .beyan_siniri import faaliyet_geliri_baglar
 from .dipnot import Lexicon, build_evidence, is_lexicon_file, load_notes, notes_path_for, parse_lexicon
 from .fon_etiketi import fon_etiketlerini_uygula
 from .errors import EngineError, RulesetError
@@ -35,7 +37,7 @@ from .faaliyet import is_faaliyet_sozlugu, load_sozluk as load_faaliyet_sozlugu
 from .okuma import load_okuma_eksikleri, okuma_durumu
 from .rulesets import parse_ruleset
 from .screens import STATUS_ORDER, compute_olcum
-from .statements import parse_statement
+from .statements import parse_statement, special_year_label, special_year_of
 
 _ROOT = Path(__file__).resolve().parents[4]
 _PIPELINE = _ROOT / "saglama" / "pipeline"
@@ -170,6 +172,7 @@ class _Audit:
         # note evidence (data/parsed/notes) + the lexicon found next to the rulesets:
         # the recomputation must see exactly what the exporter saw
         self.notes_dir = Path(notes_dir).resolve() if notes_dir is not None else None
+        self.kafif_dir = self.notes_dir.parent / "kafif" if self.notes_dir is not None else None      # the read forms lie beside the notes
         self.lexicon: Lexicon | None = None
         self.by_name: dict[str, list[Path]] = defaultdict(list)
         self.by_sha: dict[str, list[Path]] = defaultdict(list)
@@ -334,7 +337,9 @@ class _Audit:
             if not label and end:
                 label = f"{end.year}/" + ({3: "3A", 6: "6A", 9: "9A", 12: "Yıllık"}.get(end.month, f"{end.month:02d}"))
                 if data.get("fiscal_note") and re.fullmatch(r"\d{4}/\d{2}", str(data.get("period", ""))):
-                    label = data["period"]
+                    label = special_year_label(data["period"], data.get("period_span"))
+                if "-" not in label:
+                    label = special_year_of(ticker, str(end_text)[:10]) or label
             record = {"path": path, "data": data, "period": end_text, "label": label,
                       "eligible": eligible, "hashes": set()}
             statements[ticker].append(record)
@@ -470,6 +475,31 @@ class _Audit:
                     self.add("LEXICON_ENGINE_REJECTED", faaliyet_sozlugu, str(exc))
         return versions
 
+    def instruction(self, statement: dict[str, Any], ratios: dict[str, Any], status: Any, path: Path,
+                    ticker: str, period: str) -> None:
+        """A record whose document has a written reading instruction (ir/talimat.py):
+        read by the instruction as filed, its two readings and its adjudication
+        exist and agree, and the published bands and result are the adjudicated ones."""
+        sha = str((statement["data"].get("source") or {}).get("sha256") or "") if isinstance(
+            statement["data"].get("source"), dict) else ""
+        try:
+            t = talimat.belge_icin(ticker, sha)
+        except talimat.TalimatHatasi as exc:
+            self.add("READING_INSTRUCTION_INVALID", path, str(exc), ticker, period)
+            return
+        if t is None:
+            return
+        self.report.counts["reading_instructions"] = self.report.counts.get("reading_instructions", 0) + 1
+        notes = None
+        if self.notes_dir is not None and notes_path_for(self.notes_dir, ticker).is_file():
+            notes = json.loads(notes_path_for(self.notes_dir, ticker).read_text(encoding="utf-8"))
+        why = talimat.uygulama_eksigi(ticker, sha, statement["data"], notes)
+        if why:
+            self.add("READING_INSTRUCTION_NOT_APPLIED", path, why, ticker, period)
+        bands = {k: (r.get("lower_pct"), r.get("upper_pct")) for k, r in ratios.items() if isinstance(r, dict)}
+        for problem in talimat.kanit_denetimi(t, bands, status if isinstance(status, str) else None):
+            self.add("READING_INSTRUCTION_UNPROVEN", path, f"{t.dosya}: {problem}", ticker, period)
+
     def measured(self, row: dict[str, Any], path: Path, statements: dict[str, list[dict[str, Any]]],
                  versions: set[str]) -> None:
         olcum = row.get("olcum")
@@ -556,6 +586,8 @@ class _Audit:
                          f"{kind}.denominator_kind must be an explicit engine denominator kind.", ticker, period)
             if not exhaustive and (ratio.get("bounded") is not True or olcum.get("bounded") is not True):
                 self.add("DEDUCTION_BOUND_UNLABELED", path, f"Unknown/non-exhaustive {code} deduction requires bounded=true on ratio and measurement.", ticker, period)
+        # the adjudicators read the statement alone; a label that hangs on the company's form (faaliyet_geliri) is recomputed below
+        self.instruction(statement, ratios, None if olcum.get("faaliyet_geliri") else status, path, ticker, period)
         rule = self.rule_objects.get(method) if isinstance(method, str) else None
         if rule is None or statement.get("statement") is None:
             self.add("MEASUREMENT_RECOMPUTATION_UNAVAILABLE", path, "Validated rule and statement are required for publication recomputation.", ticker, period)
@@ -571,6 +603,10 @@ class _Audit:
                     evidence = build_evidence(statement["statement"], load_notes(notes_path), self.lexicon)
             okuma = okuma_durumu(statement["statement"], self.okuma_eksikleri)
             expected = compute_olcum(statement["statement"], rule, dipnot=evidence, okuma_tam=okuma.okuma_tam)
+            # 24.12.2026: the label that hangs on the company's declared activity income is checked against the form itself
+            if (olcum.get("faaliyet_geliri") or {}) and self.kafif_dir is not None and (self.kafif_dir / f"{ticker}.json").is_file():
+                self.digest(self.kafif_dir / f"{ticker}.json")
+                expected = faaliyet_geliri_baglar(expected, json.loads((self.kafif_dir / f"{ticker}.json").read_text(encoding="utf-8")))
             # release 1o: the export prints a fund row's label without its managing company's name
             # (engine/fon_etiketi.py, display only); the published block is compared with the recomputation under the
             # same rule, which changes strings only, so every number is still checked as before

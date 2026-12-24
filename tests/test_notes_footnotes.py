@@ -15,8 +15,6 @@ from copy import deepcopy
 import pytest
 from saglama_engine.engine.dipnot import (
     FOOTNOTE_NOTE_TR,
-    NOTE_REASON_DEFAULT_TR,
-    NOTE_REASON_TR,
     load_lexicon,
     parse_lexicon,
 )
@@ -81,15 +79,4 @@ def test_only_permissible_rules_may_be_read_from_a_footnote(lexicon):
 def test_the_lexicon_marks_exactly_the_three_permissible_instrument_rules(lexicon):
     # sürüm 5 (04.11.2026, release 1f, decision 58): the lease rule reads a row's own explanation too
     assert sorted(r.id for r in lexicon.rules if r.match_footnote) == ["katilim_bankasi", "kira_sertifikasi", "kiralama_borcu"]
-    assert lexicon.version == "2026-11.v5"  # sürüm 5 keeps the sürüm 3 and 4 rules
-
-
-def test_failure_reasons_speak_for_the_reading_not_for_the_company():
-    # OZRDN note 5, ZEDUR note 6 and GOKNR note 11 reconcile by hand; a failed
-    # automatic match is Sağlama's, never «dipnot toplamı tablo kalemiyle tutmuyor»
-    texts = [*NOTE_REASON_TR.values(), NOTE_REASON_DEFAULT_TR]
-    for banned in ("tutmuyor", "çelişiyor", "mutabık değil", "tutarı boş"):
-        assert not any(banned in t for t in texts), banned
-    for key in ("sum_mismatch", "total_mismatch", "subtotal_mismatch", "blank_current_cell",
-                "statement_value_suspect"):
-        assert "otomatik" in NOTE_REASON_TR[key]
+    assert lexicon.version == "2026-12.v6"  # sürüm 5 keeps the sürüm 3 and 4 rules

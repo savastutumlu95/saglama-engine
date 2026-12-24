@@ -271,3 +271,12 @@ def test_a_log_quote_of_a_fund_row_drops_the_managers_short_name():
     yeni = log_girdisi(girdi, kodlar)
     assert yeni["gerekce"] != metin and yeni["ozet"] == "Özet." and yeni["kanit"] == girdi["kanit"]
     assert log_girdisi(girdi, set()) is girdi
+
+
+def test_a_manager_in_brackets_after_the_fund_goes_too_and_no_row_stands_out():
+    """UCAYM 30.09.2026 p28 (24.12.2026): seven fund rows, six with the manager and the ISIN in brackets, one whose manager was left out"""
+    from saglama_engine.engine.fon_etiketi import fon_etiketi
+    assert fon_etiketi("Deniz Portföy Para Piyasası Katılım Serbest Fonu (Deniz Portföy Yönetimi A.Ş, TRYDNZP01700)") == "Para Piyasası Katılım Serbest Fonu"
+    assert fon_etiketi("portföy şirketi Para Piyasası Katılım Serbest Fon") == "Para Piyasası Katılım Serbest Fonu"
+    assert fon_etiketi("KKT - (Albaraka Türk Portföy Kısa Vadeli Katılım Fonu)") == "KKT - Kısa Vadeli Katılım Fonu"
+    assert fon_etiketi("Portföy yönetim ücretleri") == "Portföy yönetim ücretleri"

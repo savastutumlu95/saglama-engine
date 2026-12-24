@@ -81,13 +81,19 @@ brüt faiz geliri yalnız dipnotta görünür. Bu durumda mahzurlu gelir payı e
 Karar: bu kayıtlar uyarıyla yayımlanır ve dipnot elle incelenir. 05.09.2026'da MPARK
 kaydı bu inceleme sonucunda geri çekildi; TUPRS ve NTGAZ incelendi ve etkilenmediği
 görüldü. Ayrıştırıcının dipnottaki faiz gelirini okuması sonraki sürümün konusudur.
+Kendi adıyla net olan dipnot satırı (24.12.2026): raporun kendisi ya da aynı yılın ara dönem raporu o satırın
+içinde oranı eşiğin üstüne taşıyacak bir gider yazıyorsa bu oran ölçülmez (YUNSA 30.09.2026, Dipnot 22, s. 53).
+Böyle bir gider yazılı değilse net tutar sayılır ve sayfa bunu söyler; sonucu eşiğe yakın olan kayıtta netleşen
+giderin hangi tutardan sonra eşiği geçireceği de yazılır (MAVI 30.09.2026, Dipnot 18, s. 36).
 
 ## 13. Faaliyet kaynaklı mahzurlu gelir yalnız beyandan bilinir (YÜKSEK)
 KAP formundaki 4B kalemi (faaliyetlerden doğan mahzurlu gelir) kamuya açık tabloda yer
 almaz; yalnız şirketin beyanında bulunur. Bu bileşen 0 alındığında gelir oranı gerçeğin
 altında kalabilir. Karar: gelir oranı «hesaplanabilen kalemlerle ölçüm» olarak
 etiketlenir ve üst sınır olarak adlandırılmaz. Şirketin KAP'taki beyanı okunan kayıtlarda
-beyan ile ölçüm yan yana gösterilir.
+beyan ile ölçüm yan yana gösterilir. Şirketin formunda faaliyet geliri (4B) varsa ve bu pay ölçümün üst
+ucuyla birlikte eşiği aşıyorsa sonuç «karar beyana bağlı»dır; ölçümün rakamları değişmez. Kural bir kaydı
+yalnız daha temkinli yapabilir (24.12.2026).
 
 ## 14. Kiralama yükümlülüklerinin borç payındaki yeri (ORTA)
 Rehber 6.2 kiralama ve finansal kiralama işlemlerinden borçları uygun borçlar arasında
@@ -99,7 +105,10 @@ ekleniyordu. Borçlanma kaleminin dipnotu kiralamayı kendi satırında gösteri
 kiralama o satırla düşülür ve bilançodaki alt satır ayrıca düşülmez; dipnot kiralamayı
 ayrıca göstermiyorsa (yalnız toplam ya da vade dilimleri) bilançodaki kiralama satırı
 düşülür. Aynı tutar iki kez düşülmez. Şirketin beyanındaki öteki indirimler ölçüme
-alınmaz; beyan kayıtta ölçümün yanında gösterilir. Ana toplam ile alt satır hiçbir
+alınmaz; beyan kayıtta ölçümün yanında gösterilir. Tek istisna (23 Aralık 2026'dan beri):
+Dipnot kredilerin faiz oranını yazıyor, şirket ise kendi formunda katılım bankası kredisi
+beyan ediyorsa ve bu tutar sonucu değiştirebiliyorsa, tutar alt sınırdan düşülür ve sayfada
+adıyla yazılır; üst sınır oynamaz. Ana toplam ile alt satır hiçbir
 zaman birlikte sayılmaz.
 
 ## 15. Özkaynak yöntemiyle değerlenen yatırımların zararı (ORTA)
@@ -142,7 +151,49 @@ yazıldı). Basılı oran aralığı da (ör. «49-63») oran sayılır. «Faiz 
 tek başına kanıt değildir, çünkü bazı dipnotlar katılım hesabının kâr payı oranını bu
 başlıkla basar; kural yalnız borç satırlarına ve etiketi kâr payı, katılım, murabaha,
 sukuk ya da kira sertifikası demeyen satırlara uygulanır. Faiz oranı basılmayan kredi
-belirsiz kalır. Temettü, reeskont, gecikme faizi ve likit fon gelirleri gibi mahiyeti belgeden
+belirsiz kalır. Bir dipnotun satırları kendi toplamından ya da tablodaki kalemden bir sunum birimi
+(1 TL, 1 bin TL ya da 1 milyon TL) farklıysa bu yuvarlama farkıdır ve dipnot kullanılır; daha büyük
+fark dipnotu kullanılamaz kılar (23.12.2026). Finansal borçların tamamını başlığında anan, her satırında faiz oranı yazan
+ve aynı raporun öteki tarihinde birebir tutan tablo, bu tarihte bir birimden fazla şaşsa da kredileri fiyatlar; fark
+sayfada yazılır (24.12.2026; IDGYO 30.09.2026, Dipnot 5, s. 27: 268.128 TL). Dipnotun tamamı tek cümleyse ve bu cümle
+kalemin bütün tutarını tek bir varlığın adıyla anlatıyorsa, döküm tablosu gibi okunur (24.12.2026; EBEBK 30.09.2026,
+Dipnot 13, s. 23). Aynı dipnot bir satırı iki ayrı adla anıyorsa satır kendi adına göre sınıflanır, öteki cümle sayfada
+alıntılanır ve satır belirsiz sayılsaydı oranın ne olacağı yazılır (24.12.2026; LKMNH, Dipnot 4, s. 28; MCARD, Dipnot 5, s. 31).
+Dipnotun satırlara dağıtmadığı indirim, ispatlı satırlardan da uygun satırlardan da olabilir: alt sınırdan düşülür, üst
+sınırdan düşülmez (24.12.2026; ARCLK, Dipnot 4, s. 22). Promosyonu veren bankanın türü satırda yazmıyorsa promosyon geliri
+belirsizdir; şirketin formu D-6 satırında tutar yazıyorsa uygun sayılır (24.12.2026; ORGE, VAKKO, SUWEN, AKHAN, AKYHO, BINHO,
+CITAS; formunda tutar yazan SSAAT). Temettü, reeskont, gecikme faizi ve likit fon gelirleri gibi mahiyeti belgeden
 anlaşılamayan satırlar belirsiz bırakılmıştır; Komite görüşü bu satırları sınıflandırdığında
 sözlük sürümlenir. Şirketin dipnotundaki uygunluk iddiası sınıfı değiştirmez, satır notuna
 yazılır.
+
+## 19. Form başlıklarının dışında, tablonun faiz diye adlandırdığı tutarlar (YÜKSEK)
+Bazı şirketler faiz gelirini hasılatın içinde kendi satırında gösterir: imtiyaz sözleşmesinden
+elde edilen faiz geliri, vadeli satış sözleşmelerine ilişkin faiz geliri. KAFİF'in 4C tablosunda
+hasılat yer almaz; bu satır yalnız şirketin beyanında (4B) görünebilir. Bazı şirketler de ticari
+borçların bir bölümünün finansman kuruluşuna borç olduğunu ya da faiz taşıdığını dipnotta yazar.
+Karar (23.12.2026): finansal tablonun kendisinin faiz diye adlandırdığı bir tutar nerede basılı
+olursa olsun belirsiz sayılır, üst sınıra girer ve alt sınıra girmez. Bu geliri doğuran imtiyaz
+varlığı da varlık oranının üst sınırına aynı biçimde girer. Kayıt hangi satırın, ne kadar olduğunu
+yazar. Kural sonucu yalnız daha temkinli yapabilir; hiçbir kaydı iyileştirmez.
+
+Tersi için ölçü daha sıkıdır (23.12.2026). Tablonun faiz diye adlandırdığı bir gelir satırı alt sınırdan
+ancak dört koşul birlikte tutarsa çıkar, üst sınırda her durumda kalır: (a) şirketin tabloları hiçbir
+raporlama tarihinde faizli varlık (vadeli mevduat, tahvil, repo) göstermiyor; (b) katılım esaslı araç
+gösteriyor; (c) tutar konsolidasyondan önce başka satırdaydı ya da bu araçların getirisi için başka satır
+yok; (d) şirketin beyan formu satırı katılım esaslı gelir yazıyor. Beyan tek başına hiçbir şeyi
+değiştirmez. COSMO 30.09.2026 (Not 25, s. 40) dördünü de karşılıyor; BINHO ve TGSAS karşılamıyor.
+
+Yıl içinde netleşen gelir (23.12.2026) sonuca bakılarak ölçülür. Kayıt iki türlü denenir: dokuz ay basıldığı
+gibi ve raporun yıl içinde geri aldığı tutar üst sınırın payına ve paydasına geri eklenerek; alt sınırın payına
+hiçbir zaman eklenmez. Sonuç iki durumda aynıysa basılı tutar durur, çünkü standardın kendi formülü odur ve
+dışarıdan denetleyen onu sayfada bulmalıdır. Daha iyi sonuç yalnız netleşmeden geliyorsa geniş aralık sayılır.
+Netleşme, son üç ayı eksi olan dipnot satırıdır (dipnot bölmüyorsa tablo kalemi; dokuz ay «-» ya da 0 basıyorsa
+da) ya da dokuz aylık raporun ilk yarıyı gelir ve gider tarafında aynı tutarla küçülttüğü satırdır. Ticari
+borcun, dipnotun kendi sözüyle bankaya, leasing ya da faktoring kuruluşuna olan, akreditiften ya da
+tedarikçi finansmanından doğan ya da yazılı faiz taşıyan bölümü de belirsiz sayılıp borç oranının üst
+sınırına girer; adına bakılarak hiçbir şirkete istisna verilmez. Şirket bir ilişkili tarafa faiz gideri yazıyor,
+hangi borca ait olduğunu yazmıyorsa ve o tarafa olan, paya giren borçlar bu gideri açıklayamıyorsa, aynı tarafa olan
+ticari borç belirsiz sayılır: üst sınıra girer, alt sınıra girmez (24.12.2026; CMBTN 30.09.2026, s. 17 ve 19; KARSN 30.09.2026,
+s. 26 ve 27). Ticari işlemlerin faiz ve vade farkı gideri tek satırda yazılı ve hiçbir tarafa bağlanmamışsa oran değişmez;
+sayfa gideri ve ticari borçların tamamı faizli sayılsaydı oranın en çok ne olacağını yazar (24.12.2026; SANKO 30.09.2026, s. 43).

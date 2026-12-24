@@ -31,15 +31,12 @@ def test_block_from_olcum_carries_gelir_pct_and_ihtiyat_note():
     rs = load_all()["tkbb_current"]
     o = compute_olcum(load_statement(EXEMPLAR), rs)
     block = arindirma_block(o)
-    assert block == {
-        "oran_pct": 4.37,
-        "method": "temettu",
-        "note": block["note"],
-    }
+    # 24.12.2026: ends a point or more apart are both given, and «biraz üzerinde» stands nowhere
+    assert block == {"oran_pct": 4.37, "alt_pct": float(o.screens["gelir"].lower_pct_effective), "method": "temettu", "note": block["note"]}
     assert "brüt temettü × mahzurlu gelir oranı" in block["note"]
     assert "3.6.1" in block["note"]
     # OTKAR gelir screen is bounded -> the ihtiyat sentence must appear (T5)
-    assert "gerçeğin biraz üzerinde çıkabilir" in block["note"]
+    assert "biraz" not in block["note"] and "arasında; farkı, rapordan niteliği anlaşılamayan gelir satırları yapıyor." in block["note"]
 
 
 def test_block_without_olcum_is_null_not_fabricated():
