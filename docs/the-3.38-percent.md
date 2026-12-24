@@ -18,13 +18,13 @@ Three companies differed in something else, the unit of their amounts, so those 
 
 ## What I changed
 
-At 03:06 that night the reader learned one rule: **a line that names a financial debt is placed, or the whole statement is refused.** No ratio is better than a wrong one.
+At 03:06 that night the reader learned one rule: **a line whose name is on my list of debt wordings is placed, or the whole statement is refused.** No ratio is better than a wrong one.
 
 In the morning I withdrew the figure and opened a public log with it. Every entry needs the fingerprint of the document it cites, or the release stops.
 
-The new reader flagged 67 published companies. For 61 the result held. I withdrew three more, and one of those was wrong: Tureks had printed its leases inside the borrowings, and I had counted them twice. By the afternoon its 25.26 % was back, and the log says that too.
+The new reader flagged 67 of the companies still on the site. For 61 the result held. I withdrew three and put a note beside two. The last one had lines the program could not read; ten days later I had them, and its result held too. One of the three withdrawals was wrong: Tureks had printed its leases inside the borrowings, and I had counted them twice. By the afternoon its 25.26 % was back, and the log says that too. The log counts six withdrawals for that day: Rainbow, these three, and two companies with mistakes in their income.
 
-The test is `test_unmapped_financial_liability_cannot_disappear_into_zero`, here in [`tests/test_the_3_38_percent.py`](../tests/test_the_3_38_percent.py). You can watch it happen, line by line:
+The test is `test_unmapped_financial_liability_cannot_disappear_into_zero`, here in [`tests/test_the_3_38_percent.py`](../tests/test_the_3_38_percent.py). On the site the refusal runs inside my PDF reader, which is not public. Here [`debt_lines.py`](../src/saglama_engine/debt_lines.py) repeats it line by line with the reader's own word list, and this test runs that. You can watch it happen:
 
 ```sh
 .venv/bin/saglama-engine debt-lines
@@ -38,11 +38,11 @@ On 16 October I found its brother. Eksun Gıda prints "bank loans" as a line of 
 
 By then a gate computed every published ratio again before each release. It let the page through. It had computed from the same wrong reading.
 
-Seven other companies had the same gap, and none of their results changed. The fix went live on 17 October. Any wording that names a loan, a bond or factoring is now a debt, and one the reader cannot place stops the statement.
+Seven other companies had the same gap, and none of their results changed. The fix went live on 17 October. The wordings I know for a loan, a bond or factoring now count as debt, and one of them the reader cannot place stops the statement.
 
 ## What can still go wrong
 
-- **A name that contains no debt word.** The rule catches words. A company could give a loan a name I have never seen.
+- **A name that is not on the list.** The rule catches the wordings I know. A company could name a loan in another way. Eight such names are known today, *Kullanılan Krediler* (loans used) among them, and the next version closes them.
 - **The gate proves the sum, not the reading.** Only a second reading of the page finds a wrong one.
 - **A fix waits for the next release.** Until then the page carries a dated note beside the old figure.
 - **Some statements wait to be read again.** Their pages say so and give no result.

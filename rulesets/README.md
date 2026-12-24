@@ -1,6 +1,8 @@
 # The rules, as data
 
-No limit is written in the code. The engine reads these files, and every limit stands beside the sentence it comes from, with the document's address, its SHA-256 and the page. The loader refuses a rule that has no quote.
+The decision reads its limits from these files, and every limit stands beside the sentence it comes from, with the document's address, its SHA-256 and the page. A limit or a word rule without its quoted sentence does not load.
+
+Two places in `screens.py` still carry 33, 36.3 and 5 as numbers: the deduction of declared participation loans, and the sentence about a row that is printed net. They move here with the next version.
 
 | File | What it holds |
 |---|---|

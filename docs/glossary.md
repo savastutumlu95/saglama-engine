@@ -29,8 +29,8 @@ A ratio may stand up to ten percent above its limit (36.3 %, 5.5 %) until the ne
 
 | Module | What it does |
 |---|---|
-| `rulesets` | loads the rule files; a rule without its quote does not load |
-| `statements` | the input: one statement, every amount checked, nothing missing taken as zero |
+| `rulesets` | loads the rule files; a limit or a word rule without its quote does not load |
+| `statements` | the input: one statement, every amount checked. A line the reader does not report counts as zero only when the reader says it read the whole statement |
 | `dipnot` | *footnote*: which rows of the notes prove what |
 | `screens` | the three ratios as ranges, and the decision |
 | `okuma` | *reading*: whether the statement was read completely enough to claim anything |
@@ -47,7 +47,7 @@ A ratio may stand up to ten percent above its limit (36.3 %, 5.5 %) until the ne
 | `export` | one rule of the exporter: a declared ratio against limit and band |
 | `ir/kaynak` | *source*: where a document came from |
 | `ir/parse` | the reader's part for debt lines |
-| `ir/talimat` | *instruction*: the part the engine needs of the reader's written instructions, which say where an amount stands in one unusual report |
+| `ir/talimat` | *instruction*: the part the engine needs of the reader's written instructions, which say where an amount stands in one report: the page, the line and the column, never the amount |
 
 ## Who the readers are
 

@@ -10,13 +10,15 @@ cd saglama-engine
 make
 ```
 
+Python 3.11 ya da yenisi gerekir. `python3` daha eskiyse: `make PY=python3.13`.
+
 Testler çalışır ve 16 gerçek şirketin oranları gözünüzün önünde yeniden hesaplanır. BİM'in hesabını satır satır görmek için `.venv/bin/saglama-engine explain BIMAS` yazın.
 
-**Şüphe varsa aralık verir.** Yalnız «banka kredileri» yazan bir satır, bankanın faiz mi aldığını, kâr payı mı istediğini söylemez. Alt sınır ispatlanan tutardır, üst sınır ise ihtimali kapanmayan her şeyi sayar. Eşik ikisinin arasında kalırsa sonuç «karar şirketin beyanına bağlı» olur.
+**Şüphe varsa aralık verir.** Yalnız «banka kredileri» yazan bir satır, bankanın faiz mi aldığını, kâr payı mı istediğini söylemez. Alt sınır ispatlanan tutardır, üst sınır ise ihtimali kapanmayan her şeyi sayar. Tek istisna var: şirket katılım bankası kredisi beyan ediyorsa ve bu tutar bir sınırın aşılıp aşılmadığını belirliyorsa, tutar alt sınırdan düşülür ve sayfa oranı iki hâliyle yazar. Eşik ikisinin arasında kalırsa sonuç «karar şirketin beyanına bağlı» olur.
 
-**Tanımadığı borç satırında durur.** Borç adı taşıyan bir satır ya yerine konur ya da tablonun tamamı reddedilir. Bu kural 2026 yazında yanlış çıkan bir orandan doğdu. Site %3,38 yazıyordu, doğrusu yaklaşık %34,2 idi: okuyucu «Finansal Borçlanmalar» adını tanımamış, satırı atlamıştı. Nasıl bulunduğu ve neyin değiştiği İngilizce olarak [burada](docs/the-3.38-percent.md). Satır satır görmek için `.venv/bin/saglama-engine debt-lines` yazın.
+**Yerini bulamadığı borç satırında durur.** Borç adı olarak tanıdığım bir ifadeyi taşıyan satır ya yerine konur ya da tablonun tamamı reddedilir. Hiç görmediğim bir ad yine de gözden kaçabilir. Bu kural 2026 yazında yanlış çıkan bir orandan doğdu. Site %3,38 yazıyordu, doğrusu yaklaşık %34,2 idi: okuyucu «Finansal Borçlanmalar» adını tanımamış, satırı atlamıştı. Nasıl bulunduğu ve neyin değiştiği İngilizce olarak [burada](docs/the-3.38-percent.md). Satır satır görmek için `.venv/bin/saglama-engine debt-lines` yazın.
 
-**Raporları yapay zekâ okur.** Her tablo birbirinden habersiz iki ayrı yapay zekâ okumasından geçer, farkları üçüncü bir okuma belgenin üzerinde çözer. Koddaki «kör okuma», «hakem» ve «üçüncü okuma» sözleri bu okumaları anlatır. Bunlar bir denetçinin ya da kurulun incelemesi değildir. Kararı ben veririm, sorumlusu benim.
+**Raporları yapay zekâ okur.** Her tablo birbirinden habersiz iki ayrı yapay zekâ okumasından geçer, farkları üçüncü bir okuma belgenin üzerinde çözer. Koddaki «kör okuma», «hakem» ve «üçüncü okuma» sözleri bu okumaları anlatır. Bunlar bir denetçinin ya da kurulun incelemesi değildir. Kararı ben veririm, sorumlusu benim. Programın okuma kuralları bir tutarı bulamıyorsa yapay zekâ o rapor için bir talimat yazar: sayfa, satır ve sütun; tutarı hiçbir zaman yazmaz. 325 rapordan 234'ünün böyle bir talimatı var.
 
 **Burada olmayanlar.** PDF okuyucusu (yaklaşık 14.000 satır), belgelerin indirilmesi, site ve şirketlerin raporları. Raporlar şirketlere aittir; ben yalnız tutarı, satırın adını, sayfasını, adresini ve belgenin SHA-256 özetini koydum. Yani hesabımı burada denetleyebilirsiniz. Okumamı denetlemek için şirketin PDF'ini verdiğim sayfada açmanız gerekir.
 
