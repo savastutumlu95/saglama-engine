@@ -10,8 +10,8 @@ authors:
   - family-names: Tutumlu
     given-names: Savaş
     orcid: "https://orcid.org/0009-0007-6570-9036"
-version: 1.0.0
-date-released: "2026-12-23"
+version: 1.1.0
+date-released: "2026-12-24"
 license: AGPL-3.0-or-later
 url: "https://www.saglama.com/en"
 repository-code: "https://github.com/savastutumlu95/saglama-engine"

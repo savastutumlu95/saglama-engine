@@ -15,7 +15,13 @@ saglama.com is built in one private repository, together with the PDF reader, th
 
 **What this means for you.** An old commit may not run on its own, because the files around it are missing. The version you are looking at does, and the checks above the README run on it.
 
-Commits after 11 November 2026 were made for this repository: packaging, the command line, the 16 companies and these pages.
+The commits of 23 December 2026 were made for this repository: packaging, the command line, the 16 companies and these pages.
+
+## Since the first release
+
+New work comes as ordinary commits. The same script cuts the files, and `Source-Commit:` names the state of the private repository they were taken from. What a version can do that the one before could not is in the [changelog](../CHANGELOG.md).
+
+In `ir/talimat.py` the table of rules is the private file's own, word for word. The three functions below it are new and say that no instruction is here, because the instructions belong to the PDF reader. Only the publication gate asks them.
 
 ## The line that is not in this history
 

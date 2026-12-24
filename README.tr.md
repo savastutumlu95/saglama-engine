@@ -1,6 +1,6 @@
 # Sağlama'nın hesap motoru
 
-Bir şirketin hissesi katılım finansı ölçütlerine uyuyor mu? Türkiye'deki standart üç orana bakar: faizli borç, faiz getiren varlık ve uygun olmayan gelir. [saglama.com](https://www.saglama.com) bu oranları 284 şirketin kendi finansal tablolarından hesaplar ve her tutarın sayfasını yazar.
+Bir şirketin hissesi katılım finansı ölçütlerine uyuyor mu? Türkiye'deki standart üç orana bakar: faizli borç, faiz getiren varlık ve uygun olmayan gelir. [saglama.com](https://www.saglama.com) bu oranları 325 şirketin kendi finansal tablolarından hesaplar ve her tutarın sayfasını yazar. Katılım Endeksi'ndeki 236 şirketin 232'si bunların içinde.
 
 Hesabı yapan kod burada. İndirin ve tek komut çalıştırın:
 
@@ -16,7 +16,9 @@ Testler çalışır ve 16 gerçek şirketin oranları gözünüzün önünde yen
 
 **Tanımadığı borç satırında durur.** Borç adı taşıyan bir satır ya yerine konur ya da tablonun tamamı reddedilir. Bu kural 2026 yazında yanlış çıkan bir orandan doğdu. Site %3,38 yazıyordu, doğrusu yaklaşık %34,2 idi: okuyucu «Finansal Borçlanmalar» adını tanımamış, satırı atlamıştı. Nasıl bulunduğu ve neyin değiştiği İngilizce olarak [burada](docs/the-3.38-percent.md). Satır satır görmek için `.venv/bin/saglama-engine debt-lines` yazın.
 
-**Burada olmayanlar.** PDF okuyucusu (yaklaşık 12.000 satır), belgelerin indirilmesi, site ve şirketlerin raporları. Raporlar şirketlere aittir; ben yalnız tutarı, satırın adını, sayfasını, adresini ve belgenin SHA-256 özetini koydum. Yani hesabımı burada denetleyebilirsiniz. Okumamı denetlemek için şirketin PDF'ini verdiğim sayfada açmanız gerekir.
+**Raporları yapay zekâ okur.** Her tablo birbirinden habersiz iki ayrı yapay zekâ okumasından geçer, farkları üçüncü bir okuma belgenin üzerinde çözer. Koddaki «kör okuma», «hakem» ve «üçüncü okuma» sözleri bu okumaları anlatır. Bunlar bir denetçinin ya da kurulun incelemesi değildir. Kararı ben veririm, sorumlusu benim.
+
+**Burada olmayanlar.** PDF okuyucusu (yaklaşık 14.000 satır), belgelerin indirilmesi, site ve şirketlerin raporları. Raporlar şirketlere aittir; ben yalnız tutarı, satırın adını, sayfasını, adresini ve belgenin SHA-256 özetini koydum. Yani hesabımı burada denetleyebilirsiniz. Okumamı denetlemek için şirketin PDF'ini verdiğim sayfada açmanız gerekir.
 
 Ölçüm bir fetva ya da yatırım tavsiyesi değildir. Borsa İstanbul ve TKBB ile bir bağım yok.
 

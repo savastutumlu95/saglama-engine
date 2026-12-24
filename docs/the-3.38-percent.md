@@ -30,7 +30,7 @@ The test is `test_unmapped_financial_liability_cannot_disappear_into_zero`, here
 .venv/bin/saglama-engine debt-lines
 ```
 
-My full reader still refuses that page, because one row of it does not come out cleanly. The company's record now rests on its year-end statement.
+My full reader still refuses that page, because one row of it does not come out cleanly. The company's record now rests on its statement of 30 September 2026. It prints the same two lines, 1,373,140,042 lira and 212,095,041, and both are counted.
 
 ## October, the same thing again
 

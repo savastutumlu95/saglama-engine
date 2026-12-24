@@ -42,10 +42,25 @@ A ratio may stand up to ten percent above its limit (36.3 %, 5.5 %) until the ne
 | `publication` | the gate before a release |
 | `pit` | *point in time*: the store that can only grow |
 | `cagri` | *call*: the forecast before each review of the index |
+| `tablo_kalemleri` | *table rows*: the lines of a ratio no note opens, so that the printed rows add up to it |
 | `fon_etiketi` | *fund label*: a fund is printed by its code and name, without its manager |
 | `export` | one rule of the exporter: a declared ratio against limit and band |
 | `ir/kaynak` | *source*: where a document came from |
 | `ir/parse` | the reader's part for debt lines |
+| `ir/talimat` | *instruction*: the part the engine needs of the reader's written instructions, which say where an amount stands in one unusual report |
+
+## Who the readers are
+
+Some comments in the code and in the tests sound as if people had read the reports. They mean AI readings.
+
+| In the code | What it is |
+|---|---|
+| reader, blind reader, `okuma_A`, `okuma_B` | an AI reading of a company's report. Two are made separately, and neither sees the other. That is what "blind" means |
+| adjudicator, `hakem` | a third AI reading. It settles the differences between the two on the document itself |
+| third review, last readers, red team | later AI readings that look for mistakes in the pages and in the code |
+| decision, ruling | a point of method, settled on that date |
+
+Savaş Tutumlu decides and is responsible. None of these readings is a review by an auditor, an advisory committee or another human expert.
 
 ## Other names
 
@@ -56,6 +71,10 @@ A ratio may stand up to ten percent above its limit (36.3 %, 5.5 %) until the ne
 | Kural Seti | Borsa Istanbul's ground rules for the index |
 | KAFİF | the form in which a company declares its own three ratios. Its tables give the letters 4B, 4C, 5F, 5G, 6I and 6J in the code |
 | KAP | the platform on which Turkish companies publish their reports |
+| 4B | the line of the form where a company declares income from an excluded business of its own. A financial statement does not show it |
+| `ek_suphe` | *extra doubt*: an amount the statement itself calls interest, or debt to a financing company, outside the lines the form lists. It counts in the upper end |
+| `donem_ici_netlesme` | *netting inside the period*: income of the first half that the third quarter took back |
+| `beyan_dusumu` | *deduction by declaration*: a loan the company declares as interest-free, taken off the lower end when that changes the answer |
 | AMB-12 | item 12 of the open questions, [`rulesets/AMBIGUITIES.md`](../rulesets/AMBIGUITIES.md) |
-| red team, wave, release 1f | working names of review rounds and releases in October and November 2026 |
+| wave, release 1f | working names of review rounds and releases in October and November 2026 |
 | 2026/6A, 2026/9A, Yıllık | statement of six months, of nine months, of the year |

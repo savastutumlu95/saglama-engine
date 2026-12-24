@@ -2,7 +2,7 @@
 
 [![checks](https://github.com/savastutumlu95/saglama-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/savastutumlu95/saglama-engine/actions/workflows/ci.yml)
 
-Is this company's stock acceptable under the rules of Islamic finance? In Turkey the published standard answers with three ratios: how much interest-bearing debt a company has, how much money it keeps in interest, and how much of its income comes from there. [saglama.com](https://www.saglama.com/en) works them out for 284 listed companies from their own financial statements and prints beside every figure the page or note it came from.
+Is this company's stock acceptable under the rules of Islamic finance? In Turkey the published standard answers with three ratios: how much interest-bearing debt a company has, how much money it keeps in interest, and how much of its income comes from there. [saglama.com](https://www.saglama.com/en) works them out for 325 listed companies from their own financial statements, 232 of the 236 in Borsa Istanbul's participation index among them, and prints beside every figure the page or note it came from.
 
 This is the code that does it. Clone it and run one command:
 
@@ -16,20 +16,20 @@ It installs into a folder of its own, runs the linter, the type checks and the t
 
 ```
          statement of  debt %            assets %          income %          as published?
-  BIMAS  2026-06-30    0.00 to 1.55      0.00 to 7.68      0.00 to 1.30      yes
-  EKSUN  2026-06-30    0.00 to 41.85     0.00 to 0.37      0.00 to 0.22      yes
-  THYAO  2026-06-30    0.44 to 8.65      18.30 to 20.42    6.60 to 7.80      yes
+  BIMAS  2026-09-30    0.00 to 0.85      0.00 to 9.31      0.00 to 1.56      yes
+  EKSUN  2026-09-30    0.00 to 48.46     0.00 to 0.51      0.00 to 0.20      yes
+  THYAO  2026-09-30    8.37 to 9.21      17.81 to 20.49    5.89 to 7.52      yes
   ...
-16 of 16 give the figures saglama.com printed when the pages were read (2026-12-23).
+16 of 16 give the figures saglama.com printed when the pages were read (2026-12-24).
 ```
 
 Python 3.11 or newer. The only dependency is PyYAML. Without `make`: `pip install -e ".[dev]"`, then `saglama-engine check` and `pytest`.
 
 | Command | What you see |
 |---|---|
-| `.venv/bin/saglama-engine explain BIMAS` | every line and note row behind BİM's three ratios, with its page, and the sum |
+| `.venv/bin/saglama-engine explain BIMAS` | every line and note row behind BİM's three ratios, with its page. The rows add up to both ends of the range |
 | `.venv/bin/saglama-engine check --live` | the same comparison against the site as it is now; it tells you when a page has moved on to a newer statement |
-| `.venv/bin/saglama-engine check --documents` | fetches each company's own PDF and compares its SHA-256 with the one recorded here. On 23 December 2026 fifteen of the sixteen were still at their address, unchanged |
+| `.venv/bin/saglama-engine check --documents` | fetches the 14 reports that stand on the companies' own sites and compares their SHA-256 with the one recorded here. On 24 December 2026 all 14 were unchanged |
 | `.venv/bin/saglama-engine debt-lines` | how a printed debt line is placed or refused, on the page where that once failed |
 
 ## One wrong figure, and what keeps it from coming back
@@ -43,6 +43,8 @@ In the summer of 2026 the site printed a debt ratio of 3.38 % for a company. The
 **A range where the statement leaves a doubt.** A line that says only "bank loans" does not tell you whether the bank charges interest or shares profit. The lower end counts what the statement and its notes prove. The upper end counts everything they do not rule out. If the limit falls between the two, the answer is "depends on the company's declaration", and that is what the page says.
 
 **A note counts only when it adds up.** The rows of a note must sum exactly to the line of the statement they explain. If they are one lira off, the note is not used.
+
+**The rows add up.** The rows marked interest give the lower end. Together with the undecided ones they give the upper end. A test does this sum for all 48 ratios here.
 
 **An unknown debt line stops the company.** No ratio is better than a wrong one.
 
@@ -60,14 +62,20 @@ In the summer of 2026 the site printed a debt ratio of 3.38 % for a company. The
 
 The modules keep the Turkish names they have on the site, because the rules they carry out are Turkish and their words are exact. The [glossary](docs/glossary.md) explains each one once. [`api.py`](src/saglama_engine/api.py) gives you the same thing in English.
 
+## Who reads the reports
+
+AI does. Before a new statement reaches a page, two separate AI readings go through it without seeing each other, and a third settles the differences on the document itself. Where a comment in the code says "blind reader", "adjudicator" or "third review", it means these readings. No auditor and no committee has checked them. I decide what goes on the site, and I am responsible for it.
+
+The program then takes each amount from the report's own page and calculates. The part that calculates is this one.
+
 ## What is not here
 
-- **The PDF reader**, about 12,000 lines. It is the expensive part of the product and I keep it. So you can check my calculation here, and to check my reading you open the company's PDF at the page I give. The small part where the mistake happened is here, word for word: [`ir/parse.py`](src/saglama_engine/ir/parse.py).
+- **The PDF reader**, about 14,000 lines. It is the expensive part of the product and I keep it. So you can check my calculation here, and to check my reading you open the company's PDF at the page I give. The small part where the mistake happened is here, word for word: [`ir/parse.py`](src/saglama_engine/ir/parse.py).
 - **Fetching, the exporter and the website.** They are plumbing for one site. One rule of the exporter is here because the index forecast needs it.
 - **The companies' reports.** They belong to the companies. [`companies/`](companies) holds facts only: the amount, the printed label, the page, the address and the SHA-256.
-- **The other 268 companies.** These 16 were chosen to cover every kind of answer and the known mistakes. All 16 statements came from the companies' own sites.
+- **The other 309 companies.** These 16 were chosen to cover every kind of answer and the known mistakes. 14 of the statements come from the companies' own sites, and 2 from the report the company filed on KAP, the public disclosure platform (RNPOL and MARBL).
 
-This is the engine that ran on the site on 23 December 2026. Apart from comments, its 17 modules are the same as in production. That day both gave the same result, to the last word, for all 287 statements I had, and the figures printed for all 284 companies on the site. Later changes follow here as ordinary commits.
+This is the engine that has run on the site since 24 December 2026. Apart from comments, its 18 modules are the same as in production. That day both gave the same result, to the last word, for all 327 statements I had, and the figures printed for all 325 companies on the site. Later changes follow here as ordinary commits. The [changelog](CHANGELOG.md) says what each version can do that the one before could not.
 
 ## The history is real, and it is cut
 
@@ -78,8 +86,8 @@ I built this with coding agents, mostly Claude Code, and the commits say so. I d
 ## What I would tidy
 
 - `screens.py` writes the Turkish sentences of the page while it computes. They belong in a module of their own.
-- One check in `statements.py` is 270 lines long. It works, and nobody should have to read it in one go.
-- The type checker still has 28 remarks in ten of the older modules. [`pyproject.toml`](pyproject.toml) lists them.
+- One check in `statements.py` is 277 lines long. It works, and nobody should have to read it in one go.
+- The type checker still has 31 remarks in eleven of the older modules. [`pyproject.toml`](pyproject.toml) lists them.
 - The comments tell which company and which page taught me each rule. That helps me and slows you down.
 
 I left all four alone, because the code here should be the code that runs.

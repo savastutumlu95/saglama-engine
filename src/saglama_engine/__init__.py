@@ -10,4 +10,4 @@
 from .api import Measurement, Ratio, companies, measure, published, rules
 
 __all__ = ["Measurement", "Ratio", "companies", "measure", "published", "rules"]
-__version__ = "1.0.0"
+__version__ = "1.1.0"
