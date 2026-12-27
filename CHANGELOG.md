@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.2.0 (27 December 2026)
+
+**An unknown liability line stops the statement.** Until now a line stopped it when its name was on a list of debt wordings and could not be placed. A name on no list passed as "something else", and eight names for a loan did. The rule is turned round: a line counts as "not debt" only when its name is on the list of captions that are not debt. The 16 tests that were expected to fail pass now as ordinary tests.
+
+**Every section must add up.** The lines of the short-term and long-term liabilities, the assets and the equity must give the totals the company prints, and the lines with a debt name must give the debt that was read. None of the 51 borrowing lines of the 16 companies here can be taken out any more. It was 48 in 1.1.1.
+
+**All 6,388 liability lines are here.** [`liabilities/`](liabilities) holds what the 325 published balance sheets print on that side: the name, the amount, the page, and whether I counted it as debt. A test adds up all 650 sections and places every line again by its name. `reports.csv` says where each report stands, and `check_reports.py` asks whether it is still the document that was read.
+
+**The rules**
+
+- Loans that a note prices together count as interest when the note prints an "interest rate" for the day of the balance sheet and the amount it prices is known to the lira. ASELSAN's debt was 0.00 to 14.70 % and is 14.06 to 14.39 % now.
+- A loan from a participation bank that a company declares in its form comes off the lower end, for every company. Until now it did so only when it decided a limit. MARBL, OTKAR, TUPRS and YEOTK are such cases. `declaration.json` in their folders holds what they declare.
+- What the report itself calls interest-free, murabaha or owed to a participation bank comes off both ends. A dividend that is not paid yet is no debt: BİM's upper end went from 0.85 to 0.22 %.
+- Money lent to a related party at written interest counts in the upper end of the assets (LKMNH). So do cash and investments inside a group held for sale, and debt inside such a group counts in the upper end of the debt.
+- The word list is at version 7, with 61 rules.
+- No limit stands in the code any more: all are read from the rule file. Five more rules there do not load without their quoted sentence, among them the excluded businesses, the rule on printed rates and purification.
+
+**The 16 companies** give the figures the site prints since 27 December 2026. The ranges of ten moved, and no answer changed.
+
 ## 1.1.1 (24 December 2026)
 
 No figure changes. This version answers a critical AI reading of the public repository.

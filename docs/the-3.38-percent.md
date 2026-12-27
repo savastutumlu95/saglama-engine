@@ -40,9 +40,21 @@ By then a gate computed every published ratio again before each release. It let 
 
 Seven other companies had the same gap, and none of their results changed. The fix went live on 17 October. The wordings I know for a loan, a bond or factoring now count as debt, and one of them the reader cannot place stops the statement.
 
+## December, the rule turned round
+
+On 24 December 2026 an AI went through this repository and tried other names for a loan. Eight of them passed as "something else", without a word: *Kullanılan Krediler* (loans used), *Faizli Borçlar*, *Mali Borçlar*, *Bankalara Borçlar* and four more. My list held the wordings I had met, and these I had not.
+
+None of the eight stands in any of the 325 published statements, so no figure was wrong because of them. That was luck again. A list of what is debt will always lack a name.
+
+So the rule was turned round. A liability line now counts as "not debt" only when its name is on the list of captions that are not debt. A name on neither list stops the statement. And the lines of every section must add up to the total the company prints, so a line cannot get lost on the way.
+
+It went live on 27 December 2026, with version 1.2.0 of this engine. Before that, a separate program read every balance sheet again: 6,388 printed lines, of which 2,506 hold or may hold debt. No loan had been missed. One line had been passed over, the tractor maker TTRAK's 246,938,934 lira under the bare name "short-term liabilities". It is undecided and counts in the upper end now. All the lines are in [`liabilities/`](../liabilities).
+
+The eight names are ordinary tests today, in the same file as the first one.
+
 ## What can still go wrong
 
-- **A name that is not on the list.** The rule catches the wordings I know. A company could name a loan in another way. Eight such names are known today, *Kullanılan Krediler* (loans used) among them, and the next version closes them.
+- **A debt under a harmless name.** "Trade payables" is on the list of captions that are not debt. YEO Teknoloji books 4.4 billion lira there that financing companies paid to its suppliers. I count it because its note says so. If a note is silent, I will not see it.
 - **The gate proves the sum, not the reading.** Only a second reading of the page finds a wrong one.
 - **A fix waits for the next release.** Until then the page carries a dated note beside the old figure.
 - **Some statements wait to be read again.** Their pages say so and give no result.

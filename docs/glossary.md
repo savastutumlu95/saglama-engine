@@ -46,6 +46,7 @@ A ratio may stand up to ten percent above its limit (36.3 %, 5.5 %) until the ne
 | `fon_etiketi` | *fund label*: a fund is printed by its code and name, without its manager |
 | `export` | one rule of the exporter: a declared ratio against limit and band |
 | `ir/kaynak` | *source*: where a document came from |
+| `ir/bolumler` | *sections*: every liability line has a known name, and the lines of each section give its printed total |
 | `ir/parse` | the reader's part for debt lines |
 | `ir/talimat` | *instruction*: the part the engine needs of the reader's written instructions, which say where an amount stands in one report: the page, the line and the column, never the amount |
 
@@ -74,7 +75,7 @@ Savaş Tutumlu decides and is responsible. None of these readings is a review by
 | 4B | the line of the form where a company declares income from an excluded business of its own. A financial statement does not show it |
 | `ek_suphe` | *extra doubt*: an amount the statement itself calls interest, or debt to a financing company, outside the lines the form lists. It counts in the upper end |
 | `donem_ici_netlesme` | *netting inside the period*: income of the first half that the third quarter took back |
-| `beyan_dusumu` | *deduction by declaration*: a loan the company declares as interest-free, taken off the lower end when that changes the answer |
+| `beyan_dusumu` | *deduction by declaration*: a loan from a participation bank that the company declares in its form, taken off the lower end |
 | AMB-12 | item 12 of the open questions, [`rulesets/AMBIGUITIES.md`](../rulesets/AMBIGUITIES.md) |
 | wave, release 1f | working names of review rounds and releases in October and November 2026 |
 | 2026/6A, 2026/9A, Yıllık | statement of six months, of nine months, of the year |
