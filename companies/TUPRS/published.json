@@ -1,20 +1,20 @@
 {
  "page": "https://www.saglama.com/hisse/TUPRS",
- "read_at": "2026-12-24T04:01:51Z",
+ "read_at": "2026-12-27T12:17:12Z",
  "period_end": "2026-09-30",
  "document_url": "https://www.tupras.com.tr/assets/uploads/finansal-rapor/tupras-konsolide-spk-30092026.pdf",
  "ratios": {
   "debt": {
-   "lower": "3.83",
-   "upper": "8.55"
+   "lower": "7.26",
+   "upper": "7.84"
   },
   "assets": {
    "lower": "22.24",
-   "upper": "29.00"
+   "upper": "24.56"
   },
   "income": {
    "lower": "2.56",
-   "upper": "3.99"
+   "upper": "2.73"
   }
  }
 }

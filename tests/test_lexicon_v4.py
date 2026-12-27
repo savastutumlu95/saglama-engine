@@ -52,19 +52,30 @@ def lexicon_v3(lexicon):
 # --------------------------------------------------------------------------- #
 def test_the_version_is_bumped_with_a_dated_note(lexicon):
     # sürüm 5 (04.11.2026, release 1f, decision 58: the lease rule reads a row's own explanation) keeps sürüm 4
-    assert lexicon.version == "2026-12.v6"
+    assert lexicon.version == "2026-12.v7"
     v4 = next(line for line in lexicon.raw["changelog"] if line.startswith("04.11.2026, sürüm 4:"))
     assert "Finansal yatırımlar faiz geliri 33.523" in v4 and "PDF s.50" in v4
     assert "Bankalardan elde edilen faiz dışı gelirler 971" in v4 and "PDF s.49" in v4
-    assert [line.split(":")[0] for line in lexicon.raw["changelog"][:3]] == ["24.12.2026, sürüm 6", "23.12.2026, sürüm 6", "04.11.2026, sürüm 5"]
+    # version 7 carries the day of the release that first uses it (27.12.2026)
+    assert [line.split(":")[0] for line in lexicon.raw["changelog"][:4]] == ["27.12.2026, sürüm 7, ikinci ek (kör okuyuculardan sonra)", "27.12.2026, sürüm 7", "24.12.2026, sürüm 6", "23.12.2026, sürüm 6"]
 
 
-def test_exactly_three_rules_carry_an_exclusion(lexicon):
-    # sürüm 6 (23.12.2026) adds «katılım faiz» and «antrepo» (tests/test_sozluk_v6_1223.py)
+def test_exactly_these_rules_carry_an_exclusion(lexicon):
+    # sürüm 6 (23.12.2026) adds «katılım faiz» and «antrepo» (tests/test_sozluk_v6_1223.py), sürüm 7 the rest (test_oran_kurali_1224.py)
     assert {r.id: r.exclude for r in lexicon.rules if r.exclude} == {
         "faiz_gelirleri": ("faiz dışı", "katılım faiz"),
-        "finansal_yatirim_deger": ("faiz gelir",),
         "repo": ("antrepo",),
+        "konvansiyonel_banka": ("portföy", "yeşil fon"),
+        "katilim_bankasi": ("portföy", "fon"),
+        "vergi_ve_personel_borclari": ("vadesi geçmiş", "ertelen", "taksit", "yapılandır", "tecil"),
+        "vadesiz_mevduat": ("senet", "senedi"),
+        "vadesiz_bloke": ("vadeli",),
+        "cek": ("senet",),
+        "kredi_karti_alacak": ("kısıtlı", "bloke"),
+        "kiralama_borcu": ("leasing kuruluş", "leasing şirket", "leasing firma", "leasing a.ş"),
+        "satis_finansman_bileseni": ("vade farkı", "vade farki"),
+        "finansal_yatirim_deger": ("faiz gelir",),
+        "depozito_teminat": ("teminatsız", "teminatlı"),
     }
 
 

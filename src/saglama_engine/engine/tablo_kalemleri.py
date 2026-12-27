@@ -46,9 +46,10 @@ def _belirleyici(s: Any, kalemler: list[dict[str, Any]], kullanilan: Mapping[str
         return None
     if any(x.get("kural") == "donem_ici_netlesme" for x in ekler):
         return None
-    adaylar = [{"kural": str(x["kural"]), "ad": str(x["label"]), "dipnot": x.get("dipnot") or None, "tutar": Decimal(str(x["value"])),
+    adaylar = [{"kural": str(x["kural"]), "ad": "; ".join(q["etiket"] for q in x["parcalar"]) if x.get("parcalar") else str(x["label"]), "dipnot": x.get("dipnot") or None, "tutar": Decimal(str(x["value"])),
                 "sayfalar": [x["sayfa"]] if isinstance(x.get("sayfa"), int) else [], "formda_yok": True}
-               for x in ekler if x["kural"] in ("hasilat_ici_faiz", "imtiyaz_varligi", "finansman_kurulusuna_borc", "faizli_ticari_borc", "faizi_sahipsiz_ticari_borc")]
+               for x in ekler if x["kural"] in ("hasilat_ici_faiz", "imtiyaz_varligi", "finansman_kurulusuna_borc", "faizli_ticari_borc", "faizi_sahipsiz_ticari_borc",
+                                                   "adsiz_yukumluluk", "satis_amacli_borc", "satis_amacli_varlik", "faizli_alacak", "ticari_borctaki_faiz")]
     adaylar += [{"kod": k["kod"], "tutar": Decimal(str(k["tutar"])), "sayfalar": k["sayfalar"]} for k in kalemler if k["sinif"] == "belirsiz"]
     for kod, blok in kullanilan.items():
         adaylar += [{"kod": kod, "ad": " ".join(str(r["label"]).split()), "dipnot": blok.get("dipnot_ref") or None, "tutar": Decimal(str(r["value"])),
@@ -154,13 +155,15 @@ def _ekler(ekran: str, stmt: ParsedStatement) -> list[dict[str, Any]]:
     of a first half the nine months no longer show stands on no page, so its row names both reports"""
     out = []
     for e in stmt.ek_suphe:
-        if e.get("ekran") != ekran:
+        if e.get("ekran") != ekran or e.get("sayilmaz"):
             continue
-        out.append({k: v for k, v in {
-            "kod": e["kural"], "ad": " ".join(str(e["label"]).split()), "tur": e.get("tur"), "tutar": float(Decimal(str(e["value"]))),
-            "sayfalar": [e["sayfa"]], "sinif": "belirsiz", "dipnot": clean_note_ref(e.get("dipnot")) or None,
-            "neden": e["kural"], "once_sayfa": e.get("once_sayfa"), "once_donem": e.get("once_donem") or e.get("form_donem"),
-        }.items() if v is not None})
+        # several lines of one note added up (what is held for sale: GUBRF p. 18, cash and investments): each line under its own name
+        for ad, tutar in [(q["etiket"], q["tutar"]) for q in e.get("parcalar") or ()] or [(e["label"], e["value"])]:
+            out.append({k: v for k, v in {
+                "kod": e["kural"], "ad": " ".join(str(ad).split()), "tur": e.get("tur"), "tutar": float(Decimal(str(tutar))),
+                "sayfalar": [e["sayfa"]], "sinif": "belirsiz", "dipnot": clean_note_ref(e.get("dipnot")) or None,
+                "neden": e["kural"], "once_sayfa": e.get("once_sayfa"), "once_donem": e.get("once_donem") or e.get("form_donem"),
+            }.items() if v is not None})
     return out
 
 
@@ -169,16 +172,31 @@ def _denge(ekran: str, s: Any, stmt: ParsedStatement, notlar: Mapping[str, Any],
     a declared participation loan goes off the lower end and stays in the upper one, a deduction the note ties to no row the
     same way, and a lease the balance sheet prints inside a borrowing line comes off a note table that does not name it."""
     c = s.components or {}
+    for q in c.get("alt_sinir_dusumleri") or []:
+        # «ad» is the report's own label and stands in quotation marks on the page; «tarif» is our description of the amount and does not
+        x = {"kod": f"alt_{q['tur']}", "ad" if q["ad"][:1].isupper() else "tarif": q["ad"], "sayfalar": [q["sayfa"]], "neden": f"alt_{q['tur']}"}
+        if "ust" in q:                       # off both ends: from the proven part as far as it reaches, the rest from the undecided one
+            acik = float(q["ust"]) - float(q["tutar"])
+            satirlar += [{**x, "tutar": -v, "sinif": k} for v, k in ((float(q["tutar"]), "faiz"), (acik, "belirsiz")) if v]
+            continue
+        satirlar += [{**x, "tutar": -float(q["tutar"]), "sinif": "faiz"}, {**x, "tutar": float(q["tutar"]), "sinif": "belirsiz"}]
     if c.get("alt_sinir_beyan_dusumu"):
         x = float(c["alt_sinir_beyan_dusumu"])
         satirlar += [{"kod": "beyan_dusumu", "tutar": -x, "sayfalar": [], "sinif": "faiz", "neden": "beyan_dusumu"},
                      {"kod": "beyan_dusumu", "tutar": x, "sayfalar": [], "sinif": "belirsiz", "neden": "beyan_dusumu"}]
-    indirim = [(b.get("dipnot_ref"), r) for b in notlar.values() if b.get("usable") for r in b["rows"] if (r.get("okuma") or {}).get("dagitilmayan")]
+    if c.get("alt_sinir_beyan_sertifika"):
+        x = float(c["alt_sinir_beyan_sertifika"])
+        satirlar += [{"kod": "beyan_sertifika", "tutar": -x, "sayfalar": [], "sinif": "faiz", "neden": "beyan_sertifika"},
+                     {"kod": "beyan_sertifika", "tutar": x, "sayfalar": [], "sinif": "belirsiz", "neden": "beyan_sertifika"}]
+    indirim = [(b, r) for b in notlar.values() if b.get("usable") for r in b["rows"] if (r.get("okuma") or {}).get("dagitilmayan") or r.get("karsilik")]
     ust, _alt = _toplam(notlar, satirlar)
     fark = Decimal(str(s.numerator)) - ust
-    for ref, r in indirim:
+    for b, r in indirim:
+        ref = b.get("dipnot_ref")
         if fark == -Decimal(str(r["value"])):
-            satirlar.append({"kod": "dagitilmayan", "ad": r["label"], "tutar": -r["value"], "sayfalar": [r["okuma"]["sayfa"]], "sinif": "belirsiz",
+            satirlar.append({"kod": "dagitilmayan", "ad": r["label"], "tutar": -r["value"], "sinif": "belirsiz",
+                             # a row the program read itself carries no page of its own: a note read from one page is that page (AEFES, KPEKS, SISE)
+                             "sayfalar": [r["okuma"]["sayfa"]] if r.get("okuma") else list(b.get("pages") or [])[:1] if len(b.get("pages") or []) == 1 else [],
                              "neden": "dagitilmayan", **({"dipnot": ref} if ref else {})})
             return
     if ekran == "borc" and fark < 0 and -fark <= Decimal(str(c.get("J_bilanco_kiralama") or 0)):
@@ -191,6 +209,26 @@ def _toplam(notlar: Mapping[str, Any], satirlar: list[dict[str, Any]]) -> tuple[
     rows = [(Decimal(str(r["value"])), r["category"]) for b in notlar.values() if b.get("usable") for r in b["rows"]]
     rows += [(Decimal(str(x["tutar"])), x["sinif"]) for x in satirlar]
     return sum((v for v, k in rows if k != "uygun"), SIFIR), sum((v for v, k in rows if k == "faiz"), SIFIR)
+
+
+def toplam_gelir_satirlari(stmt: ParsedStatement, line_items: Mapping[str, Any], payda: Decimal) -> list[dict[str, Any]]:
+    """The rows total income is the sum of, each with its amount and page: the statement prints no such total, so a reader had to
+    find the four amounts alone (outside review of 24.12.2026, no. 11; BIMAS p. 5). They add up to the denominator to the unit, or
+    the list is empty and nothing is claimed."""
+    out: list[dict[str, Any]] = []
+    for kod in ("hasilat", *KALEMLER["gelir"]):
+        tutar = stmt.captions.get(kod, SIFIR)
+        if kod == "ozkaynak_yontemi_kar_zarar":
+            tutar = max(tutar, SIFIR)                       # Rehber 4.3: a loss is not counted
+        if tutar:
+            sayfalar = _sayfalar(kod, line_items)
+            # AMB-12: the statement prints this line net only; the amount is the gross income of its note, the page that of the net line
+            net = [] if sayfalar else [x["page"] for x in stmt.net_income_lines if x.get("caption") == kod and isinstance(x.get("page"), int)]
+            out.append({"kod": kod, "tutar": float(tutar), "sayfalar": sayfalar or net, **({"brut": True} if net else {})})
+    geri = stmt.donem_ici_toplami()
+    if geri:
+        out.append({"kod": "donem_ici_netlesme", "tutar": float(geri), "sayfalar": sorted({x["sayfa"] for x in stmt.ek_suphe if x.get("kural") == "donem_ici_netlesme" and isinstance(x.get("sayfa"), int)})})
+    return out if sum((Decimal(str(x["tutar"])) for x in out), SIFIR) == payda else []
 
 
 def tablo_kalemleri(olcum: OlcumResult, stmt: ParsedStatement, line_items: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
@@ -209,5 +247,6 @@ def tablo_kalemleri(olcum: OlcumResult, stmt: ParsedStatement, line_items: Mappi
         alt_pay = (s.components or {}).get("alt_sinir_pay")
         out[ekran] = {"kalemler": satirlar, "fark": float(Decimal(str(s.numerator)) - ust),
                       "alt_fark": 0.0 if alt_pay is None else float(Decimal(str(alt_pay)) - alt),
-                      "belirleyici": _belirleyici(s, kalemler, kullanilan, [x for x in stmt.ek_suphe if x.get("ekran") == ekran])}
+                      "belirleyici": _belirleyici(s, kalemler, kullanilan, [x for x in stmt.ek_suphe if x.get("ekran") == ekran and not x.get("sayilmaz")]),
+                      **({"toplam_gelir": toplam_gelir_satirlari(stmt, line_items, Decimal(str(s.denominator)))} if ekran == "gelir" and "hasilat" in stmt.captions else {})}
     return out

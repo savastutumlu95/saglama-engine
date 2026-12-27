@@ -7,15 +7,12 @@
  },
  "extractor_version": "0.2.6.0",
  "condensed": true,
- "oran_notu": {
-  "tur": "tablo",
-  "sayfa": 22,
-  "metin": "TL 41,48"
- },
  "talimat": {
   "goz_ile": false,
   "durum": "uygulandi",
-  "kalemler": []
+  "kalemler": [
+   "kv_borclanmalar"
+  ]
  },
  "notes": {
   "esas_faaliyetlerden_diger_gelirler": {
@@ -98,35 +95,6 @@
    "reconciles": true,
    "warnings": []
   },
-  "kv_borclanmalar": {
-   "dipnot_ref": "6",
-   "pages": [
-    22
-   ],
-   "heading": "DİPNOT 6 - FİNANSAL BORÇLANMALAR",
-   "statement_value": 6077587,
-   "rows": [
-    {
-     "label": "İlişkili taraflardan bono ihracı",
-     "value": 1949391
-    },
-    {
-     "label": "İlişkili olmayan taraflardan bono ihracı",
-     "value": 1538962
-    },
-    {
-     "label": "İlişkili taraflardan kısa vadeli banka kredileri",
-     "value": 489880
-    },
-    {
-     "label": "İlişkili olmayan taraflardan kısa vadeli banka kredileri",
-     "value": 2099354
-    }
-   ],
-   "total_row": 6077587,
-   "reconciles": true,
-   "warnings": []
-  },
   "uv_borclanmalarin_kv_kisimlari": {
    "dipnot_ref": "6",
    "pages": [
@@ -200,6 +168,79 @@
    "reconciles": true,
    "warnings": [
     "ref_missing: statement carries no reference; caption-name search found note 8"
+   ]
+  },
+  "kv_borclanmalar": {
+   "dipnot_ref": "6",
+   "pages": [
+    22
+   ],
+   "heading": "DİPNOT 6 - FİNANSAL BORÇLANMALAR",
+   "statement_value": 6077587,
+   "rows": [
+    {
+     "label": "İlişkili taraflardan bono ihracı",
+     "value": 1949391,
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "tahvil_bono",
+      "sayfa": 22,
+      "sutun": "baslik",
+      "karar": "aynı finansman bonolarının ilişkili taraflara satılan bölümü"
+     }
+    },
+    {
+     "label": "TRDKTLM22725 ISIN kodlu finansman bonosu",
+     "value": 1039795,
+     "talimat": {
+      "sinif": "belirsiz",
+      "kural": "tahvil_bono",
+      "sayfa": 22,
+      "sutun": "yok",
+      "karar": "dipnot bu ihracı «finansman bonosu» diye anıyor (sayfa 22), rapor aynı harflerle başlayan kodla yapılan sonraki ihracı «kira sertifikası» diye anıyor (sayfa 46)",
+      "soyle": true
+     }
+    },
+    {
+     "label": "İlişkili olmayan taraflardan bono ihracı",
+     "value": 499167,
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "tahvil_bono",
+      "sayfa": 22,
+      "sutun": "baslik",
+      "ayrilan": 1039795
+     }
+    },
+    {
+     "label": "İlişkili taraflardan kısa vadeli banka kredileri",
+     "value": 489880,
+     "rate": "41,48; 42,53; 42,00; … 4 ayrı oran",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 22,
+      "sutun": "baslik",
+      "oran_sayfa": 22
+     }
+    },
+    {
+     "label": "İlişkili olmayan taraflardan kısa vadeli banka kredileri",
+     "value": 2099354,
+     "rate": "41,48; 42,53; 42,00; … 4 ayrı oran",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 22,
+      "sutun": "baslik",
+      "oran_sayfa": 22
+     }
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "reading_instruction: 5 rows read at the places the instruction names"
    ]
   }
  },

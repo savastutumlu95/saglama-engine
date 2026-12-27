@@ -13,6 +13,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from .engine.beyan_siniri import beyanli, faaliyet_geliri_baglar
 from .engine.dipnot import DipnotEvidence, build_evidence, load_lexicon, load_notes
 from .engine.errors import StatementError
 from .engine.okuma import okuma_durumu
@@ -56,6 +57,19 @@ REASONS = {
     "beyan_dusumu": "participation loans the company declares",
     "dagitilmayan": "a deduction the note ties to no row",
     "kiralama_dusumu": "leases inside a borrowing line",
+    "adsiz_yukumluluk": "a liability line whose name does not say what it is",
+    "satis_amacli_borc": "debt inside liabilities held for sale, outside the form's lines",
+    "satis_amacli_varlik": "cash or investments inside assets held for sale, outside the form's lines",
+    "faizli_alacak": "money lent at interest, outside the form's lines",
+    "ticari_borctaki_faiz": "interest owed to others, inside trade payables",
+    "beyan_sertifika": "lease certificates the company declares",
+    "alt_oransiz_kredi": "a loan for which the note prints no rate",
+    "alt_faizsiz_kredi": "a loan the note itself calls interest-free",
+    "alt_murabaha": "murabaha financing, by the note's own words",
+    "alt_murabaha_alindi": "murabaha financing, by the note's own words",
+    "alt_katilim_bankasi": "owed to a participation bank, by the note's own words",
+    "alt_faizsiz_banka": "owed to a bank without interest, by the note's own words",
+    "alt_katilim_kredisi": "a participation bank's loan, by the note's own words",
     "": "derivative on the balance sheet",
 }
 
@@ -144,9 +158,9 @@ BORROWINGS = frozenset(
 def _refuse_missing_borrowings(ticker: str, lines: dict[str, Any], notes: dict[str, Any]) -> None:
     """A note that explains a borrowing proves that the line is on the balance sheet.
 
-    The reader says whether it read the whole statement, and a line it does not report counts as
-    zero. This holds that word against the notes: their amount must be the line's, or the sum of
-    the lines the note explains together. It changes no figure, it only refuses.
+    The engine refuses a statement whose lines do not give the printed total of their section
+    (``ir/bolumler.py``). This is a second look from another side: the amount a note explains must
+    be the line's, or the sum of the lines the note explains together.
     """
     def amount(code: str) -> int:
         return (lines.get(code) or {}).get("value") or 0
@@ -162,17 +176,25 @@ def _refuse_missing_borrowings(ticker: str, lines: dict[str, Any], notes: dict[s
 
 
 def measure(folder: Path) -> Measurement:
-    """Measure the company whose ``statement.json`` and ``notes.json`` lie in ``folder``."""
-    statement = load_statement(folder / "statement.json")
+    """Measure the company whose ``statement.json`` and ``notes.json`` lie in ``folder``.
+
+    ``declaration.json`` holds what the company declares in its own form. It can lower the lower end
+    of the debt ratio (loans from participation banks) and make an answer depend on the declaration.
+    """
     lines = json.loads((folder / "statement.json").read_text(encoding="utf-8"))["line_items"]
-    notes = None
-    if (folder / "notes.json").is_file():
-        printed = json.loads((folder / "notes.json").read_text(encoding="utf-8"))["notes"]
-        _refuse_missing_borrowings(statement.ticker, lines, printed)
+    notes, notes_file = None, folder / "notes.json"
+    if notes_file.is_file():
+        printed = json.loads(notes_file.read_text(encoding="utf-8"))["notes"]
+        _refuse_missing_borrowings(folder.name, lines, printed)
+    statement = load_statement(folder / "statement.json")
+    if notes_file.is_file():
         lexicon = load_lexicon(data_dir("rulesets") / "gelir_kalemleri.yaml")
-        notes = build_evidence(statement, load_notes(folder / "notes.json"), lexicon)
+        notes = build_evidence(statement, load_notes(notes_file), lexicon)
     reading = okuma_durumu(statement)
-    result = compute_olcum(statement, rules(), dipnot=notes, okuma_tam=reading.okuma_tam)
+    form_file = folder / "declaration.json"
+    form = json.loads(form_file.read_text(encoding="utf-8")) if form_file.is_file() else None
+    statement = beyanli(statement, form)
+    result = faaliyet_geliri_baglar(compute_olcum(statement, rules(), dipnot=notes, okuma_tam=reading.okuma_tam), form)
     table = tablo_kalemleri(result, notes.statement(statement) if notes is not None else statement, lines)
     ratios = {}
     for name, kind in RATIOS.items():

@@ -20,7 +20,8 @@
 #               çeviren parçalar (ör. faiz yazan satırın katılım hesabı kâr payı olduğunu
 #               söyleyen açıklama). Etiket iki kalemi birlikte adlandırıyorsa («vadeli
 #               mevduat ile katılım hesabı») ya da açıklama tutarı katılım bankaları ile
-#               başka bankalar arasında bölüyorsa satır belirsiz kalır.
+#               başka bankalar arasında bölüyorsa satır belirsiz kalır; bölümlerin tutarı
+#               yazılıysa her bölüm kendi satırı gibi okunur (24.12.2026, okuma talimatı).
 #   exclude   : satır etiketinde bulunursa kuralı o satıra HİÇ uygulamayan parçalar
 #               (sürüm 4). unless'ten farkı: sınıfı "uygun"a çevirmez; kural satırla
 #               eşleşmemiş sayılır ve karar satırla eşleşen öteki kurallara kalır (hiçbiri
@@ -41,10 +42,12 @@
 # üzerinde parça araması ile yapılır. Türkçe büyük İ küçük i, büyük I küçük ı olur.
 
 sozluk_id: gelir_kalemleri
-version: "2026-12.v6"
+version: "2026-12.v7"
 status: active
 
 changelog:
+  - "27.12.2026, sürüm 7, ikinci ek (kör okuyuculardan sonra): satırın kendi yıldız notunun kredi kartı ya da POS alacağı dediği tutar uygundur (Rehber 5.2; ARCLK 30.09.2026, PDF s.22). Yeni kural tufe_depozito: satırın notu TÜFE ile güncellendiğini yazıyorsa güvence bedeli uygundur (Rehber 6.2; AHGAZ 30.09.2026, PDF s.47). «Leasing» satırın kendi adıysa kiralama borcudur (YEOTK 30.09.2026). «Vadesiz senetler» ne vadesiz mevduattır ne çektir, belirsizdir (FADE, SAFKR, MEDTR 30.09.2026). Adında katılım yazmayan fon, adında katılım bankası geçse de belirsizdir (EMPAE 30.09.2026). Vadesi geçmiş, ertelenmiş, taksitlendirilmiş ya da yapılandırılmış vergi, vergi kuralının dışındadır (ANGEN, MOGAN, KATMR 30.09.2026)."
+  - "27.12.2026, sürüm 7: yazılış ve kapsam düzeltmeleri, her biri belgenin sayfasıyla. «Vadeli satışlardan kaynaklanan vade farkı geliri» vade farkıdır ve uygundur: Rehber 4.2 vade farkı gelirini adıyla sayar (TUPRS 30.09.2026; aynı kalem HEKTS'te zaten uygundu). Yalnız «vadeli satışların finansman geliri» yazan satır belirsiz kalır. Fonu yöneten portföy şirketinin adındaki banka, parayı tutan banka değildir: adında «Katılım Fonu» yazan fon, adında banka da geçse uygundur (EMPAE 30.09.2026, PDF s.29; UCAYM). Aynı ölçü katılım bankasının portföy şirketi için de geçerlidir: fonun kendi adı katılım demiyorsa satır belirsizdir (OSTIM 30.06.2026, PDF s.21). «Döviz / eurobond / yabancı para fonları» üç ayrı fon türünü birlikte adlandırır, belirsizdir (TKNKA 30.09.2026, PDF s.31). «Vadesiz bloke mevduat» vadesiz mevduattır (TUPRS 30.09.2026, PDF s.20; TOASO). Yeni kurallar: raporun kendi sözüyle «faizsiz» ya da «murabaha» olan borç uygundur (EREGL, ISDMR, DCTTR, EBEBK, TUPRS); temettu_borcu: ortaklara ödenecek temettü kredi değildir, uygundur (TUPRS, AEFES, ARCLK, BUCIM, KCHOL). «Teşviği» teşviktir (HOROZ), «VIOP» diye yazılan da türev piyasasıdır (ALFAS 30.09.2026, PDF s.61), «ödenecek diğer vergiler», «ödenecek KDV» ve «ödenecek gelir ve damga vergisi» vergidir (LOGO, MOGAN, ALFAS, KRONT). «Teminatsız» ve «teminatlı» krediler güvence bedeli kuralına girmez; kredi kuralıyla belirsiz kalır (TAVHL, ASELS)."
   - "24.12.2026, sürüm 6: bankanın türü yazılmayan promosyon geliri belirsizdir (ORGE, VAKKO, SUWEN 30.09.2026); «VİOP» türev piyasasıdır (CEMZY 30.09.2026, PDF s.26); borç tablosundaki türev satırının maddesi 6.1'dir."
   - "23.12.2026, sürüm 6: beş düzeltme ve bir yeni kural; her biri belgenin sayfasıyla. «Katılım faiz geliri» katılım ile faizi birlikte adlandırdığı için belirsizdir (DOFRB 30.09.2026, PDF s.43). «Antrepoculuk» sözcüğündeki «repo» repo işlemi değildir (EGGUB 30.09.2026, PDF s.16). «Kur geliri» kur farkı geliridir (BRKSN 30.09.2026, PDF s.49). «Karşılığı iptali» ve «karşılıkları iptali», konusu kalmayan karşılıkla aynı kalemdir (POLHO 30.09.2026 Not 17; BUCIM Not 26, PDF s.43). «Yatırım fonları katılım belgeleri» fon payıdır, katılım esaslı fon olduğunu göstermez (GLYHO 30.09.2026 Not 7, PDF s.30). Yeni kural verilen_kredi: bir bankanın ya da finansman şirketinin müşterisine verdiği kredi, kredi kartı alacağıyla aynı satırda da yazılsa, belirsizdir (SAHOL 30.09.2026 Not 9, PDF s.27). 24.12.2026 ekleri, hepsi basılı yazılış: araya para birimi giren vadeli mevduat («vadeli TL mevduat», ALARK, BRLSM, FRMPL, MOBTL) ispatlı faizlidir; «gecikmiş tahsilatlardan kaynaklı faiz geliri» gecikme faizidir ve belirsizdir (OYAKC s.43); «(TFRS- 16)» ve «kullanım hakkı yükümlükleri» kiralama borcudur (CITAS, YIGIT, ALBTN); «İngbank» ve «Finans Bank» konvansiyonel bankadır (SNICA)."
   - "04.11.2026, sürüm 5: kiralama kuralı satırın kendi açıklamasını da okur (karar 58, 04.11.2026; yöntem sahibinin yetkisiyle). Kendi açıklaması kiralama yükümlülüğü olduğunu söyleyen satır kiralama borcudur: etiketi «Kullanım hakkı yükümlülüğü» (ya da «Kullanım hakkı varlıklarına ilişkin yükümlülükler») olan satır, ve adı bir kalem adlandırmayan satırın kendi yıldız açıklaması bunu söylüyorsa o satır. Örnekler: «Kullanım hakkı yükümlülüğü (*)» satırları, açıklaması «TFRS 16 Kiralama işlemleri standardı kapsamında kaydedilen taşıt kira sözleşmelerine … ödenecek kira bedellerinden oluşmaktadır» (GOLDA 30.09.2026, Not 47, PDF s.54); «Diğer mali borçlar (uzun vadeli) (**) 30.509.754», açıklaması «Kullanım hakkı yükümlülüklerinden oluşmaktadır.» (BTCIM 30.06.2026, Not 4, PDF s.32). Açıklama kiralamanın yanında başka bir kalemi de adlandırıyorsa satır belirsiz kalır: «Diğer mali borçlar (kısa vadeli) (*)», açıklaması «Kullanım hakkı yükümlülükleri ve akreditiflerden oluşmaktadır.» (aynı sayfa). Dayanak: Rehber 6.2 «kiralama işlemlerinden borçlar»; tablo okuyucusu aynı ifadeyi bilançoda zaten kiralama sayıyordu."
@@ -228,7 +231,7 @@ rules:
     category: faiz
     screens: [gelir, varlik, borc]
     # sürüm 6 (24.12.2026): VİOP, Vadeli İşlem ve Opsiyon Piyasası'dır («Viop Gelirleri», CEMZY 30.09.2026 Not 14 s.26)
-    match: ["türev", "forward", "swap", "opsiyon", "vadeli işlem", "viop", "vi̇op", "future", "vadeli döviz", "vadeli alım satım"]
+    match: ["türev", "forward", "swap", "opsiyon", "vadeli işlem", "viop", "vıop", "vi̇op", "future", "vadeli döviz", "vadeli alım satım"]
     priority: 1
     basis:
       - source: rehber
@@ -304,6 +307,9 @@ rules:
     category: faiz
     screens: [borc, varlik]
     match: ["akbank", "garanti bankası", "garanti bbva", "iş bankası", "işbank", "yapı kredi", "yapı ve kredi", "ziraat bankası", "t.c. ziraat", "halkbank", "halk bankası", "vakıfbank", "vakıflar bankası", "qnb", "finansbank", "finans bank", "denizbank", "türk ekonomi bankası", "ing bank", "ingbank", "hsbc", "şekerbank", "odeabank", "odea bank", "fibabanka", "anadolubank", "burgan bank", "icbc", "alternatif bank", "alternatifbank", "citibank", "eximbank", "tskb", "sınai kalkınma bankası", "iller bankası", "kalkınma ve yatırım bankası", "aktif yatırım bankası", "deutsche bank", "jp morgan", "jpmorgan", "bnp paribas", "société générale", "societe generale", "unicredit", "standard chartered", "ebrd", "avrupa imar ve kalkınma bankası"]
+    # sürüm 7 (24.12.2026): «Ziraat Portföy-Halkbank … Katılım Fonu» (EMPAE s.29), «Yapı Kredi Portföy … Katılım Serbest
+    # Fonu» (UCAYM), «İşbank A.Ş. Yeşil Fon» (SARKY): ad, fonun yöneticisidir; satırı fonun kendi kuralı belirler.
+    exclude: ["portföy", "yeşil fon"]
     priority: 1
     basis:
       - source: rehber
@@ -325,6 +331,9 @@ rules:
     category: uygun
     screens: [borc, varlik, gelir]
     match: ["kuveyt türk", "albaraka", "türkiye finans", "vakıf katılım", "ziraat katılım", "emlak katılım", "dünya katılım", "hayat finans", "tom katılım", "t.o.m. katılım"]
+    # sürüm 7 (24.12.2026): fonun yöneticisi fonun türünü göstermez, konvansiyonel bankada da katılım bankasında da; fonun
+    # kendi adı «katılım» diyorsa fon kuralı uygun sayar («Albaraka Portföy … Ostim Girişim Sermayesi Yatırım Fonu», OSTIM s.21; «Albaraka Büyütech Fon», EMPAE s.29)
+    exclude: ["portföy", " fon"]
     match_footnote: true
     priority: 2
     basis:
@@ -350,7 +359,13 @@ rules:
   - id: vergi_ve_personel_borclari
     category: uygun
     screens: [borc]
-    match: ["ödenecek vergi", "vergi ve fon", "vergi, harç", "ödenecek sosyal", "sosyal güvenlik", "sgk", "personele borç", "personele olan borç", "ödenecek ücret", "alınan avans", "sipariş avans", "alınan sipariş"]
+    match: ["ödenecek vergi", "ödenecek diğer vergi", "ödenecek kdv", "ödenecek gelir ve damga vergisi", "vergi ve fon", "vergi, harç", "ödenecek sosyal", "sosyal güvenlik", "sgk", "personele borç", "personele olan borç", "ödenecek ücret", "alınan avans", "sipariş avans", "alınan sipariş"]
+    # sürüm 7 (24.12.2026): vadesi geçmiş, ertelenmiş, taksitlendirilmiş ya da yapılandırılmış vergi ve prim borcu bu kurala girmez, belirsizdir:
+    # 6183 sayılı Kanun'un 48. ve 51. maddeleri böyle borca tecil faizi ve gecikme zammı yürütür, Rehber 6.2 ise içinde faiz unsuru
+    # barındırmayan borcu uygun sayar (ANGEN s.20, MOGAN s.32, GRTHO, DOFRB, KATMR s.36)
+    # «Ödenecek vergi ve borçlar» (TTKOM 30.09.2026, PDF s.31) vergidir: şirketin 2025 yılı İngilizce raporu aynı satırı «Taxes and duties payable» diye yazar (Not 9;
+    # sha256 d151c833…); karşılaştırma tutarı iki raporda aynı katsayıyla (1,24317) örtüşür (27.12.2026).
+    exclude: ["vadesi geçmiş", "ertelen", "taksit", "yapılandır", "tecil"]
     priority: 1
     basis:
       source: rehber
@@ -360,6 +375,47 @@ rules:
     note: >
       Ödenecek vergi ve fonlar, sosyal güvenlik kesintileri, personele borçlar ve alınan
       avanslar faiz unsuru taşımaz; «Diğer Borçlar» kalemi içinde uygun borç olarak düşülür.
+
+  - id: temettu_borcu
+    category: uygun
+    screens: [borc]
+    match: ["temettü borç", "temettü borc", "ödenecek temettü"]
+    priority: 2
+    basis:
+      source: rehber
+      clause: "6.2"
+      pdf_page: 12
+      quote: "Sözkonusu mali tablo kalemleriyle sınırlı olmamak üzere katılım finansı ilkelerine uygun sayılan diğer borçlar katılım finansı ilkelerine uygun borçlar toplamına dahil edilir."
+    note: >
+      Dağıtılmasına karar verilmiş, henüz ödenmemiş kâr payı ortağın kârdaki hakkıdır; ödünç
+      alınmış para değildir. Satır adıyla «temettü borcu» ya da «ödenecek temettü» demelidir.
+
+  - id: faizsiz_borc
+    category: uygun
+    screens: [borc]
+    match: ["faizsiz"]
+    priority: 2
+    basis:
+      source: rehber
+      clause: "6.2"
+      pdf_page: 12
+      quote: "Sözkonusu mali tablo kalemleriyle sınırlı olmamak üzere katılım finansı ilkelerine uygun sayılan diğer borçlar katılım finansı ilkelerine uygun borçlar toplamına dahil edilir."
+    note: >
+      Rehber 6.2 uygun borcu «içinde faiz unsuru barındırmayan» borç diye anlatır. Raporun kendisi borca
+      «faizsiz» diyorsa bu açık bir soru değildir (EREGL s.27, ISDMR s.24, DCTTR s.35, TUPRS s.22, 30.09.2026).
+
+  - id: murabaha_borcu
+    category: uygun
+    screens: [borc]
+    match: ["murabaha"]
+    priority: 2
+    basis:
+      source: rehber
+      clause: "6.2"
+      pdf_page: 12
+      quote: "Sözkonusu mali tablo kalemleriyle sınırlı olmamak üzere katılım finansı ilkelerine uygun sayılan diğer borçlar katılım finansı ilkelerine uygun borçlar toplamına dahil edilir."
+    note: >
+      Murabaha, malın kârı belli olarak vadeli satışıdır; faizli kredi değildir (EBEBK s.21, TUPRS s.21, 30.09.2026).
 
   - id: faktoring
     category: faiz
@@ -580,7 +636,7 @@ rules:
   - id: katilim_kar_payi
     category: uygun
     screens: [gelir, varlik, borc]
-    match: ["katılım hesa", "katılma hesa", "katılım banka", "katılım esaslı", "katılım fon", "katılım yatırım fon", "katılım endeks"]
+    match: ["katılım hesa", "katılma hesa", "katılım banka", "katılım esaslı", "katılım fon", "katılım yatırım fon", "katılım serbest", "katılım endeks"]
     priority: 1
     basis:
       - source: rehber
@@ -626,7 +682,7 @@ rules:
   - id: devlet_tesvik
     category: uygun
     screens: [gelir]
-    match: ["teşvik", "hibe", "devlet destek", "destek gelir", "destek prim", "ar-ge desteği", "tübitak"]
+    match: ["teşvik", "teşviğ", "hibe", "devlet destek", "destek gelir", "destek prim", "ar-ge desteği", "tübitak"]
     priority: 0
     basis:
       source: rehber
@@ -673,6 +729,9 @@ rules:
     category: uygun
     screens: [varlik]
     match: ["vadesiz"]
+    # sürüm 7 (24.12.2026): vadesiz SENET mevduat değildir; Rehber 5.2 çekleri, kasayı ve vadesiz mevduat hesaplarını sayar, senedi saymaz
+    # (FADE s.65, SAFKR, YKSLN, MEDTR, KATMR). Vadesiz alınan çek çektir ve uygun kalır (DNISI, RUBNS).
+    exclude: ["senet", "senedi"]
     priority: 1
     basis:
       source: rehber
@@ -680,10 +739,28 @@ rules:
       pdf_page: 11
       quote: "çekler, kasa, vadesiz mevduat hesapları"
 
+  - id: vadesiz_bloke
+    category: uygun
+    screens: [varlik]
+    match: ["vadesiz bloke"]
+    exclude: ["vadeli"]
+    priority: 2
+    basis:
+      source: rehber
+      clause: "5.2"
+      pdf_page: 11
+      quote: "çekler, kasa, vadesiz mevduat hesapları"
+    note: >
+      Bloke, paranın kullanımını sınırlar; hesabın vadesiz olduğunu değiştirmez. Rehber'de
+      türev işlemler için verilen teminata ayrı bir madde yoktur (5.1 yalnız «türev araç
+      pozisyonları» der). Vadeli bloke mevduat vadeli mevduat kuralıyla faizlidir.
+
   - id: cek
     category: uygun
     screens: [varlik]
     match: ["çekler", "alınan çek", "vadeli çek"]
+    # sürüm 7 (24.12.2026): çeki ve senedi tek tutarda birleştiren satır bölünmemiştir, belirsizdir (KATMR s.50 «Vadesiz alınan çekler ve senetler»)
+    exclude: ["senet"]
     priority: 1
     basis:
       source: rehber
@@ -694,7 +771,13 @@ rules:
   - id: kredi_karti_alacak
     category: uygun
     screens: [varlik]
-    match: ["kredi kartı", "kredi kartları"]
+    # sürüm 7 (24.12.2026): POS alacağı kredi kartıyla yapılan satışın bankadaki alacağıdır. Adı bir şey söylemeyen satır («Diğer hazır
+    # değerler (*)») kendi yıldız açıklamasından da tanınır, açıklama satırın tamamını kapsıyorsa (EKSUN s.23, SSAAT, MOPAS). Açıklama
+    # başka bir kalemi de sayıyorsa satır belirsiz kalır (ARASE: Takasbank; MOBTL: doğrudan borçlanma sistemi; TABGD: ödeme platformları).
+    match: ["kredi kart", "pos alaca", "pos hesa", "pos bakiye", "pos makine", "(pos)"]
+    # aynı satır hem POS hem kısıtlı ya da bloke banka bakiyesi diyorsa ne olduğu belli değildir (YIGIT s.21)
+    exclude: ["kısıtlı", "bloke"]
+    match_footnote: true
     priority: 1
     basis:
       source: rehber
@@ -742,7 +825,9 @@ rules:
     # adı bir kalem adlandırmayan satır kendi açıklamasından da tanınır (match_footnote). Açıklama başka bir
     # kalemi de adlandırıyorsa («… ve akreditiflerden») satır belirsiz kalır.
     # sürüm 6 (24.12.2026): aynı adın basımdaki iki yazılışı: «(TFRS- 16)» (CITAS, YIGIT), «Yükümlükleri» (ALBTN s.26)
-    match: ["kiralama", "kira yükümlülük", "kiralama yükümlülük", "kira borç", "kira sözleşme", "tfrs 16", "tfrs- 16", "tfrs-16", "tfrs - 16", "kullanım hakkı yükümlülü", "kullanım hakkı yükümlük", "kullanım hakkı varlıklarına ilişkin yükümlülü"]
+    match: ["kiralama", "kira yükümlülük", "kiralama yükümlülük", "kira borç", "kira sözleşme", "tfrs 16", "tfrs- 16", "tfrs-16", "tfrs - 16", "kullanım hakkı yükümlülü", "kullanım hakkı yükümlük", "kullanım hakkı varlıklarına ilişkin yükümlülü", "leasing"]
+    # sürüm 7 (24.12.2026): satırın kendi adı «Leasing» ise finansal kiralamadır (YEOTK s.35, 52, 57); kiralama şirketine olan borç başka bir şeydir
+    exclude: ["leasing kuruluş", "leasing şirket", "leasing firma", "leasing a.ş"]
     match_footnote: true
     priority: 1
     basis:
@@ -804,6 +889,8 @@ rules:
     category: belirsiz
     screens: [gelir]
     match: ["satışlardan elimine edilen faiz", "satışlara ilişkin faiz", "ertelenmiş finansman gelir", "vadeli satış"]
+    # sürüm 7 (24.12.2026): satır «vade farkı» diyorsa Rehber 4.2 kalemi adıyla sayar (vade_farki kuralı)
+    exclude: ["vade farkı", "vade farki"]
     priority: 2
     basis:
       source: rehber
@@ -842,7 +929,7 @@ rules:
   - id: likit_fon
     category: belirsiz
     screens: [gelir, varlik]
-    match: ["likit fon", "para piyasası", "yatırım fonu", "yatırım fonları", "fon katılma pay", "fon pay", "borçlanma araçları fonu", "serbest fon", "b tipi", "değişken fon"]
+    match: ["likit fon", "para piyasası", "yatırım fonu", "yatırım fonları", "fon katılma pay", "fon pay", "borçlanma araçları fonu", "serbest fon", "b tipi", "değişken fon", "yabancı para fon", "döviz fon", "eurobond fon"]
     unless: ["katılım", "katılma fonu"]
     # sürüm 6 (23.12.2026): «yatırım fonları katılım belgeleri» fonun pay belgesidir, katılım esaslı fon demek
     # değildir; satır belirsiz kalır. GLYHO 30.09.2026 Not 7, PDF s.30.
@@ -922,6 +1009,8 @@ rules:
     category: belirsiz
     screens: [borc]
     match: ["depozito", "teminat", "güvence bedel"]
+    # sürüm 7 (24.12.2026): «teminatsız» ve «teminatlı» kredinin niteliğidir, güvence bedeli değil (TAVHL s.28, ASELS s.39)
+    exclude: ["teminatsız", "teminatlı"]
     priority: 0
     basis:
       source: rehber
@@ -929,6 +1018,22 @@ rules:
       pdf_page: 11
       quote: "Ancak yazılı sözleşme hükümleri gereği içinde faiz unsuru barındıran borçlanmalar katılım finansı ilkelerine uygun olmayan borçlar olarak değerlendirilir."
     note: "Güvence bedellerinin nemalandırma esası etiketten görünmez."
+
+  - id: tufe_depozito
+    category: uygun
+    screens: [borc]
+    match: ["tüfe", "tüketici fiyat"]
+    match_footnote: true
+    priority: 1
+    basis:
+      source: rehber
+      clause: "6.2"
+      pdf_page: 12
+      quote: "Faaliyetleri gereği yapılan sözleşmelerin sona erdiğinde TÜFE oranında nemalandırılarak geri ödenen güvence bedelleri bu kapsamda katılım finansı ilkelerine uygun sayılır."
+    note: >
+      Abonenin güvence bedeli, satırın kendi yıldız açıklaması TÜFE ile güncellendiğini yazıyorsa uygundur (AHGAZ s.47, ENERY s.40,
+      30.09.2026). Açıklamada TÜFE yazmıyorsa satır belirsiz kalır: «endekslenmiş» demek yetmez (ENJSA, ZOREN); açıklama tutarın bir
+      bölümünü başka bir ölçüye bağlıyorsa da belirsiz kalır (BASGZ: 1 Mayıs 2003 öncesi tarifeyle).
 
   - id: diger
     category: belirsiz

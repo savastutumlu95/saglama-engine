@@ -78,5 +78,5 @@ def test_only_permissible_rules_may_be_read_from_a_footnote(lexicon):
 
 def test_the_lexicon_marks_exactly_the_three_permissible_instrument_rules(lexicon):
     # sürüm 5 (04.11.2026, release 1f, decision 58): the lease rule reads a row's own explanation too
-    assert sorted(r.id for r in lexicon.rules if r.match_footnote) == ["katilim_bankasi", "kira_sertifikasi", "kiralama_borcu"]
-    assert lexicon.version == "2026-12.v6"  # sürüm 5 keeps the sürüm 3 and 4 rules
+    assert sorted(r.id for r in lexicon.rules if r.match_footnote) == ["katilim_bankasi", "kira_sertifikasi", "kiralama_borcu", "kredi_karti_alacak", "tufe_depozito"]   # the last two since 24.12.2026 (sürüm 7)
+    assert lexicon.version == "2026-12.v7"  # sürüm 5 keeps the sürüm 3 and 4 rules

@@ -162,6 +162,10 @@ def names_its_period(entry: dict[str, Any], donem: str) -> bool:
     return any(donem in str(entry.get(key) or "") for key in ("ozet", "kapanis"))
 
 
+def _gun(iso: str) -> str:
+    return ".".join(reversed(str(iso).split("-")))
+
+
 def published_figure_mismatches(entries: list[dict[str, Any]],
                                 measurements: dict[str, dict[str, Any]]) -> list[str]:
     """The entries whose announced figure (``yayimlanan``) the export does not
@@ -178,7 +182,11 @@ def published_figure_mismatches(entries: list[dict[str, Any]],
     stop the export, provided its text names that period (``names_its_period``).
     The same period with another figure, an older period, an unreadable label or
     a text that does not name its period still stops the export. So does a note on a record without any measurement, unless
-    the measurement was withdrawn on purpose and the note is closed."""
+    the measurement was withdrawn on purpose and the note is closed.
+
+    Corrected again on the same statement (26.12.2026): a closed entry whose figure a LATER dated entry of the same company and
+    period corrects is history, when that later entry announces what the export publishes and the older one carries a closing
+    line with the later date. The reader finds both, each with its day."""
     out: list[str] = []
     # a measurement withdrawn on purpose (an open «olcum_geri_cekildi») leaves its closed notes as history (YUNSA, 24.12.2026)
     geri = set(retraction_reasons(entries))
@@ -200,6 +208,10 @@ def published_figure_mismatches(entries: list[dict[str, Any]],
                 continue
         ratio = (olcum.get("ratios") or {}).get(figure["ekran"]) or {}
         upper = ratio.get("upper_pct", ratio.get("value_pct"))
+        if ayni and e.get("status") == "kapandi" and any(
+                y["ticker"] == e["ticker"] and y["date"] > e["date"] and ayni_donem((y.get("yayimlanan") or {}).get("donem"), figure["donem"])
+                and _gun(y["date"]) in str(e.get("kapanis") or "") for y in entries if isinstance(y.get("yayimlanan"), dict)):
+            continue                    # the later entry is held to the published figure in its own turn of this loop
         if not ayni or upper is None \
                 or round(float(upper), 2) != round(float(figure["ust_sinir_pct"]), 2):
             out.append(f"{e['ticker']} {e['date']}: the note announces {figure['ekran']} "

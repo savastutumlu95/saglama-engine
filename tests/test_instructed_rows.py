@@ -50,7 +50,7 @@ def test_a_row_that_is_net_by_its_own_name_says_so():
         ev = SimpleNamespace(captions={"x": SimpleNamespace(usable=True, rows=(row,))})
         old, S.toplam_gelir = S.toplam_gelir, lambda _s: monkey_total
         try:
-            return S.net_satir_sentence(SimpleNamespace(unit="bin TL", gelir_adlari={}, captions={}), ev, Decimal(upper))
+            return S.net_satir_sentence(SimpleNamespace(unit="bin TL", gelir_adlari={}, captions={}), ev, Decimal(upper), Decimal(5))
         finally:
             S.toplam_gelir = old
     assert said("Ticari borçlara ilişkin reeskont faizi geliri net", "belirsiz", 1_939_515) == (
@@ -62,8 +62,8 @@ def test_a_row_that_is_net_by_its_own_name_says_so():
     assert said("Netaş kira geliri", "belirsiz", 1_939_515) == ""
 
 
-def test_the_declared_amount_moves_the_bound_only_across_a_line():
-    """rulesets/tkbb_current.yaml rate_rule.beyan, 23.12.2026."""
+def test_the_declared_amount_always_moves_the_lower_bound_and_the_sentence_says_what_hangs_on_it():
+    """rulesets/tkbb_current.yaml rate_rule.beyan, 24.12.2026 (since the 23rd it had moved the bound only across a line)."""
     from types import SimpleNamespace
 
     from saglama_engine.engine import screens as S
@@ -71,10 +71,10 @@ def test_the_declared_amount_moves_the_bound_only_across_a_line():
     def bound(declared, lower, upper):
         stmt = SimpleNamespace(ticker="ORNEK", unit="TL", period_end="2026-12-31", caption=lambda _k: Decimal(10_000),
                                beyan_dusumu={"value": declared, "form_donem": "2025/Yıllık"})
-        return S._beyan_dusumu(stmt, Decimal(lower), Decimal(upper))
+        return S._beyan_dusumu(stmt, Decimal(lower), Decimal(upper), Decimal(lower), S.Sinir(Decimal(33), Decimal("36.3")))
     for lower in (3000, 3500, 4000):          # under 33 either way; 34 and 35, between the two lines; over both either way
         low, said = bound(100, lower, lower + 100)
-        assert low == lower and "bu oranın sonucu değişmez. Alt sınırdan bir şey düşülmedi." in said
+        assert low == lower - 100 and "tutar alt sınırdan düşüldü, üst sınırda kaldı." in said and f"Düşülmeseydi alt sınır yüzde {lower // 100},00 olurdu." in said
     low, said = bound(300, 3500, 3600)
     assert low == 3200 and "2025 yılına ait formunda" in said and "31 Aralık'ta aynı tutarda" in said and "yüzde 32,00–33,00" in said
     low, said = bound(300, 3700, 3700)

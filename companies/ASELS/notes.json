@@ -7,15 +7,15 @@
  },
  "extractor_version": "0.2.6.0",
  "condensed": true,
- "oran_notu": {
-  "tur": "cumle",
-  "sayfa": 39,
-  "metin": "17.233.607 TL Reeskont TL Kredisi bulunmakta olup, kredilerin vadeleri Kasım 2026 - Ağustos 2027 tarihinde bitmektedir ve faiz oranları yüzde 20,32 - yüzde 22,00 arasında değişmektedir"
- },
  "talimat": {
   "goz_ile": false,
   "durum": "uygulandi",
-  "kalemler": []
+  "kalemler": [
+   "kv_borclanmalar",
+   "uv_borclanmalarin_kv_kisimlari",
+   "uv_borclanmalar",
+   "diger_borclar_kv"
+  ]
  },
  "notes": {
   "esas_faaliyetlerden_diger_gelirler": {
@@ -127,97 +127,6 @@
     "heading_not_found: statement carries no reference and no heading names the caption"
    ]
   },
-  "kv_borclanmalar": {
-   "dipnot_ref": "20",
-   "pages": [
-    39
-   ],
-   "heading": "20. FİNANSAL BORÇLAR",
-   "statement_value": 25688821,
-   "rows": [
-    {
-     "label": "Kısa vadeli finansal borçlar Teminatsız Kredi",
-     "value": 25688821
-    },
-    {
-     "label": "Kısa vadeli diğer finansal borçlar Teminatsız Kredi",
-     "value": 0
-    }
-   ],
-   "total_row": null,
-   "reconciles": true,
-   "warnings": [
-    "joint_reconciled: table totalling 68097253 covers kv_borclanmalar, uv_borclanmalarin_kv_kisimlari; rows split by subset_sum"
-   ],
-   "joint_captions": [
-    "kv_borclanmalar",
-    "uv_borclanmalarin_kv_kisimlari"
-   ]
-  },
-  "uv_borclanmalarin_kv_kisimlari": {
-   "dipnot_ref": "20",
-   "pages": [
-    39
-   ],
-   "heading": "20. FİNANSAL BORÇLAR",
-   "statement_value": 42408432,
-   "rows": [
-    {
-     "label": "Uzun vadeli finansal borçların kısa vadeli kısımları Teminatsız Kredi",
-     "value": 42408432
-    }
-   ],
-   "total_row": null,
-   "reconciles": true,
-   "warnings": [
-    "joint_reconciled: table totalling 68097253 covers kv_borclanmalar, uv_borclanmalarin_kv_kisimlari; rows split by subset_sum"
-   ],
-   "joint_captions": [
-    "kv_borclanmalar",
-    "uv_borclanmalarin_kv_kisimlari"
-   ]
-  },
-  "uv_borclanmalar": {
-   "dipnot_ref": "20",
-   "pages": [
-    39
-   ],
-   "heading": "20. FİNANSAL BORÇLAR",
-   "statement_value": 18910830,
-   "rows": [
-    {
-     "label": "Uzun vadeli diğer finansal borçlar Teminatsız Kredi",
-     "value": 18910830
-    }
-   ],
-   "total_row": 18910830,
-   "reconciles": true,
-   "warnings": []
-  },
-  "diger_borclar_kv": {
-   "dipnot_ref": null,
-   "pages": [],
-   "heading": null,
-   "statement_value": 3894059,
-   "rows": [],
-   "total_row": null,
-   "reconciles": false,
-   "warnings": [
-    "heading_not_found: statement carries no reference and no heading names the caption"
-   ],
-   "alt_satirlar": [
-    {
-     "etiket": "İlişkili Taraflara",
-     "tutar": 1950000,
-     "dipnot_ref": "4"
-    },
-    {
-     "etiket": "İlişkili Olmayan Taraflara",
-     "tutar": 1944059,
-     "dipnot_ref": null
-    }
-   ]
-  },
   "diger_borclar_uv": {
    "dipnot_ref": null,
    "pages": [],
@@ -235,6 +144,137 @@
      "tutar": 74414,
      "dipnot_ref": null
     }
+   ]
+  },
+  "kv_borclanmalar": {
+   "dipnot_ref": "20",
+   "pages": [
+    39
+   ],
+   "heading": "20. FİNANSAL BORÇLAR",
+   "statement_value": 25688821,
+   "rows": [
+    {
+     "label": "Kısa vadeli finansal borçlar Teminatsız Kredi",
+     "value": 25688821,
+     "rate": "yüzde 2,62 - yüzde 2,94; yüzde 20,32 - yüzde 22,00; yüzde 3,80 - yüzde 5,70; … 16 ayrı oran",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 39,
+      "sutun": "baslik",
+      "oran_sayfa": 39
+     }
+    },
+    {
+     "label": "Kısa vadeli diğer finansal borçlar Teminatsız Kredi",
+     "value": 0,
+     "talimat": {
+      "sinif": "belirsiz",
+      "kural": "depozito_teminat",
+      "sayfa": 39,
+      "sutun": "baslik"
+     }
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "reading_instruction: 2 rows read at the places the instruction names"
+   ]
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "dipnot_ref": "20",
+   "pages": [
+    39
+   ],
+   "heading": "20. FİNANSAL BORÇLAR",
+   "statement_value": 42408432,
+   "rows": [
+    {
+     "label": "Uzun vadeli finansal borçların kısa vadeli kısımları Teminatsız Kredi",
+     "value": 42408432,
+     "rate": "yüzde 2,62 - yüzde 2,94; yüzde 20,32 - yüzde 22,00; yüzde 3,80 - yüzde 5,70; … 16 ayrı oran",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 39,
+      "sutun": "baslik",
+      "oran_sayfa": 39
+     }
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "reading_instruction: 1 rows read at the places the instruction names"
+   ]
+  },
+  "uv_borclanmalar": {
+   "dipnot_ref": "20",
+   "pages": [
+    39
+   ],
+   "heading": "20. FİNANSAL BORÇLAR",
+   "statement_value": 18910830,
+   "rows": [
+    {
+     "label": "Uzun vadeli diğer finansal borçlar Teminatsız Kredi",
+     "value": 18910830,
+     "rate": "yüzde 2,62 - yüzde 2,94; yüzde 20,32 - yüzde 22,00; yüzde 3,80 - yüzde 5,70; … 16 ayrı oran",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 39,
+      "sutun": "baslik",
+      "oran_sayfa": 39
+     }
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "reading_instruction: 1 rows read at the places the instruction names"
+   ]
+  },
+  "diger_borclar_kv": {
+   "dipnot_ref": "4",
+   "pages": [
+    4
+   ],
+   "heading": "Not 4 İlişkili taraf açıklamaları ve bilanço",
+   "statement_value": 3894059,
+   "rows": [
+    {
+     "label": "İlişkili Taraflara 4",
+     "value": 1950000,
+     "footnote": "Ticari olmayan kısa vadeli borçların tamamı 2025 yılı kâr payı ödemesi borcudur.",
+     "talimat": {
+      "sinif": "uygun",
+      "kural": "temettu_borcu",
+      "sayfa": 4,
+      "sutun": "baslik",
+      "karar": "Dipnot 4 bu borcun tamamının ödenmemiş 2025 yılı kâr payı olduğunu yazıyor (s. 22)",
+      "aciklama_sayfa": 22
+     },
+     "bilanco": 4
+    },
+    {
+     "label": "İlişkili Olmayan Taraflara",
+     "value": 1944059,
+     "talimat": {
+      "sinif": "belirsiz",
+      "kural": null,
+      "sayfa": 4,
+      "sutun": "baslik"
+     },
+     "bilanco": 4
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "reading_instruction: 2 rows read at the places the instruction names"
    ]
   }
  },

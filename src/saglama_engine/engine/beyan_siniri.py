@@ -227,7 +227,37 @@ def beyan_edilen_j_satiri(form: dict[str, Any], satir: int) -> int | None:
     ham = next((str(r.get("value")) for r in rows if re.match(_J_SATIRI[satir], str(r.get("label") or ""))), "")
     if kat is None or not re.fullmatch(r"\d{1,3}(?:\.\d{3})*|\d+", ham):
         return None
-    return int(ham.replace(".", "")) * kat or None
+    tutar = int(ham.replace(".", ""))
+    if satir == 2 and not tutar:
+        # the company wrote its participation-bank loans into row 4 and says so in that row's explanation (SNGYO 2026/6A «Katılım Bankalarından
+        # Alınmış Krediler = 3.613.312.695 TL»; MERCN): the row's number is not what counts
+        m = _J4_KATILIM.search(str((((form.get("tables") or {}).get("J") or {}).get("aciklamalar") or {}).get("4") or ""))
+        tutar = int(m.group(1).replace(".", "")) if m else 0
+    return tutar * kat or None
+
+
+_J4_KATILIM = re.compile(r"katılım bankaların?dan (?:alınmış|alınan|kullanılan) krediler\W{0,4}(\d{1,3}(?:\.\d{3})+)(?![\d.])", re.I)
+_BIRIM = {"TL": 1, "bin TL": 1000, "milyon TL": 1_000_000}
+
+
+# «2025 yılına ait» misleads where the company's year ends in June: the form's loans and other payables equal the report's column of that day divided
+# by the same index factor (MERKO 30.09.2026 p. 4; blind reader, 24.12.2026)
+_OZEL_YIL_SONU = {("MERKO", "2025/Yıllık"): "30.06.2026"}
+
+
+def beyanli(stmt: ParsedStatement, form: Mapping[str, Any] | None) -> ParsedStatement:
+    """``stmt`` with the participation-bank loans of the company's newest form (table J, row 2) in the statement's own unit: the debt
+    screen takes them off the proven loans (screens.py ``_beyan_dusumu``). The same rule for every company, by the decision of
+    24.12.2026; until then only where the amount moved a line of the answer."""
+    if not isinstance(form, Mapping) or stmt.unit not in _BIRIM or not form.get("period"):
+        return stmt
+    for satir, alan in ((2, "beyan_j2"), (3, "beyan_j3")):          # row 3: the company's own lease certificates (EKGYO, BIENY, SMRTG)
+        declared = beyan_edilen_j_satiri(dict(form), satir)
+        value = int((Decimal(declared) / _BIRIM[stmt.unit]).quantize(Decimal(1), ROUND_HALF_UP)) if declared else 0
+        if value:
+            gun = _OZEL_YIL_SONU.get((str(form.get("ticker")), str(form["period"])))
+            stmt = replace(stmt, **{alan: {"value": value, "form_donem": str(form["period"]), **({"form_gunu": gun} if gun else {})}})
+    return stmt
 
 
 def beyan_edilen_faaliyet_geliri(form: dict[str, Any]) -> list[dict[str, int]]:

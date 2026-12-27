@@ -50,7 +50,7 @@ def test_check_says_when_a_figure_was_changed(monkeypatch, capsys):
 def test_explain_shows_a_sum_that_adds_up(capsys):
     assert cli.main(["explain", "bimas"]) == 0
     out = capsys.readouterr().out
-    assert "71,912,503" in out and "-51,634,960" in out and "-16,305,629" in out and "3,971,914" in out
+    assert "71,912,503" in out and "-54,593,160" in out and "-16,305,629" in out and "1,013,714" in out
     assert "its note does not tie to this line" in out
 
 

@@ -7,6 +7,20 @@
  },
  "extractor_version": "0.2.6.0",
  "condensed": true,
+ "ek_suphe": [
+  {
+   "ekran": "varlik",
+   "kural": "faizli_alacak",
+   "label": "Sevgi Vakfı",
+   "sayfa": 45,
+   "dipnot": "31",
+   "satir": 1,
+   "aciklama": "İlgili tutarlara finansal maliyetler de eklenmiştir",
+   "aciklama_sayfa": 46,
+   "soz": "maliyet",
+   "value": 137314094
+  }
+ ],
  "talimat": {
   "goz_ile": false,
   "durum": "uygulandi",

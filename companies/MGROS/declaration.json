@@ -1,0 +1,74 @@
+{
+ "ticker": "MGROS",
+ "period": "2026/6A",
+ "unit": "1.000 TL",
+ "source_url": "https://www.kap.org.tr/tr/kfif/4028e4a141462df2014150162e1c3424",
+ "faaliyet": {
+  "q1": "EVET",
+  "q2": "HAYIR",
+  "q3": "HAYIR",
+  "q4": "EVET"
+ },
+ "tables": {
+  "B": {
+   "rows": [
+    {
+     "label": "1) Rehber madde 3.2.2 kapsamına girecek şekilde, sağlığa zararlı tütün ürünlerinin perakende satışı ve sunumundan elde edilen gelirlerin toplamı",
+     "value": "19.909.511"
+    },
+    {
+     "label": "2) Rehber madde 3.2.3 kapsamına girecek şekilde, katılım finansı ilkelerine uygun faaliyet göstermeyen şirketlere sunulan iş ve hizmetlerden elde edilen gelirlerin toplamı",
+     "value": "0"
+    },
+    {
+     "label": "3) Rehber madde 3.2.4 kapsamına girecek şekilde, katılım finansı ilkelerine uygun faaliyet göstermeyen şirketlerden elde edilen kira gelirlerinin toplamı",
+     "value": "19.648"
+    },
+    {
+     "label": "4) Rehber madde 3.2.5 kapsamına girecek şekilde, reklam, marka, sponsorluk ve aracılık faaliyetlerinden elde edilen gelirlerin toplamı",
+     "value": "0"
+    }
+   ]
+  },
+  "E": {
+   "rows": [
+    {
+     "label": "1) Hasılat",
+     "value": "241.298.039"
+    },
+    {
+     "label": "2) Esas Faaliyetlerden Diğer Gelirler",
+     "value": "2.104.642"
+    },
+    {
+     "label": "3) Finansman Gelirleri",
+     "value": "2.670.976"
+    },
+    {
+     "label": "4) Yatırım Faaliyetlerinden Gelirler",
+     "value": "91.673"
+    },
+    {
+     "label": "5) Finans Sektörü Faaliyetleri Hasılatı",
+     "value": "0"
+    },
+    {
+     "label": "6) Özkaynak Yöntemiyle Değerlenen Yatırımların Karlarından Paylar",
+     "value": "0"
+    }
+   ]
+  },
+  "J": {
+   "rows": [
+    {
+     "label": "2) Katılım bankalarından alınmış krediler",
+     "value": "0"
+    },
+    {
+     "label": "3) Kira sertifikası, sukuk vb. faizsiz finansal araçlarda yapılmış ihraçlar",
+     "value": "0"
+    }
+   ]
+  }
+ }
+}

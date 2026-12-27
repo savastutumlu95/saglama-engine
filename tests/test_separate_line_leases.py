@@ -134,7 +134,7 @@ def test_separate_line_note_is_read_like_any_tying_note(tmp_path, tkbb):
         ("Kira yükümlülükleri (Kısa vade)", 100.0, "uygun", "kiralama_borcu"),
         ("Faktoring borçları", 50.0, "faiz", "faktoring"),
         ("Kredi kartı borçları", 30.0, "belirsiz", "kredi_karti_borc")]
-    assert EXTENSION_ADDED_NOTE in borc.numerator_note        # 30 of the line still a precaution
+    assert EXTENSION_ADDED_NOTE.format(tutar="30 bin TL") in borc.numerator_note        # 30 of the line still a precaution
     assert ("Dipnot 5: Kira yükümlülükleri (Kısa vade) 100 bin TL ispatlı uygun; Faktoring borçları 50 bin TL "
             "ispatlı mahzurlu; Kredi kartı borçları 30 bin TL etiketten karar verilemedi.") in borc.numerator_note
 
@@ -144,11 +144,11 @@ def test_separate_line_wholly_decided_leaves_no_precaution(tmp_path, tkbb):
                                                      ("Kira yükümlülükleri (Kısa vade)", 180)))
     assert (borc.numerator, borc.lower_numerator) == (Decimal(700), Decimal(0))
     assert borc.components["J_ayri_satir"] == Decimal(180)
-    assert EXTENSION_ADDED_NOTE not in borc.numerator_note
+    assert "ihtiyaten üst sınırda" not in borc.numerator_note
     assert "Düzeltme(ler) 6J dipnotlardan ispatlanabilen kadarıyla düşüldü" in borc.numerator_note
     faiz = _borc(tmp_path, tkbb, _ir(tmp_path), _note(("Faktoring borçları", 180)))
     assert (faiz.numerator, faiz.lower_numerator) == (Decimal(880), Decimal(180))
-    assert EXTENSION_ADDED_NOTE not in faiz.numerator_note
+    assert "ihtiyaten üst sınırda" not in faiz.numerator_note
 
 
 @pytest.mark.parametrize("rows", [
@@ -172,7 +172,7 @@ def test_lease_sub_line_under_a_separate_line_is_a_balance_sheet_lease(tmp_path,
     borc = _borc(tmp_path, tkbb, statement)
     assert borc.numerator == Decimal(760)                     # 880 - 120
     assert borc.components["J_bilanco_kiralama"] == borc.components["J_ayri_satir"] == Decimal(120)
-    assert EXTENSION_ADDED_NOTE in borc.numerator_note        # 60 of the line stays
+    assert EXTENSION_ADDED_NOTE.format(tutar="60 bin TL") in borc.numerator_note        # 60 of the line stays
     assert "Bilançodaki kiralama satırlarından 120 bin TL Rehber 6.2 gereği uygun borçtur" in borc.numerator_note
 
 

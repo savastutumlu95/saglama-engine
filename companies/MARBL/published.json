@@ -1,11 +1,11 @@
 {
  "page": "https://www.saglama.com/hisse/MARBL",
- "read_at": "2026-12-24T04:01:51Z",
+ "read_at": "2026-12-27T12:17:12Z",
  "period_end": "2026-09-30",
  "document_url": "https://www.kap.org.tr/tr/Bildirim/1695524",
  "ratios": {
   "debt": {
-   "lower": "7.02",
+   "lower": "5.50",
    "upper": "17.69"
   },
   "assets": {

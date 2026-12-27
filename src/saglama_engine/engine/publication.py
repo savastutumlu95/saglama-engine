@@ -29,7 +29,7 @@ from typing import Any
 import yaml
 
 from ..ir import talimat
-from .beyan_siniri import faaliyet_geliri_baglar
+from .beyan_siniri import beyanli, faaliyet_geliri_baglar
 from .dipnot import Lexicon, build_evidence, is_lexicon_file, load_notes, notes_path_for, parse_lexicon
 from .fon_etiketi import fon_etiketlerini_uygula
 from .errors import EngineError, RulesetError
@@ -351,6 +351,9 @@ class _Audit:
                 if data.get("parser_version") != PARSER_VERSION:
                     self.add("PARSER_CACHE_STALE", path,
                              f"parser_version={data.get('parser_version')!r}; rerun fixed installed parser {PARSER_VERSION!r} on the pinned raw bytes.", ticker, end_text)
+                if "bolumler" not in data:
+                    self.add("SECTION_CHECK_MISSING", path,
+                             "The balance sheet's lines were not checked against its totals (ir/bolumler.py); a lost debt line would pass unseen.", ticker, end_text)
             if end is None:
                 self.add("STATEMENT_PERIOD_INVALID", path, "Statement period must be exact YYYY-MM-DD.", ticker)
             elif end > self.decision.date():
@@ -602,11 +605,15 @@ class _Audit:
                     self.digest(notes_path)
                     evidence = build_evidence(statement["statement"], load_notes(notes_path), self.lexicon)
             okuma = okuma_durumu(statement["statement"], self.okuma_eksikleri)
-            expected = compute_olcum(statement["statement"], rule, dipnot=evidence, okuma_tam=okuma.okuma_tam)
-            # 24.12.2026: the label that hangs on the company's declared activity income is checked against the form itself
-            if (olcum.get("faaliyet_geliri") or {}) and self.kafif_dir is not None and (self.kafif_dir / f"{ticker}.json").is_file():
+            # 24.12.2026: the participation loans the company declares come off the lower end, and the label that hangs on its declared
+            # activity income: both are checked against the form itself
+            form = None
+            if self.kafif_dir is not None and (self.kafif_dir / f"{ticker}.json").is_file():
                 self.digest(self.kafif_dir / f"{ticker}.json")
-                expected = faaliyet_geliri_baglar(expected, json.loads((self.kafif_dir / f"{ticker}.json").read_text(encoding="utf-8")))
+                form = json.loads((self.kafif_dir / f"{ticker}.json").read_text(encoding="utf-8"))
+            expected = compute_olcum(beyanli(statement["statement"], form), rule, dipnot=evidence, okuma_tam=okuma.okuma_tam)
+            if (olcum.get("faaliyet_geliri") or {}) and form is not None:
+                expected = faaliyet_geliri_baglar(expected, form)
             # release 1o: the export prints a fund row's label without its managing company's name
             # (engine/fon_etiketi.py, display only); the published block is compared with the recomputation under the
             # same rule, which changes strings only, so every number is still checked as before

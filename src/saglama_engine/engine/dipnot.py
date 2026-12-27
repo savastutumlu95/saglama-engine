@@ -93,7 +93,7 @@ import yaml
 
 from . import bekletme
 from .errors import DipnotError, RulesetError
-from ..ir.talimat import EK_KURALLAR
+from ..ir.talimat import ALT_DUSUMLER, EK_KURALLAR
 from .rulesets import DEFAULT_RULESETS_DIR
 from .statements import (
     BORC_SUSPECTS,
@@ -273,6 +273,17 @@ FOOTNOTE_NOTE_TR = "satır adı kalemi adlandırmıyor; satırın dipnot açıkl
 # the row stays undecided (upper bound only), as a label that joins two items does.
 # The footnote rules of sürüm 2 (kira sertifikası, katılım bankası) keep their reading.
 FOOTNOTE_SINGLE_ITEM_RULE_IDS = frozenset({"kiralama_borcu"})
+# word list 7 (24.12.2026): these two read the row's own star note only when it covers the WHOLE row. One sentence decides; a note that
+# prints only a part of the amount, or joins the item with another one, leaves the row open. Whole: «tamamı pos alacaklarından» (MCARD
+# p. 31), «1.129.504.830 TL vadeli pos alacakları» beside a row of 1.129.504.830 (AHGAZ p. 43). Not whole: ARASE p. 19, MOBTL p. 23, TABGD.
+FOOTNOTE_WHOLE_ROW = {
+    "kredi_karti_alacak": re.compile(r"oluş|ilişkin|tamamı|pos alaca|sınıflan|içer"),
+    "tufe_depozito": re.compile(r"güvence|depozito|teminat"),
+}
+_ZARAR_KARSILIGI = re.compile(r"değer (?:düşüklüğü|azalma) karşılı|beklenen (?:kredi )?zarar(?:ı|ları)? karşılı|kredi riski? karşılı")
+_NOT_KISMI = re.compile(r"kısmı|kısım|bölüm|kalan |içindeki|içerisindeki|tutarındaki|tarife|tarihinden önce")
+_NOT_BASKA = re.compile(r"doğrudan borçlan|takasbank|takas ve saklama|yoldaki|platform|yatırım fon|mevduat|repo|\bçek|senet|\baltın\b")
+_NOT_CUMLE = re.compile(r"(?<=[a-zçğıöşü)”\"])\.\s+")
 # What the lease rule gained in sürüm 5. A release hold (engine/bekletme.py, rule
 # «kiralama_aciklama») keeps the rule's sürüm 4 reading on a named screen of one
 # document: without these fragments and without the explanation reading. It exists
@@ -599,7 +610,7 @@ class Lexicon:
         if not foot:
             return None
         found = [c for c in self._candidates(foot, foot, screen) if not c[0].generic]
-        eligible = [c for c in found if c[0].match_footnote and c[1] == "uygun"]
+        eligible = [c for c in found if c[0].match_footnote and c[1] == "uygun" and c[0].id not in FOOTNOTE_WHOLE_ROW]
         if not eligible or {c[1] for c in found} != {"uygun"}:
             return None
         rule = max(eligible, key=lambda c: c[0].priority)[0]
@@ -618,6 +629,24 @@ class Lexicon:
         parts = [p.strip(" -–—*()[].") for p in _ITEM_SPLIT.split(f" {foot} ")]
         parts = [p for p in parts if p]
         return len(parts) > 1 and any(not any(tok in part for tok in rule.match) for part in parts)
+
+    def whole_row_footnote(self, label: Any, footnote: Any, value: Any, screen: str) -> Classification | None:
+        """The class a row's own star note gives a row whose name says nothing, when the note covers the whole row (:data:`FOOTNOTE_WHOLE_ROW`)."""
+        sentences = [normalise_label(c) for c in _NOT_CUMLE.split(" ".join(str(footnote or "").split()))]
+        for rule in self.rules:
+            says = FOOTNOTE_WHOLE_ROW.get(rule.id)
+            if says is None or screen not in rule.screens:
+                continue
+            own = [c for c in sentences if any(tok in c for tok in rule.match)]
+            if not own or not any(says.search(c) for c in own) or any(_NOT_BASKA.search(c) for c in own):
+                continue
+            amount = f"{int(value):,}".replace(",", ".") if value == int(value) else ""
+            if any(_NOT_KISMI.search(c) and not (c in own and amount and re.search(rf"(?<![\d.]){re.escape(amount)}(?![\d.])", c)) for c in sentences):
+                continue
+            basis = rule.basis_for(screen)
+            note = f"{rule.id}: {CATEGORY_LABEL_TR['uygun']} (Rehber {basis.clause}); {FOOTNOTE_NOTE_TR}"
+            return Classification("uygun", rule.id, basis.clause, basis.quote, note, (rule.id,))
+        return None
 
     def _part_category(self, part: str, screen: str) -> tuple[str | None, bool]:
         """(category, decided by a rule of its own that is not catch-all) of
@@ -913,6 +942,8 @@ class NotesDocument:
     beyan_dusumu: dict[str, Any] | None = None              # participation loans the company declares (same file)
     oran_notu: dict[str, Any] | None = None                 # a printed loan rate that proves no row (same file)
     ticari_faiz: dict[str, Any] | None = None               # interest on trade the statement ties to no debt (same file)
+    alt_dusumler: tuple[dict[str, Any], ...] = ()           # what comes off the proven loans (same file)
+    j2_dusulmez: str = ""                                   # why the form's participation loans do not (same file)
 
 
 def _amount(x: Any, ctx: str, *, optional: bool = False) -> Decimal | None:
@@ -975,7 +1006,18 @@ def parse_notes(data: dict[str, Any], origin: str = "<dict>") -> NotesDocument:
         beyan_dusumu=_parse_beyan(data.get("beyan_dusumu"), ctx),
         oran_notu=dict(data["oran_notu"]) if isinstance(data.get("oran_notu"), dict) else None,
         ticari_faiz=dict(data["ticari_faiz"]) if isinstance(data.get("ticari_faiz"), dict) else None,
+        alt_dusumler=_parse_alt_dusumler(data.get("alt_dusumler"), ctx),
+        j2_dusulmez=str(data.get("j2_dusulmez") or ""),
     )
+
+
+def _parse_alt_dusumler(raw: Any, ctx: str) -> tuple[dict[str, Any], ...]:
+    out = []
+    for x in raw or []:
+        if not isinstance(x, dict) or x.get("tur") not in ALT_DUSUMLER or not isinstance(x.get("value"), int) or isinstance(x["value"], bool) or x["value"] <= 0:
+            raise DipnotError(f"{ctx}: alt_dusumler needs a known kind and a positive whole amount")
+        out.append(dict(x))
+    return tuple(out)
 
 
 def _parse_beyan(raw: Any, ctx: str) -> dict[str, Any] | None:
@@ -1091,6 +1133,15 @@ class RowEvidence:
     bilanco: int | None = None                 # read on the statement's own page, not in the note
     dipnot: str = ""                           # the row's own note, where the caption's rows come from more than one
     neden: str = ""                            # why the row is undecided: a code of ``ACIK_NEDENLER`` or a sentence of its own
+    alinti: str = ""                           # the Rehber's sentence, where the page has to quote it (a deposit held by law)
+    # a loss allowance the note prints as a row of its own and ties to no row (KPEKS Not 4 p. 22; decision of 24.12.2026): it may stand
+    # against any of them, so it goes off the lower end and not off the upper one, like ARCLK's deduction
+    karsilik: bool = False
+    altta_yer_yok: bool = False                # nothing proven in this caption is large enough to take it off: only the upper end changes
+
+    @property
+    def dagitilmayan(self) -> bool:
+        return self.karsilik or bool((self.talimat or {}).get("dagitilmayan"))
 
     def to_contract(self) -> dict[str, Any]:
         out = self._contract()
@@ -1098,7 +1149,7 @@ class RowEvidence:
             # printed only on such a row, so every other record's bytes stay as they are
             out["okuma"] = {"sayfa": self.talimat.get("sayfa"), "goz": self.talimat.get("sutun") == "goz",
                             **({"dagitilmayan": True} if self.talimat.get("dagitilmayan") else {})}
-        for ad in ("bilanco", "dipnot", "neden"):          # each only on a row that has one
+        for ad in ("bilanco", "dipnot", "neden", "karsilik"):          # each only on a row that has one
             if getattr(self, ad):
                 out[ad] = getattr(self, ad)
         return out
@@ -1108,7 +1159,7 @@ class RowEvidence:
             "label": self.label,
             "value": float(self.value),
             # a deduction the note ties to no row goes off the proven sums, so the page counts it on that side (ARCLK Not 4)
-            "category": "faiz" if (self.talimat or {}).get("dagitilmayan") else self.category,
+            "category": "faiz" if self.dagitilmayan and not self.altta_yer_yok else self.category,
             "rule_id": self.rule_id,
             "basis_clause": self.basis_clause,
             "note": self.note,
@@ -1227,7 +1278,7 @@ class ScreenEvidence:
             if r.category == "uygun" and r.value != 0
         ) + tuple(
             AdjustmentItem(label=r.label, value=r.value, note=f"{c.label}: dipnotun satırlara dağıtmadığı indirim")
-            for c in self.usable_captions if c.proven_clean > 0 for r in c.rows if (r.talimat or {}).get("dagitilmayan")
+            for c in self.usable_captions if c.proven_clean > 0 for r in c.rows if r.dagitilmayan
         )
 
     def to_contract(self, undecided: Decimal, unit: str | None) -> dict[str, Any]:
@@ -1271,6 +1322,8 @@ class DipnotEvidence:
     beyan_dusumu: dict[str, Any] | None = None
     oran_notu: dict[str, Any] | None = None
     ticari_faiz: dict[str, Any] | None = None
+    alt_dusumler: tuple[dict[str, Any], ...] = ()
+    j2_dusulmez: str = ""                      # why the declared participation loans are not among the priced loans
 
     def for_screen(self, kind: str) -> ScreenEvidence | None:
         if not self.usable:
@@ -1284,9 +1337,11 @@ class DipnotEvidence:
         their own page, whether a note of the captions is usable or not)."""
         if self.beyan_dusumu and stmt.unit != "TL":
             raise DipnotError(f"{self.ticker}: beyan_dusumu is in TL, the statement in {stmt.unit}")
-        if self.ek_suphe or self.beyan_dusumu or self.oran_notu or self.ticari_faiz:
+        if self.ek_suphe or self.beyan_dusumu or self.oran_notu or self.ticari_faiz or self.alt_dusumler:
             stmt = dataclasses.replace(stmt, ek_suphe=self.ek_suphe, beyan_dusumu=self.beyan_dusumu, oran_notu=self.oran_notu,
-                                       ticari_faiz=self.ticari_faiz)
+                                       ticari_faiz=self.ticari_faiz, alt_dusumler=self.alt_dusumler)
+        if stmt.beyan_j2 and (self.j2_dusulmez or self.beyan_dusumu or any(x.get("j2_yerine") for x in self.alt_dusumler)):
+            stmt = dataclasses.replace(stmt, beyan_j2=None)       # the note or an instruction says more about these loans than row J-2
         if self.usable and self.net_gross:
             stmt = with_net_income_gross(stmt, {cap: g.gross for cap, g in self.net_gross.items()})
         return stmt
@@ -1303,9 +1358,22 @@ def effective_statement(stmt: ParsedStatement, dipnot: "DipnotEvidence | None") 
 BANKA_ALACAK_KALEMI = "finans_sektoru_alacaklar"
 
 
-def _row_evidence(row: NoteRow, kind: str, lexicon: Lexicon, caption: str | None = None) -> RowEvidence:
+YASAL_KURAL = "yasal_zorunlu_tutar"          # Standart 3.1.1, last sentence; Rehber 5.2, last sentence
+_BANKA_SATIRI = re.compile(r"\bbanka|mevduat")
+
+
+def _row_evidence(row: NoteRow, kind: str, lexicon: Lexicon, caption: str | None = None,
+                  kardes: tuple[NoteRow, ...] = ()) -> RowEvidence:
     cls = lexicon.classify(row.label, row.footnote, kind)
+    if cls.category == "belirsiz" and cls.rule_id in (None, "diger", "depozito_teminat"):
+        cls = lexicon.whole_row_footnote(row.label, row.footnote, row.value, kind) or cls
     category, rule_id, clause, note = cls.category, cls.rule_id, cls.basis_clause, cls.note
+    if kind == "varlik" and category == "belirsiz" and normalise_label(row.label) == "nakit" and \
+            any(r is not row and _BANKA_SATIRI.search(normalise_label(r.label)) for r in kardes):
+        # «Nakit» beside a row for the banks is the cash in hand (SAFKR, SUNTK, YKSLN 30.09.2026); alone it may hold deposits
+        kasa = lexicon.classify("kasa", "", kind)
+        category, rule_id, clause = kasa.category, kasa.rule_id, kasa.basis_clause
+        note = f"{kasa.note}; bankadaki para kendi satırında, «Nakit» satırı kasadaki paradır"
     if caption == BANKA_ALACAK_KALEMI and rule_id == "kredi_karti_alacak":
         category, clause = "belirsiz", None
         note = ("kredi_karti_alacak: finans sektörü faaliyetinden kredi kartı alacağı, müşteriye açılan kredidir; "
@@ -1331,6 +1399,8 @@ def _row_evidence(row: NoteRow, kind: str, lexicon: Lexicon, caption: str | None
         label=row.label, value=row.value, category=category, rule_id=rule_id,
         basis_clause=clause, note=note, footnote=row.footnote, rate=row.rate, talimat=row.talimat,
         bilanco=row.bilanco, neden=acik_neden(row, kind, category, clause, note),
+        karsilik=kind == "varlik" and category == "belirsiz" and row.value < 0 and _ZARAR_KARSILIGI.search(normalise_label(row.label)) is not None,
+        alinti=next((r.basis_for(kind).quote for r in lexicon.rules if r.id == rule_id == YASAL_KURAL), "") if kind == "varlik" else "",
     )
 
 
@@ -1338,7 +1408,7 @@ def _row_evidence(row: NoteRow, kind: str, lexicon: Lexicon, caption: str | None
 # words in three languages). Until 24.12.2026 every page said «sözlükte karşılığı yok» or «satır iki ayrı kalemi
 # adlandırıyor», the second also beside rows that name one item («Reeskont faiz gelirleri», about 50 rows).
 ACIK_NEDENLER = ("kural_yok", "reeskont", "fon_banka", "iki_kalem", "iki_sinif", "borc_adi", "alt_sinir_disi", "bloke", "yuvarlama", "pay",
-                 "fon", "nakit", "celiski")
+                 "fon", "nakit", "celiski", "karsilik")
 _PAY_ADI = re.compile(r"\ba\.?\s?[şo]\.|\bholding\b|\bhisse|\bpaylar[ıi]?\b|\bltd\b|\bgmbh\b|\bllc\b|\bs\.?a\.?r\.?l\b|\binc\b")
 _FON_ADI = re.compile(r"\bfon|\bgsyf\b|\bgyf\b|serbest fon")
 
@@ -1351,6 +1421,8 @@ def acik_neden(row: NoteRow, kind: str, category: str, clause: str | None, note:
     lab = normalise_label(row.label)
     if "yuvarlama fark" in lab:
         return "yuvarlama"
+    if kind == "varlik" and row.value < 0 and _ZARAR_KARSILIGI.search(lab):
+        return "karsilik"
     if "reeskont" in lab:
         return "reeskont"
     if JOINED_ITEMS_NOTE_TR in note:
@@ -1530,7 +1602,7 @@ def _caption_evidence(
     elif usable_notes and single_code and covered != caption_value:
         refused, usable_notes = [*usable_notes, *refused], []
     rows = tuple(dataclasses.replace(e, dipnot=(r.talimat or {}).get("dipnot") or (n.dipnot_ref if n.dipnot_ref != refs else ""))
-                 for n in usable_notes for r in n.rows for e in (_row_evidence(r, kind, lexicon, caption),))
+                 for n in usable_notes for r in n.rows for e in (_row_evidence(r, kind, lexicon, caption, tuple(n.rows)),))
     # on an instructed note a negative faiz row («Peşin ödenmiş
     # faiz (268.343)» under the loans it was paid on, AKSA 30.09.2026 Dipnot 4
     # p19) is netted against the rows above it, as the adjudicator read it; it
@@ -1548,7 +1620,9 @@ def _caption_evidence(
     # a deduction the note does not assign to its rows (ARCLK 30.09.2026
     # Not 4 p22 «Satış amaçlı elde tutulan varlıklara transfer (6.890.512)») may stand
     # against any of them: both proven sums go down by it, so each bound still holds
-    acik_indirim = -_exact_sum((r.value for r in rows if (r.talimat or {}).get("dagitilmayan")), caption)
+    acik_indirim = -_exact_sum((r.value for r in rows if r.dagitilmayan), caption)
+    if impure < acik_indirim:
+        rows = tuple(dataclasses.replace(r, altta_yer_yok=True) if r.karsilik else r for r in rows)
     clean, impure = max(clean - acik_indirim, Decimal(0)), max(impure - acik_indirim, Decimal(0))
     usable = bool(usable_notes)
     # a loss allowance the note prints as a row of its own (ULKER
@@ -1556,8 +1630,7 @@ def _caption_evidence(
     # rows exceed the net caption by exactly that much; on an instructed note,
     # whose every row is verified, it is no contradiction (the screen's own
     # bounds still hold, engine/screens.py)
-    allowance = -_exact_sum((r.value for r in rows if r.category == "belirsiz" and r.value < 0), caption) \
-        - acik_indirim if instructed else Decimal(0)
+    allowance = -_exact_sum((r.value for r in rows if r.category == "belirsiz" and r.value < 0 and not r.dagitilmayan), caption) if instructed else Decimal(0)
     if usable and (clean > caption_value + allowance or impure > caption_value + allowance - clean):
         refused = [*usable_notes, *refused]
         usable, rows, impure, clean = False, (), Decimal(0), Decimal(0)
@@ -1767,7 +1840,7 @@ def build_evidence(stmt: ParsedStatement, doc: NotesDocument, lexicon: Lexicon) 
         extractor_version=doc.extractor_version, path=doc.path, screens=screens,
         usable=usable, warnings=tuple(warnings), net_gross=net_gross, ek_suphe=doc.ek_suphe,
         beyan_dusumu=doc.beyan_dusumu,
-        oran_notu=doc.oran_notu, ticari_faiz=doc.ticari_faiz,
+        oran_notu=doc.oran_notu, ticari_faiz=doc.ticari_faiz, alt_dusumler=doc.alt_dusumler, j2_dusulmez=doc.j2_dusulmez,
     )
 
 

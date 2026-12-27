@@ -393,6 +393,19 @@ def test_old_full_parser_cache_requires_current_parser_reparse(archive):
     assert "PARSER_CACHE_STALE" in _codes(archive)
 
 
+def test_a_reading_without_the_section_check_stops_the_release(archive):
+    """24.12.2026 (an outside review): a statement that lost its largest loan line was measured as complete."""
+    from saglama_engine.ir.parse import PARSER_VERSION
+
+    paths = archive[1]
+    bare = {"ticker": "TEST", "line_items": {}, "parse_confidence": "full", "parser_version": PARSER_VERSION, "statement_date": "2026-06-30"}
+    _write(paths["parsed"], bare)
+    codes = _codes(archive)
+    assert "SECTION_CHECK_MISSING" in codes and "PARSER_CACHE_STALE" not in codes
+    _write(paths["parsed"], {**bare, "bolumler": {"surum": "1"}})
+    assert "SECTION_CHECK_MISSING" not in _codes(archive)
+
+
 def test_gutted_but_valid_json_export_objects_do_not_pass(archive):
     config, paths, _, _, _ = archive
     _write(paths["universe"], {})

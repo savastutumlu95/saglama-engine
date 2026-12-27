@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import shutil
-from decimal import Decimal
 
 import pytest
 
@@ -12,7 +11,7 @@ from saglama_engine import companies, measure, published
 from saglama_engine.api import BORROWINGS, REASONS
 from saglama_engine.cli import RATIOS, _steps
 from saglama_engine.engine import StatementError
-from saglama_engine.ir.talimat import EK_KURALLAR
+from saglama_engine.ir.talimat import ALT_DUSUMLER, EK_KURALLAR
 
 FOLDERS = companies()
 
@@ -54,7 +53,7 @@ def test_the_rows_add_up_to_both_bounds(path):
 
 
 def test_every_reason_for_an_open_row_has_an_english_sentence():
-    assert set(EK_KURALLAR) <= set(REASONS)
+    assert set(EK_KURALLAR) | {f"alt_{x}" for x in ALT_DUSUMLER} <= set(REASONS)
 
 
 def test_every_kind_of_answer_is_among_them():
@@ -71,27 +70,34 @@ def changed(tmp_path, ticker, change):
     return copy
 
 
-# the lines whose loss nothing here can notice yet: two leases that move no ratio, and one loan no note breaks down
-UNNOTICED = {("CIMSA", "ek_finansal_kiralama_borclari_kv"), ("CIMSA", "ek_finansal_kiralama_borclari_uv"),
-             ("RNPOL", "ek_finansal_borclanmalar_uv")}
-
-
 @pytest.mark.parametrize("path", FOLDERS, ids=lambda p: p.name)
-def test_a_borrowing_line_cannot_get_lost(path, tmp_path):
+def test_no_borrowing_line_can_get_lost(path, tmp_path):
     lines = json.loads((path / "statement.json").read_text(encoding="utf-8"))["line_items"]
-    for code in sorted(c for c in lines if c in BORROWINGS and lines[c]["value"]):
-        copy = changed(tmp_path / code, path.name, lambda x, code=code: x.pop(code))
-        if (path.name, code) in UNNOTICED:
-            assert measure(copy).ratios["debt"].upper <= measure(path).ratios["debt"].upper
-        else:
-            with pytest.raises(StatementError):
-                measure(copy)
+    borrowings = sorted(c for c in lines if c in BORROWINGS and lines[c]["value"])
+    for code in borrowings:
+        with pytest.raises(StatementError):
+            measure(changed(tmp_path / code, path.name, lambda x, code=code: x.pop(code)))
 
 
-def test_one_changed_amount_changes_the_ratio(tmp_path):
+def test_there_are_51_borrowing_lines_to_lose():
+    lines = [json.loads((p / "statement.json").read_text(encoding="utf-8"))["line_items"] for p in FOLDERS]
+    assert sum(1 for x in lines for c in x if c in BORROWINGS and x[c]["value"]) == 51
+
+
+def test_what_a_company_declares_moves_only_the_lower_end(tmp_path):
+    copy = tmp_path / "YEOTK"
+    shutil.copytree(folder("YEOTK"), copy)
+    (copy / "declaration.json").unlink()
+    with_form, without = measure(folder("YEOTK")).ratios["debt"], measure(copy).ratios["debt"]
+    assert (str(with_form.lower), str(without.lower)) == ("14.78", "19.04")
+    assert with_form.upper == without.upper
+
+
+def test_one_changed_amount_is_refused(tmp_path):
     def more_debt(lines):
         lines["diger_borclar_kv"]["value"] += 1_000_000
-    assert measure(changed(tmp_path, "BIMAS", more_debt)).ratios["debt"].upper == Decimal("1.07")
+    with pytest.raises(StatementError, match="section check"):
+        measure(changed(tmp_path, "BIMAS", more_debt))
 
 
 def test_a_note_that_is_one_lira_off_is_not_used(tmp_path):

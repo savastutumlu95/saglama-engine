@@ -37,17 +37,15 @@ def test_unmapped_financial_liability_cannot_disappear_into_zero(label, section)
         place(PrintedLine(label, section, Decimal(10_000)))
 
 
-# Names a company could use for a loan that are not on the list yet (found by an AI reading of
-# this repository on 24 December 2026). The next version refuses every liability line it does not know,
-# and these tests then fail as "unexpectedly passing" until the mark is taken off.
-@pytest.mark.xfail(strict=True, reason="not on the list of debt wordings yet")
+# Eight names for a loan that passed as «other» until version 1.2.0 (found by an AI reading of this
+# repository on 24 December 2026). A line now passes only when its name is a known caption that is not debt.
 @pytest.mark.parametrize("label", [
     "Kullanılan Krediler", "Faizli Borçlar", "Mali Borçlar", "İlişkili Taraflara Finansal Borçlar",
     "Finansal Kuruluşlara Borçlar", "Bankalara Borçlar", "Repo Borçları", "Eurobond İhracı",
 ])
 @pytest.mark.parametrize("section", ["short-term", "long-term"])
-def test_a_wording_outside_the_list_is_refused_too(label, section):
-    with pytest.raises(UnknownDebtLine):
+def test_a_name_on_neither_list_is_refused(label, section):
+    with pytest.raises(UnknownDebtLine, match="absence is not zero"):
         place(PrintedLine(label, section, Decimal(10_000)))
 
 

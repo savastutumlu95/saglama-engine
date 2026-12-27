@@ -368,6 +368,26 @@ def _manifest_girdileri(path: Path) -> list[Any]:
     return cached[1]
 
 
+ADRES_YOLU = Path(__file__).resolve().parents[2] / "data" / "curated" / "kaynak_adresi.json"
+
+
+def adres_duzelt(source: Mapping[str, Any], ticker: str, yol: Path | None = None) -> dict[str, Any]:
+    """``source`` with the address a visitor may open, where the file at the recorded one has changed since it was read (data/curated/kaynak_adresi.json;
+    ENKAI 30.09.2026: the company exchanged its own copy after it was read, the record points to the KAP disclosure). The fingerprint stays that
+    of the copy the program read; the earlier address stands in the curated file."""
+    yol = yol or ADRES_YOLU
+    out = dict(source)
+    if not source.get("sha256") or not yol.is_file():
+        return out
+    for e in json.loads(yol.read_text(encoding="utf-8"))["entries"]:
+        if e["ticker"] == str(ticker).upper() and e["sha256"] == source["sha256"]:
+            if kap_alani_mi(alan_adi(e["url"])) and not re.search(rf"/Bildirim/{e.get('kap_bildirim')}$", e["url"]):
+                raise KaynakHatasi(f"{yol.name} {ticker}: the address and the disclosure number differ")
+            out.update(url=e["url"], **({"kaynak": "kap.org.tr", "kap_bildirim": str(e["kap_bildirim"])} if e.get("kap_bildirim") else {}))
+            out.pop("final_url", None)
+    return out
+
+
 def manifestten_tamamla(source: Mapping[str, Any], ticker: str, raw_root: Path | None) -> dict[str, Any]:
     """``source`` with the manifest evidence of its file added for a parse written
     before the parser recorded it (``raw_root/<TICKER>/manifest.json``, entry
@@ -375,7 +395,7 @@ def manifestten_tamamla(source: Mapping[str, Any], ticker: str, raw_root: Path |
     out = dict(source)
     name = source.get("file")
     if raw_root is None or not isinstance(name, str) or not name:
-        return out
+        return adres_duzelt(out, ticker)
     name = Path(name).name
     sha = source.get("sha256")
     entries = _manifest_girdileri(Path(raw_root) / str(ticker).upper() / "manifest.json")
@@ -384,10 +404,10 @@ def manifestten_tamamla(source: Mapping[str, Any], ticker: str, raw_root: Path |
         if isinstance(e, Mapping) and e.get("file") == name and (not sha or e.get("sha256") == sha):
             entry = e
     if entry is None:
-        return out
+        return adres_duzelt(out, ticker)
     for key, value in manifest_kaniti(entry, entries).items():
         out.setdefault(key, value)
-    return out
+    return adres_duzelt(out, ticker)
 
 
 # --------------------------------------------------------------------------- #

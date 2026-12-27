@@ -247,7 +247,24 @@ screens:
           Dipnot kredileri ayrı bir tabloda para birimine, bankaya ya da vadeye göre faiz oranıyla
           döküyorsa, tablonun tutarları kredi satırlarının toplamına eşit olduğunda (en çok bir sunum
           birimi fark) o satırların hepsi fiyatlanmış sayılır (24 Aralık 2026; ARCLK 30.09.2026, PDF
-          s.23 ve 25). Oranı yalnız bir cümle söylüyorsa satır belirsiz kalır.
+          s.23 ve 25).
+        toplu: >
+          Dipnot kredileri satır satır değil toplu fiyatlıyorsa (para birimi, banka ya da vade
+          tablosu, ya da tam bir cümle), krediler şu şartlarla ispatlı sayılır: oran «faiz oranı»
+          adıyla, rakamla ve bilanço tarihi için yazılmıştır; fiyatladığı tutar liraya kadar bellidir
+          (tablo kredi satırlarının toplamını verir, ya da cümle o satırın kendi yıldız notudur, ya da
+          cümle dipnottaki bütün kredileri veya kredilerin bulunduğu her para birimini sayar). Oranı
+          yazılmayan para biriminin tutarı, dipnotun faizsiz, murabaha ya da katılım bankası kredisi
+          dediği tutar ve şirketin en yeni formunda katılım bankası kredisi diye beyan ettiği tutar alt
+          sınırdan düşülür ve sayfada adıyla yazılır. Üst sınır oynamaz (24 Aralık 2026).
+          Raporun kendisinin bilanço tarihi için «faizsiz», «murabaha» ya da katılım bankasına borç dediği
+          tutar açık bir soru değildir: içinde faiz unsuru barındırmaz (Rehber 6.2) ve oranın iki ucundan da
+          düşülür (24 Aralık 2026; TUPRS s.21 ve 22, EREGL s.27, ISDMR s.24, DCTTR s.35, EBEBK s.21, BETAE s.32).
+          Dipnot her tutarın oranını ayrı bir cümleyle yazıyorsa, cümleler bilanço satırının adını
+          söylediğinde ya da toplamları o satırları liraya kadar verdiğinde sayılır (ASELS 30.09.2026,
+          PDF s.39 ve 40). Hangi tutara ait olduğu belli olmayan bir oran hiçbir krediyi ispatlamaz
+          (TAVHL s.30). Katılım bankalarını kredi verenler arasında sayıp tutarlarını ayırmayan dipnotun
+          kredileri belirsiz kalır (DCTTR s.32); «faiz» değil «maliyet» diyen oran sayılmaz (SOHOE s.35).
         sinir: >
           Sütun başlığı tek başına kanıt değildir: bazı dipnotlar katılım hesabının kâr payı
           oranını «Faiz Oranı» başlığı altında basar (KRVGD 30.06.2026, Not 5, PDF s.22: «TL
@@ -256,18 +273,27 @@ screens:
           kira sertifikası diyen satırı oranla karara bağlamaz. Böyle bir satır belirsiz
           kalır ve oran ile etiket arasındaki çelişki satırın notuna yazılır.
         beyan: >
-          Ölçüm şirketin KAFİF formundaki J-2 satırını («Katılım bankalarından alınmış
-          krediler») kullanmaz; krediyi kamuya açık finansal tablo ve dipnotlardan okur.
+          Ölçüm krediyi kamuya açık finansal tablo ve dipnotlardan okur; şirketin KAFİF formundaki
+          J-2 satırını («Katılım bankalarından alınmış krediler») yalnız aşağıdaki istisnada kullanır.
           Şirketin KAFİF beyanı kayıtta ölçümün yanında gösterilir ve iki hesap arasındaki
           fark gizlenmez. Bir dipnotun basılı faiz oranı ile şirketin beyanı çeliştiğinde
           karar ölçümü yapanın değil, KAFİF Komitesinindir (Rehber 9, Kural Seti 6.8.c;
           kafif_interplay.committee_override).
-          Tek istisna (23 Aralık 2026'dan beri): Dipnot kredilerin faiz oranını yazıyor, şirket ise
-          kendi formunda katılım bankası kredisi beyan ediyorsa ve bu tutar sonucu değiştirebiliyorsa,
-          tutar alt sınırdan düşülür ve sayfada adıyla yazılır. Tutar en yeni formun J-2 satırından ya da
-          J-4 satırının yazılı açıklamasından okunur; sonucu değiştirmek, alt sınırı yüzde 33'ün ya da
-          yüzde 36,3'ün öbür yanına geçirmek demektir. Hiçbirini geçirmiyorsa ispatlı sınır durur ve
-          beyan yalnız yanında anılır. Üst sınır hiçbir durumda oynamaz.
+          Tek istisna (23 Aralık 2026'dan, her kayıt için 27 Aralık 2026'dan beri): Şirket kendi formunda
+          katılım bankası kredisi beyan ediyorsa, beyan ettiği tutar alt sınırdaki kredilerden her zaman
+          düşülür; tutar, form ve formun dönemi sayfada yazılır. Gerekçe: dipnottaki «faiz oranı» sözü
+          krediyi verenin türünü göstermez. BORSK'un 30 Eylül 2026 dipnotu 876.522.646 TL krediye «faiz
+          oranı %27-%28» yazar; şirketin aynı güne ait formu aynı tutarı, liraya kadar eşit, katılım bankası
+          kredisi diye beyan eder. Tutar en yeni formun J-2 satırından ya da J-4 satırının yazılı
+          açıklamasından okunur. J-4 tutarın ne olduğunu yazmıyor, dipnot ise bütün kredilere faiz oranı
+          yazıyorsa tutar yine düşülür ve çelişki sayfada yazılır (OZYSR). Dipnot katılım bankası kredisini
+          bilanço tarihi için kendisi yazıyorsa formun tutarı yerine o düşülür (BETAE, PDF s.32). Düşülen
+          tutar ispatlı kredilerden büyük olamaz; tahvil, bono, faktoring ve türev araçlar etkilenmez. Üst
+          sınır hiçbir durumda oynamaz.
+          Aynı ölçü formun J-3 satırı için de geçerlidir (şirketin kendi kira sertifikası ihraçları): dipnot
+          ihraç edilen araçları tek bir genel adla yazıyor («ihraç edilmiş borçlanma araçları») ve kira
+          sertifikalarını ayrı satırda göstermiyorsa, beyan edilen tutar alt sınırdan düşülür (EKGYO, BIENY,
+          SMRTG 30.09.2026). Adıyla tahvil, bono ya da eurobond olan satır ispatlı kalır.
     denominator:
       definition: "Toplam varlıklar (5H), gelir ekranı hariç iki ekranın ortak paydası."
       averaging: none
@@ -346,7 +372,12 @@ form_disi_kalemler:
     imtiyaz_varligi: "varlık ekranı: faiz geliri getiren imtiyaz sözleşmesinden doğan finansal varlık"
     finansman_kurulusuna_borc: "borç ekranı: ticari borçların, dipnotun bankaya, leasing ya da faktoring kuruluşuna borç dediği ya da akreditiften, tedarikçi finansmanından doğduğunu yazdığı bölümü; finansmandan doğan borç demektir, hizmet faturası değil (YEOTK s.37, KRDMA s.24, HEKTS s.20, KOTON s.24, MAVI s.26)"
     faizli_ticari_borc: "borç ekranı: ticari borçların, dipnotun faiz taşıdığını yazdığı bölümü (Rehber 6.1, trade_payables_rule; DOAS s.28, BRSAN s.18, PAGYO s.17)"
-    faizi_sahipsiz_ticari_borc: "borç ekranı: şirketin faiz gideri yazdığı, ama hangi borca ait olduğunu yazmadığı ilişkili tarafa ticari borç; o tarafa olan, paya giren borçlar gideri açıklayamıyorsa (24.12.2026; CMBTN s.17 ve 19, NTGAZ s.16)"
+    faizi_sahipsiz_ticari_borc: "borç ekranı: şirketin faiz ya da adat gideri yazdığı, ama hangi borca ait olduğunu yazmadığı ilişkili tarafa ticari borç; o tarafa olan, paya giren borçlar gideri açıklayamıyorsa (24.12.2026; CMBTN s.17 ve 19, NTGAZ s.16)"
+    satis_amacli_borc: "borç ekranı: satış amaçlı sınıflandırılan varlık gruplarının yükümlülükleri içinde, dipnotun adıyla kredi, finansal borç ya da diğer borç dediği tutar (24.12.2026; GUBRF s.19, ARCLK s.35, KCHOL s.56, GLYHO s.70)"
+    satis_amacli_varlik: "varlık ekranı: satış amaçlı sınıflandırılan varlıkların içinde, dipnotun adıyla nakit, finansal yatırım ya da türev araç dediği tutar (24.12.2026; aynı sayfalar)"
+    faizli_alacak: "varlık ekranı: ilişkili tarafa verilmiş, dipnotun faiz ya da adat işlettiğini yazdığı ticari olmayan alacak (24.12.2026; AYEN s.29, VESTL s.44, PRKME s.20, FENER s.29, MOBTL s.19, PNSUT s.21 ve 22)"
+    adsiz_yukumluluk: "borç ekranı: adı borç da borç olmayan bir kalem de söylemeyen, dipnotu bulunmayan yükümlülük satırı (24.12.2026; TTRAK s.4, 246.938.934 TL)"
+    ticari_borctaki_faiz: "borç ekranı: ticari borçların içinde, satırın kendi adıyla başkasına borçlanılan faiz (24.12.2026; EKGYO s.24)"
     celisen_dipnot: "gelir ekranı: dipnotun yazdığı faizli gelirin, onu taşıması gereken tablo satırını aşan bölümü"
     # 23.12.2026, sonuca bakar: kayıt iki türlü denenir; dokuz ay basıldığı gibi ve raporun yıl içinde geri aldığı
     # tutar üst sınırın payına ve paydasına (alt sınırın payına hiçbir zaman) geri eklenerek. Sonuç iki durumda aynıysa
@@ -357,9 +388,9 @@ form_disi_kalemler:
     # küçülttüğü satır: yarıyıl tutarı × katsayı − (dokuz ay − son üç ay), katsayı aynı iki raporun hasılatından; gider
     # tarafında aynı fark, en çok 1 TL oynar (BYDNR s.5, EUREN s.52). Farkın tamamı geri eklenir. Sözlüğün uygun saydığı satır geri eklenmez; özkaynak yöntemi satırı dışarıda kalır (AMBIGUITIES 15).
     donem_ici_netlesme: "gelir ekranı: yıl içinde geri alınan gelir, yalnız sonucu iyileştirdiği kayıtta, belgenin sayfasıyla adı yazılarak (FONET s.43, SAMAT s.31, TUREX s.5, EUREN s.52 ve 53, VANGD s.5, LINK s.26, RUBNS s.35, BYDNR s.5, 30.09.2026)"
-  # Beyan edilen katılım bankası kredisi: kural screens faizli_borclar, numerator.rate_rule.beyan (23.12.2026).
-  # DARDL, HEKTS, MEGMT, MERCN, SMRTG 30.09.2026; bir sınırı geçirmediği için uygulanmayanlar: AKSEN, ARENA, IDGYO, KLSER, KMPUR, SASA.
-  beyan_edilen_katilim_kredisi: "borç ekranı: sonucun bir sınırını geçiriyorsa beyan edilen tutar alt sınırdan düşülür"
+  # Beyan edilen katılım bankası kredisi: kural screens faizli_borclar, numerator.rate_rule.beyan (23.12.2026: yalnız sonucun bir
+  # sınırını geçirdiğinde, DARDL, HEKTS, MEGMT, MERCN, SMRTG; 24.12.2026: her kayıtta).
+  beyan_edilen_katilim_kredisi: "borç ekranı: beyan edilen tutar alt sınırdan düşülür, üst sınırda kalır"
   # 23.12.2026: tablonun faiz diye adlandırdığı bir gelir satırı alt sınırdan ancak şu dört koşul BİRLİKTE tutarsa
   # çıkar; üst sınırda her durumda kalır. Beyan tek başına hiçbir şeyi değiştirmez. COSMO 30.09.2026 Not 25 s.40:
   # dördü de tutuyor. BINHO, TGSAS: tutmuyor, satır alt sınırda kalır.
@@ -372,6 +403,46 @@ form_disi_kalemler:
   # yazılıysa mahzurlu varlıktır (SAHOL Not 9 s.27, KCHOL Not 9 s.16 ve 41, TOASO Not 9 s.22, FROTO Not 8 s.32). Kredi
   # kartı alacağıyla tek satırda yazılan tutar ve katılım bankasının kredileri belirsiz kalır.
   verilen_kredi: "varlık ekranı: konvansiyonel bankanın ya da finansman şirketinin müşterilerine verdiği krediler alt sınıra girer"
+
+# ---------------------------------------------------------------------------
+# 3c. OKUMA KURALLARI, 24.12.2026 (kör okuyucuların bütün kayıtları yeniden okumasından sonra; yöntem sahibinin yetkisiyle)
+# ---------------------------------------------------------------------------
+# Hepsi herkes için aynıdır. «Açık» = belirsiz: üst sınıra girer, alt sınıra girmez. Örnekler 30.09.2026 tablolarındandır.
+okuma_kurallari:
+  yazildi: "2026-12-24"
+  kurallar:
+    1: "borç: vadesi geçmiş, ertelenmiş, tecil edilmiş, taksitlendirilmiş ya da yapılandırılmış vergi ve kamu borcu açık kalır; 6183 sayılı Kanun'un 48. ve 51. maddelerine göre böyle borca tecil faizi ya da gecikme zammı işler, Rehber 6.2 yalnız içinde faiz unsuru olmayanı uygun sayar. Olağan «ödenecek vergi» uygundur (ANGEN, MOGAN, KATMR, GRTHO)"
+    2: "borç: şirketin formu bir tutarı uygun sayıyor, rapor aynı tutara faiz oranı yazıyorsa tutar açıktır; sayfa ikisini de yazar (ARENA, RGYAS, OZYSR)"
+    3: "borç: dipnotun kendi satırı için TÜFE ile güncellendiğini yazdığı güvence bedeli uygundur (Rehber 6.2). TÜFE sözü yoksa açık kalır (AHGAZ, ENERY; açık: BASGZ, ENJSA, ZOREN)"
+    4: "varlık: satırın kendi yıldız notunun kredi kartı ya da POS alacağı dediği tutar uygundur (Rehber 5.2). Not satırın bir bölümünü yazıyorsa yalnız o bölüm; tutarını ayırmadan başka bir kalem de sayıyorsa satır açık kalır (ARCLK, ENERY; açık: ARASE, MOBTL)"
+    5: "borç: «Diğer … Yükümlülükler» bir addır; adsız satır kuralı yalnız hiçbir şey söylemeyen satır içindir (TTRAK; giremez: ISDMR, GOLTS)"
+    6: "borç: ilişkili tarafa yazılan adat gideri de faiz gideridir (Rehber 4.1); faizi_sahipsiz_ticari_borc ikisini de okur (FZLGY, AKSEN, SISE, EKSUN, IHEVA). O tarafa olan ve paya zaten giren öteki borçlar gideri açıklayabiliyorsa kural işlemez (KNFRT)"
+    7: "borç: geri ödeme planı bilanço günündeki bakiye değildir. Başka bir gün için yazılan tutar yalnız alt sınırdan düşülür; rapor bakiyeyi bilanço günü için ya da liraya kadar eşit yazıyorsa iki uçtan (TUPRS, BEGYO)"
+    8: "borç: satırın kendi adı «Leasing» ise satır kiralama borcudur; «leasing kuruluşlarına borç» açık kalır (YEOTK)"
+    9: "borç: oranı yazılmayan para birimi krediyi de kiralamayı da kapsıyorsa alt sınırdan, kredilerin o para biriminde taşıyabileceği en büyük tutar düşülür (SDTTR). Dipnot yalnız değişken faizli bölümün oranını yazmıyorsa, faiz tablosundaki değişken faizli borç kadar düşülür (DNISI, s. 53 ve 59). Rapor oranın hangi krediye ait olduğunda kendisiyle çelişiyorsa alt sınır temkinli tarafı alır, sayfa iki yeri de yazar (ODAS, s. 58 ve 63; 27.12.2026)"
+    10: "borç: oran yazmayan faiz pozisyonu tablosu hiçbir krediyi ispatlamaz (MARBL, KATMR, YEOTK, EKOS, KOPOL, YKSLN, ALVES)"
+    11: "borç: satırın kendi adı bono ya da tahvilse ve aynı rapor o ihracı başka yerde kira sertifikası diye anıyorsa tutar açıktır (TKNSA). Satırın kendi adı kira sertifikasıysa uygundur; sayfa öteki sözü yazar (TTKOM, s. 27). Yalnız kira sertifikalarını gösteren tablodaki getiri tahakkuku da onlarla birlikte uygundur (EFOR, s. 23 ve 38; 27.12.2026)"
+    12: "borç: kredi kartı borcu, kendi satırında faiz oranı yazmıyorsa açıktır (ARCLK ispatlı; ANGEN, SISE, MOPAS, SOKE açık)"
+    13: "borç: ölçü faizi artı marj («SOFR + %3») basılı faiz oranıdır (KCHOL, DOGUB)"
+    14: "borç: gruptaki bankanın kendi borçları (mevduat, repo) herkes için açıktır; kurallar bu soruyu yanıtlamıyor (KCHOL, SAHOL)"
+    15: "borç: uzun vadeli kredinin kısa vadeli bölümünü hangi oran cümlesinin fiyatladığına dipnotun kendi tanımı karar verir; tanım yoksa satırın adı (TKFEN, KATMR, YKSLN)"
+    16: "borç: ilişkili taraf dipnotunda adıyla yazılan alacaklı, adıyla yazılmış sayılır (SISE, s. 68)"
+    17: "borç: ticari borcun içinde, satırın kendi adıyla başkasına borçlanılan faiz açıktır (EKGYO, s. 24)"
+    18: "borç: ne olduğu yazılmayan J-4 tutarı alt sınırdan ancak formun kendi döneminin diğer borçlar dipnotu onu açıklamıyorsa düşülür (OZYSR düşülür; GRTHO düşülmez, tutar vergileridir)"
+    21: "varlık ve borç: genel ad (vadeli mevduat, borçlanma senedi, bono) faizi ancak aynı raporda tersi yazmıyorsa ispatlar. Rapor aynı türden satırı katılım esaslı diye de anlatıyorsa satır açıktır; sayfa iki cümleyi de yazar (BINBN, MCARD, AHGAZ, BINHO). Özel ad («Vadeli Katılım Hesabı») yanında «faiz oranı» sözü geçse de uygundur (LKMNH)"
+    22: "varlık: POS ile bloke bakiyeyi birlikte adlandıran satır, dipnot bakiyenin neden oluştuğunu yazmıyorsa açıktır (YIGIT)"
+    23: "varlık ve borç: kendi faiz oranıyla yazılan bölüm, genel adlı satırın içinde de ispatlıdır (ARASE, s. 20; GLYHO'nun imtiyaz borcu, s. 32 ve 42; 27.12.2026)"
+    24: "varlık: kendi notu bilanço günü için tamamının kira sertifikasında ya da katılım fonunda olduğunu yazan fon satırı uygundur; «ağırlıklı» yetmez (FZLGY, BORSK, DAPGM)"
+    25: "varlık: dipnotun satırlara dağıtmadığı zarar karşılığı alt sınırdan düşülür, üst sınırdan düşülmez (ARCLK, KPEKS, SISE'nin nakit dipnotu, PGSUS)"
+    26: "varlık ve borç: dipnotun katılım bankalarında gösterdiği tutar uygundur; bölünüşü başka satırla birlikte yazıyorsa çıkarmayla bulunan en az tutar (KIMMR, FONET, ORGE)"
+    27: "varlık: ilişkili tarafa verilen paraya eklenen «finansal maliyet», Rehber 4.1'in saydığı adattır; üst sınıra girer, ispat sayılmaz (LKMNH)"
+    28: "varlık: şirket ilişkili taraflardan faiz ya da adat geliri yazıyor, kimden ya da hangi alacaktan olduğunu yazmıyorsa o taraflardan ticari olmayan alacakları açıktır (GRTHO, BINBN, BINHO, MCARD, MOGAN)"
+    29: "borç: yılın önceki raporunda yazan oran bilanço günündeki krediyi ispatlamaz; sayfa onu yazabilir (KNFRT)"
+    30: "varlık: faiz cümlesi ilişkili taraflardan ticari olmayan alacakların hepsini anlatıyorsa tablonun tamamı sayılır (TRALT, TRENJ, TRMET)"
+    31: "varlık: faiz ya da adat geliri, raporun başka bir yerinde bir ilişkili tarafın adıyla yazılı tutara liraya kadar eşitse yalnız o tarafın ticari olmayan alacağı açıktır (MERKO, s. 31, 32 ve 50)"
+    32: "varlık: tarafın adıyla tek tutar olarak yazılan «faiz ve kur farkı» faizi ispatlamaz, ama o tarafın ticari olmayan alacağını açar: üst sınıra girer (ULKER, s. 31 ve 33; DGATE)"
+    33: "varlık: faiz tablosundaki adsız «Diğer» satırı, ticari olmayan alacakların adsız «Diğer» satırını açar (IHYAY, s. 66 ve 69; IHEVA, s. 58 ve 61)"
+    34: "varlık: dipnotun bir satıra bağladığı karşılık (kendi yıldızı ya da kendi tablosu) o satırdan düşülür; 25. kural yalnız bağlanmamış karşılık içindir. Dipnotun faiz ödediğini yazdığı menkul kıymet ispatlı faizlidir (SISE, s. 30 ve 31)"
 
 # ---------------------------------------------------------------------------
 # 4. KAFİF ETKİLEŞİMİ (beyan vs hesap — divergence motorunun hukuku)
@@ -427,8 +498,8 @@ purification:
       clause: "3.6.3"
       pdf_page: 9
   product_notes:
-    - "Standart 3.6.1 pay başına yöntemi tanımlar: temettü dağıtılıp dağıtılmaması ve şirketin kâr ya da zarar etmesi arındırma tutarını değiştirmez. Arındırma sayfası bu kuralı uygular."
-    - "Standart 3.6.2 TKBB'ye özgüdür ve AAOIFI metninde karşılığı yoktur; yüksek enflasyon ortamında arındırma matrahını ciddi düşürür. Sürüm 0 kararı: enflasyon düzeltmesi için dönem TÜFE'si (TÜİK) kullanılır. Mevduat bazında ayrıştırma yapılamıyorsa ihtiyatlı mod uygulanır: faizin tamamı esas alınır ve tutarın gerçeğin üzerinde çıkabileceği açıkça yazılır."
+    - "Standart 3.6.1 pay başına yöntemi tanımlar: temettü dağıtılıp dağıtılmaması ve şirketin kâr ya da zarar etmesi arındırma tutarını değiştirmez. Arındırma sayfası bu tutarı henüz hesaplamaz; yalnız temettü üzerinden bir örnek gösterir."
+    - "Standart 3.6.2 TKBB'ye özgüdür ve AAOIFI metninde karşılığı yoktur; yüksek enflasyon ortamında arındırma matrahını ciddi düşürür. Sürüm 0 kararı: tutar hesaplanmaya başladığında enflasyon düzeltmesi için dönem TÜFE'si (TÜİK) kullanılacak; mevduat bazında ayrıştırma yapılamıyorsa faizin tamamı esas alınacak. Bugün yayımlanan oranlarda enflasyon düşülmez."
 
 # ---------------------------------------------------------------------------
 # 6. DİĞER FIKHÎ HÜKÜMLER (ürünün eğitim/uyarı katmanı için)
@@ -504,3 +575,4 @@ changelog:
   - "17.10.2026, sürüm 3: bilançoda gösterilen kiralama yükümlülükleri (ayrı satırda ya da borçlanma kaleminin alt satırında) Rehber 6.2 gereği uygun borç sayılır ve 6J'de düşülür; önceki sürümde ayrı satırdakiler borç payına ihtiyaten ekleniyor, alt satırdakiler yalnız dipnot ayrıca gösterdiğinde düşülüyordu. Değişiklik yalnız borç oranını etkiler ve bu oranı yalnız düşürebilir. Eşikler ve kural metni değişmedi."
   - "05.11.2026: faiz oranı kuralı kaynak metniyle bu dosyaya yazıldı (04.11.2026 tarihli yöntem kararı). Ölçüm bu kuralla 16.09.2026'dan beri yapılıyordu; kural yalnız hesap motorunda yazılıydı. Kural: dipnotu bir krediyi kendi faiz oranıyla fiyatlıyorsa kredi faizli borç sayılır ve ispatlı alt sınıra girer (Rehber 6.1: katılım bankaları dışından kullanılan krediler uygun olmayan borçtur). Basılı oran aralığı da (ör. «49-63») oran sayılır. «Faiz oranı» sütun başlığı tek başına kanıt değildir: kural yalnız borç satırlarına ve etiketi kâr payı ya da katılım demeyen satırlara uygulanır. Açık sorular madde 18 bu kurala göre düzeltildi. Eşikler, kural metni, sürüm numarası ve yayımlanmış ölçümler değişmedi."
   - "24.12.2026: Şirketin formunda faaliyet geliri (4B) varsa ve bu pay ölçümün üst ucuyla birlikte eşiği aşıyorsa sonuç «karar beyana bağlı»dır; ölçümün rakamları değişmez. Kural bütün kayıtlara aynı biçimde uygulanır (açık sorular, madde 13). Eşikler, kural metni ve sürüm numarası değişmedi."
+  - "27.12.2026: Borç oranının hesabı dört yerde değişti; eşikler değişmedi. (1) Dipnotun kredileri toplu fiyatladığı kayıtlarda, faiz oranı adıyla ve bilanço tarihi için yazılmış, fiyatladığı tutar da liraya kadar belliyse, krediler alt sınıra girer; önceden yalnız satırın kendi oranı ya da toplamı tutan tablo sayılıyordu. (2) Şirketin en yeni formunda beyan ettiği katılım bankası kredisi ve kira sertifikası alt sınırdan her kayıtta düşülür; önceden yalnız sonucun bir sınırını geçirdiğinde düşülüyordu. (3) Raporun kendisinin faizsiz, murabaha ya da katılım bankasına borç dediği tutar oranın iki ucundan da düşülür. (4) Satış amaçlı varlık gruplarının içinde dipnotun adıyla gösterdiği borç, nakit ve yatırım belirsiz sayılır ve üst sınıra girer. Bilançonun her bölümü artık satır satır toplanır; adı borç olmayan bilinen kalemlerden biri olmayan bir yükümlülük satırı açıklanmadan ölçüm yapılmaz. Sürüm numarası değişmedi (açık sorular, madde 14, 16 ve 18)."

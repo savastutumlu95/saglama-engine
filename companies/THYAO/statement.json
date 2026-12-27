@@ -13,13 +13,295 @@
  "konsolide": true,
  "unit": "milyon TL",
  "parse_confidence": "full",
- "parser_version": "0.4.22.3",
+ "parser_version": "0.4.23",
  "warnings": [],
  "source": {
   "url": "https://investor.turkishairlines.com/documents/cons_tlthyaoeylul_2026.pdf",
   "sha256": "3891295b237af42d09bed61d5c2d422e6701f6a79e028d5b4c22deb3c83eb28b",
   "file": "cons_tlthyaoeylul_2026.pdf",
-  "fetched_at": "2026-12-24T03:55:03Z"
+  "fetched_at": "2026-12-27T12:17:10Z"
+ },
+ "bolumler": {
+  "surum": "1",
+  "donen": {
+   "toplam": 559178,
+   "satirlar": [
+    {
+     "ad": "Nakit ve Nakit Benzerleri",
+     "tutar": 85290,
+     "sayfa": 2
+    },
+    {
+     "ad": "Finansal Yatırımlar",
+     "tutar": 229277,
+     "sayfa": 2
+    },
+    {
+     "ad": "- İlişkili Taraflardan Ticari Alacaklar",
+     "tutar": 1602,
+     "sayfa": 2
+    },
+    {
+     "ad": "- İlişkili Olmayan Taraflardan Ticari Alacaklar",
+     "tutar": 73512,
+     "sayfa": 2
+    },
+    {
+     "ad": "- İlişkili Olmayan Taraflardan Diğer Alacaklar",
+     "tutar": 49582,
+     "sayfa": 2
+    },
+    {
+     "ad": "Türev Araçlar",
+     "tutar": 14432,
+     "sayfa": 2
+    },
+    {
+     "ad": "Stoklar",
+     "tutar": 55498,
+     "sayfa": 2
+    },
+    {
+     "ad": "Peşin Ödenmiş Giderler",
+     "tutar": 33942,
+     "sayfa": 2
+    },
+    {
+     "ad": "Cari Dönem Vergisiyle İlgili Varlıklar",
+     "tutar": 1630,
+     "sayfa": 2
+    },
+    {
+     "ad": "Diğer Dönen Varlıklar",
+     "tutar": 14413,
+     "sayfa": 2
+    }
+   ]
+  },
+  "duran": {
+   "toplam": 2024201,
+   "satirlar": [
+    {
+     "ad": "Finansal Yatırımlar",
+     "tutar": 186719,
+     "sayfa": 2
+    },
+    {
+     "ad": "- İlişkili Taraflardan Diğer Alacaklar",
+     "tutar": 2739,
+     "sayfa": 2
+    },
+    {
+     "ad": "- İlişkili Olmayan Taraflardan Diğer Alacaklar",
+     "tutar": 101920,
+     "sayfa": 2
+    },
+    {
+     "ad": "Özkaynak Yöntemiyle Değerlenen Yatırımlar",
+     "tutar": 42847,
+     "sayfa": 2
+    },
+    {
+     "ad": "Yatırım Amaçlı Gayrimenkuller",
+     "tutar": 7347,
+     "sayfa": 2
+    },
+    {
+     "ad": "Maddi Duran Varlıklar",
+     "tutar": 458552,
+     "sayfa": 2
+    },
+    {
+     "ad": "Kullanım Hakkı Varlıkları",
+     "tutar": 1065497,
+     "sayfa": 2
+    },
+    {
+     "ad": "- Diğer Maddi Olmayan Duran Varlıklar",
+     "tutar": 5626,
+     "sayfa": 2
+    },
+    {
+     "ad": "Peşin Ödenmiş Giderler",
+     "tutar": 119951,
+     "sayfa": 2
+    },
+    {
+     "ad": "Ertelenmiş Vergi Varlığı",
+     "tutar": 33003,
+     "sayfa": 2
+    }
+   ]
+  },
+  "kv": {
+   "toplam": 578404,
+   "satirlar": [
+    {
+     "ad": "- Banka Kredileri",
+     "tutar": 75947,
+     "sayfa": 3,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- Banka Kredileri",
+     "tutar": 337,
+     "sayfa": 3,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- Banka Kredileri",
+     "tutar": 12358,
+     "sayfa": 3,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- Kiralama İşlemlerinden Borçlanmalar 7-14",
+     "tutar": 109634,
+     "sayfa": 3,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Diğer Finansal Yükümlülükler",
+     "tutar": 4,
+     "sayfa": 3,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- İlişkili Taraflara Ticari Borçlar",
+     "tutar": 21891,
+     "sayfa": 3,
+     "sinif": "ticari borçlar"
+    },
+    {
+     "ad": "- İlişkili Olmayan Taraflara Ticari Borçlar",
+     "tutar": 83398,
+     "sayfa": 3,
+     "sinif": "ticari borçlar"
+    },
+    {
+     "ad": "Çalışanlara Sağlanan Faydalar Kapsamında Borçlar",
+     "tutar": 27476,
+     "sayfa": 3,
+     "sinif": "çalışanlara borçlar"
+    },
+    {
+     "ad": "- İlişkili Taraflara Diğer Borçlar",
+     "tutar": 1134,
+     "sayfa": 3,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- İlişkili Olmayan Taraflara Diğer Borçlar",
+     "tutar": 16082,
+     "sayfa": 3,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Türev Araçlar",
+     "tutar": 4280,
+     "sayfa": 3,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Ertelenmiş Gelirler",
+     "tutar": 208892,
+     "sayfa": 3,
+     "sinif": "ertelenmiş gelirler"
+    },
+    {
+     "ad": "- Çalışanlara Sağlanan Faydalara İlişkin Kısa Vadeli Karşılıklar",
+     "tutar": 7526,
+     "sayfa": 3,
+     "sinif": "karşılıklar"
+    },
+    {
+     "ad": "- Diğer Kısa Vadeli Karşılıklar",
+     "tutar": 1196,
+     "sayfa": 3,
+     "sinif": "karşılıklar"
+    },
+    {
+     "ad": "Diğer Kısa Vadeli Yükümlülükler",
+     "tutar": 8249,
+     "sayfa": 3,
+     "sinif": "diğer yükümlülükler"
+    }
+   ]
+  },
+  "uv": {
+   "toplam": 869926,
+   "satirlar": [
+    {
+     "ad": "- Banka Kredileri",
+     "tutar": 4702,
+     "sayfa": 3,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- Banka Kredileri",
+     "tutar": 118590,
+     "sayfa": 3,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- Kiralama İşlemlerinden Borçlanmalar 7-14",
+     "tutar": 690272,
+     "sayfa": 3,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- İlişkili Olmayan Taraflara Diğer Borçlar",
+     "tutar": 4473,
+     "sayfa": 3,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Ertelenmiş Gelirler",
+     "tutar": 2971,
+     "sayfa": 3,
+     "sinif": "ertelenmiş gelirler"
+    },
+    {
+     "ad": "- Çalışanlara Sağlanan Faydalara İlişkin Uzun Vadeli Karşılıklar",
+     "tutar": 14976,
+     "sayfa": 3,
+     "sinif": "karşılıklar"
+    },
+    {
+     "ad": "- Diğer Uzun Vadeli Karşılıklar",
+     "tutar": 12558,
+     "sayfa": 3,
+     "sinif": "karşılıklar"
+    },
+    {
+     "ad": "Ertelenmiş Vergi Yükümlülüğü",
+     "tutar": 2520,
+     "sayfa": 3,
+     "sinif": "vergi"
+    },
+    {
+     "ad": "Diğer Uzun Vadeli Yükümlülükler",
+     "tutar": 18864,
+     "sayfa": 3,
+     "sinif": "diğer yükümlülükler"
+    }
+   ]
+  },
+  "ozkaynak": {
+   "toplam": 1135049,
+   "satirlar": [
+    {
+     "ad": "Ana ortaklığa ait özkaynaklar",
+     "tutar": 1135117,
+     "sayfa": 3
+    },
+    {
+     "ad": "Kontrol gücü olmayan paylar",
+     "tutar": -68,
+     "sayfa": 3
+    }
+   ]
+  }
  },
  "net_income_evidence": [],
  "expense_income_evidence": [

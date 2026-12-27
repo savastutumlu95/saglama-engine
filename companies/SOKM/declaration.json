@@ -1,0 +1,74 @@
+{
+ "ticker": "SOKM",
+ "period": "2026/6A",
+ "unit": "TL",
+ "source_url": "https://www.kap.org.tr/tr/kfif/4028e4a14184e9c9014198095f4442bf",
+ "faaliyet": {
+  "q1": "EVET",
+  "q2": "HAYIR",
+  "q3": "HAYIR",
+  "q4": "EVET"
+ },
+ "tables": {
+  "B": {
+   "rows": [
+    {
+     "label": "1) Rehber madde 3.2.2 kapsamına girecek şekilde, sağlığa zararlı tütün ürünlerinin perakende satışı ve sunumundan elde edilen gelirlerin toplamı",
+     "value": "26.404.270.024"
+    },
+    {
+     "label": "2) Rehber madde 3.2.3 kapsamına girecek şekilde, katılım finansı ilkelerine uygun faaliyet göstermeyen şirketlere sunulan iş ve hizmetlerden elde edilen gelirlerin toplamı",
+     "value": "0"
+    },
+    {
+     "label": "3) Rehber madde 3.2.4 kapsamına girecek şekilde, katılım finansı ilkelerine uygun faaliyet göstermeyen şirketlerden elde edilen kira gelirlerinin toplamı",
+     "value": "16.843.745.035"
+    },
+    {
+     "label": "4) Rehber madde 3.2.5 kapsamına girecek şekilde, reklam, marka, sponsorluk ve aracılık faaliyetlerinden elde edilen gelirlerin toplamı",
+     "value": "0"
+    }
+   ]
+  },
+  "E": {
+   "rows": [
+    {
+     "label": "1) Hasılat",
+     "value": "167.778.575.398"
+    },
+    {
+     "label": "2) Esas Faaliyetlerden Diğer Gelirler",
+     "value": "111.022.463"
+    },
+    {
+     "label": "3) Finansman Gelirleri",
+     "value": "0"
+    },
+    {
+     "label": "4) Yatırım Faaliyetlerinden Gelirler",
+     "value": "1.569.621.740"
+    },
+    {
+     "label": "5) Finans Sektörü Faaliyetleri Hasılatı",
+     "value": "0"
+    },
+    {
+     "label": "6) Özkaynak Yöntemiyle Değerlenen Yatırımların Karlarından Paylar",
+     "value": "0"
+    }
+   ]
+  },
+  "J": {
+   "rows": [
+    {
+     "label": "2) Katılım bankalarından alınmış krediler",
+     "value": "0"
+    },
+    {
+     "label": "3) Kira sertifikası, sukuk vb. faizsiz finansal araçlarda yapılmış ihraçlar",
+     "value": "0"
+    }
+   ]
+  }
+ }
+}

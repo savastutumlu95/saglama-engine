@@ -13,13 +13,180 @@
  "konsolide": true,
  "unit": "TL",
  "parse_confidence": "full",
- "parser_version": "0.4.22.3",
+ "parser_version": "0.4.23",
  "warnings": [],
  "source": {
   "url": "https://www.alkim.com.tr/files/file/dosya-1cb7JawrsgDHIuZ-eylul-2026.pdf",
   "sha256": "39d4faa857255921d5fa4ed14898bcdbf5478acbe60883a66daeb9ea2a1bc649",
   "file": "dosya-1cb7JawrsgDHIuZ-eylul-2026.pdf",
-  "fetched_at": "2026-12-24T03:57:25Z"
+  "fetched_at": "2026-12-27T12:17:09Z"
+ },
+ "bolumler": {
+  "surum": "1",
+  "donen": {
+   "toplam": 3200290241,
+   "satirlar": [
+    {
+     "ad": "Nakit ve Nakit Benzerleri",
+     "tutar": 604897289,
+     "sayfa": 3
+    },
+    {
+     "ad": "Ticari Alacaklar",
+     "tutar": 1112792643,
+     "sayfa": 3,
+     "dokum": 2
+    },
+    {
+     "ad": "Diğer Alacaklar",
+     "tutar": 1377489,
+     "sayfa": 3,
+     "dokum": 1
+    },
+    {
+     "ad": "Stoklar",
+     "tutar": 1092736988,
+     "sayfa": 3
+    },
+    {
+     "ad": "Peşin ödenmiş giderler",
+     "tutar": 80756080,
+     "sayfa": 3
+    },
+    {
+     "ad": "Cari Dönem Vergisiyle İlgili Varlıklar",
+     "tutar": 519062,
+     "sayfa": 3
+    },
+    {
+     "ad": "Diğer Dönen Varlıklar",
+     "tutar": 307210690,
+     "sayfa": 3
+    }
+   ]
+  },
+  "duran": {
+   "toplam": 4895542124,
+   "satirlar": [
+    {
+     "ad": "Diğer Alacaklar",
+     "tutar": 26175173,
+     "sayfa": 3,
+     "dokum": 1
+    },
+    {
+     "ad": "Maddi Duran Varlıklar",
+     "tutar": 4713302676,
+     "sayfa": 3
+    },
+    {
+     "ad": "Maddi Olmayan Duran Varlıklar",
+     "tutar": 14913588,
+     "sayfa": 3,
+     "dokum": 1
+    },
+    {
+     "ad": "Peşin ödenmiş giderler",
+     "tutar": 141150687,
+     "sayfa": 3
+    }
+   ]
+  },
+  "kv": {
+   "toplam": 2006805479,
+   "satirlar": [
+    {
+     "ad": "Kısa Vadeli Borçlanmalar",
+     "tutar": 431005789,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Uzun Vadeli Borçlanmaların Kısa Vadeli Kısımları",
+     "tutar": 81601762,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Ticari Borçlar",
+     "tutar": 1166182613,
+     "sayfa": 4,
+     "sinif": "ticari borçlar",
+     "dokum": 2
+    },
+    {
+     "ad": "Çalışanlara Sağlanan Faydalar Kapsamında Borçlar",
+     "tutar": 81012680,
+     "sayfa": 4,
+     "sinif": "çalışanlara borçlar"
+    },
+    {
+     "ad": "Ertelenmiş gelirler",
+     "tutar": 188027427,
+     "sayfa": 4,
+     "sinif": "ertelenmiş gelirler"
+    },
+    {
+     "ad": "Dönem Karı Vergi Yükümlülüğü",
+     "tutar": 4900728,
+     "sayfa": 4,
+     "sinif": "vergi"
+    },
+    {
+     "ad": "Kısa vadeli Karşılıklar",
+     "tutar": 24714526,
+     "sayfa": 4,
+     "sinif": "karşılıklar",
+     "dokum": 2
+    },
+    {
+     "ad": "Diğer Kısa Vadeli Yükümlülükler",
+     "tutar": 29359954,
+     "sayfa": 4,
+     "sinif": "diğer yükümlülükler"
+    }
+   ]
+  },
+  "uv": {
+   "toplam": 575193397,
+   "satirlar": [
+    {
+     "ad": "Finansal Borçlar",
+     "tutar": 303883730,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Uzun Vadeli Karşılıklar",
+     "tutar": 102973053,
+     "sayfa": 4,
+     "sinif": "karşılıklar",
+     "dokum": 1
+    },
+    {
+     "ad": "Ertelenmiş Vergi Yükümlülüğü",
+     "tutar": 168336614,
+     "sayfa": 4,
+     "sinif": "vergi"
+    }
+   ]
+  },
+  "ozkaynak": {
+   "toplam": 5513833489,
+   "satirlar": [
+    {
+     "ad": "Ana Ortaklığa Ait Özkaynaklar",
+     "tutar": 5178754760,
+     "sayfa": 4,
+     "dokum": 6
+    },
+    {
+     "ad": "Kontrol gücü olmayan paylar",
+     "tutar": 335078729,
+     "sayfa": 4
+    }
+   ]
+  }
  },
  "net_income_evidence": [],
  "expense_income_evidence": [

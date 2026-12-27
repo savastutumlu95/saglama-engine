@@ -7,6 +7,26 @@
  },
  "extractor_version": "0.2.6.0",
  "condensed": false,
+ "ek_suphe": [
+  {
+   "ekran": "borc",
+   "kural": "faizi_sahipsiz_ticari_borc",
+   "label": "Dicle Kök Enerji Yatırım A.Ş.",
+   "sayfa": 39,
+   "dipnot": "28",
+   "satir": 1,
+   "aciklama": "Dicle Kök Enerji Yatırım A.Ş. 4.699.269",
+   "faiz_gideri": 1607433,
+   "faiz_sayfa": 40,
+   "adat": true,
+   "value": 8713463
+  }
+ ],
+ "talimat": {
+  "goz_ile": false,
+  "durum": "uygulandi",
+  "kalemler": []
+ },
  "notes": {
   "esas_faaliyetlerden_diger_gelirler": {
    "dipnot_ref": "21",
@@ -144,7 +164,7 @@
      "value": 13856796
     },
     {
-     "label": "Lonca Girişim Sermayesi [katılım bankası grubu; yönetici adı yazılmaz]",
+     "label": "Lonca Girişim Sermayesi",
      "value": 502798
     }
    ],

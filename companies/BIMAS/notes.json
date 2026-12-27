@@ -7,6 +7,13 @@
  },
  "extractor_version": "0.2.6.0",
  "condensed": false,
+ "talimat": {
+  "goz_ile": false,
+  "durum": "uygulandi",
+  "kalemler": [
+   "diger_borclar_kv"
+  ]
+ },
  "notes": {
   "esas_faaliyetlerden_diger_gelirler": {
    "dipnot_ref": "21",
@@ -196,26 +203,49 @@
   },
   "diger_borclar_kv": {
    "dipnot_ref": null,
-   "pages": [],
-   "heading": null,
-   "statement_value": 2959797,
-   "rows": [],
-   "total_row": null,
-   "reconciles": false,
-   "warnings": [
-    "heading_not_found: statement carries no reference and no heading names the caption"
+   "pages": [
+    4
    ],
-   "alt_satirlar": [
+   "heading": "Bilanço, Diğer Borçlar",
+   "statement_value": 2959797,
+   "rows": [
     {
-     "etiket": "- İlişkili Taraflara Diğer Borçlar",
-     "tutar": 2958200,
-     "dipnot_ref": null
+     "label": "İlişkili Taraflara Diğer Borçlar",
+     "value": 2958200,
+     "talimat": {
+      "sinif": "uygun",
+      "kural": "temettu_borcu",
+      "sayfa": 4,
+      "sutun": "baslik",
+      "karar": "ödenmemiş temettü taksiti: ilan edilen 8.893.012 bin TL − ödenen 5.934.812 bin TL (s. 6 ve 7); Dipnot 17 d son taksitin finansal tablolarda durduğunu yazıyor (s. 41)",
+      "temettu": {
+       "ilan": 8893012,
+       "odenen": 5934812,
+       "sayfalar": [
+        6,
+        7,
+        41
+       ]
+      }
+     },
+     "bilanco": 4
     },
     {
-     "etiket": "- İlişkili Olmayan Taraflara Diğer Borçlar",
-     "tutar": 1597,
-     "dipnot_ref": null
+     "label": "İlişkili Olmayan Taraflara Diğer Borçlar",
+     "value": 1597,
+     "talimat": {
+      "sinif": "belirsiz",
+      "kural": null,
+      "sayfa": 4,
+      "sutun": "baslik"
+     },
+     "bilanco": 4
     }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "reading_instruction: 2 rows read at the places the instruction names"
    ]
   }
  },

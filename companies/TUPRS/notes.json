@@ -30,9 +30,27 @@
   "kalemler": [
    "kv_borclanmalar",
    "uv_borclanmalarin_kv_kisimlari",
-   "uv_borclanmalar"
+   "uv_borclanmalar",
+   "nakit_ve_nakit_benzerleri"
   ]
  },
+ "alt_dusumler": [
+  {
+   "tur": "faizsiz_kredi",
+   "value": 349204,
+   "ad": "faizsiz kredi",
+   "sayfa": 22
+  },
+  {
+   "tur": "murabaha_alindi",
+   "value": 4891310,
+   "ad": "murabaha finansmanı",
+   "sayfa": 21,
+   "yazili": "100.000 bin ABD Doları",
+   "tarih": "10 Mart 2026",
+   "kur_sayfa": 32
+  }
+ ],
  "notes": {
   "esas_faaliyetlerden_diger_gelirler": {
    "dipnot_ref": "22",
@@ -102,43 +120,6 @@
     }
    ],
    "total_row": 38193893,
-   "reconciles": true,
-   "warnings": []
-  },
-  "nakit_ve_nakit_benzerleri": {
-   "dipnot_ref": "5",
-   "pages": [
-    20
-   ],
-   "heading": "5. Nakit ve nakit benzerleri",
-   "statement_value": 255497869,
-   "rows": [
-    {
-     "label": "Vadesiz mevduat",
-     "value": 337238
-    },
-    {
-     "label": "Vadeli mevduat",
-     "value": 209507982
-    },
-    {
-     "label": "Vadesiz bloke mevduat",
-     "value": 25578510
-    },
-    {
-     "label": "Vadeli bloke mevduat",
-     "value": 727
-    },
-    {
-     "label": "Gelir payı (bloke)",
-     "value": 17539112
-    },
-    {
-     "label": "Vadeli mevduat faiz tahakkukları",
-     "value": 2534300
-    }
-   ],
-   "total_row": 255497869,
    "reconciles": true,
    "warnings": []
   },
@@ -246,8 +227,8 @@
      "footnote": "349.204 bin TL tutarında faizsiz kredi",
      "rate": "41,00",
      "talimat": {
-      "sinif": "belirsiz",
-      "kural": null,
+      "sinif": "faiz",
+      "kural": "faiz_orani",
       "sayfa": 22,
       "sutun": "baslik",
       "oran_sayfa": 22,
@@ -414,8 +395,8 @@
      "footnote": "100.000 bin ABD Doları tutarında ilk 2,5 yılı anapara geri ödemesiz olmak üzere toplam vadesi 5 yıl olan; 5 eşit taksitte geri ödemeli ve 6 ayda bir kar payı ödemeli murabaha finansmanı",
      "rate": "5,82",
      "talimat": {
-      "sinif": "belirsiz",
-      "kural": null,
+      "sinif": "faiz",
+      "kural": "faiz_orani",
       "sayfa": 22,
       "sutun": "baslik",
       "oran_sayfa": 22,
@@ -462,6 +443,84 @@
       "sinif": "uygun",
       "kural": "kiralama_borcu",
       "sayfa": 22,
+      "sutun": "baslik"
+     }
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "reading_instruction: 6 rows read at the places the instruction names"
+   ]
+  },
+  "nakit_ve_nakit_benzerleri": {
+   "dipnot_ref": "5",
+   "pages": [
+    20
+   ],
+   "heading": "5. Nakit ve nakit benzerleri",
+   "statement_value": 255497869,
+   "rows": [
+    {
+     "label": "Vadesiz mevduat",
+     "value": 337238,
+     "talimat": {
+      "sinif": "uygun",
+      "kural": "vadesiz_mevduat",
+      "sayfa": 20,
+      "sutun": "baslik"
+     }
+    },
+    {
+     "label": "Vadeli mevduat",
+     "value": 209507982,
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "vadeli_mevduat",
+      "sayfa": 20,
+      "sutun": "baslik"
+     }
+    },
+    {
+     "label": "Vadesiz bloke mevduat",
+     "value": 25578510,
+     "talimat": {
+      "sinif": "uygun",
+      "kural": "vadesiz_bloke",
+      "sayfa": 20,
+      "sutun": "baslik"
+     }
+    },
+    {
+     "label": "Vadeli bloke mevduat",
+     "value": 727,
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "vadeli_mevduat",
+      "sayfa": 20,
+      "sutun": "baslik"
+     }
+    },
+    {
+     "label": "Gelir payı (bloke)",
+     "value": 17539112,
+     "footnote": "Petrol Piyasası Kanunu uyarınca oluşturulan Ulusal Petrol Stoku Komisyonu, toplanan gelir paylarının banka hesabında bloke edilerek muhasebesinin Tüpraş Genel Müdürlüğü tarafından yürütülmesi ve hesapta biriken tutarın devlet iç borçlanma senetleri faiz oranları ile vadeli mevduat olarak ve gecelik faizli mevduat olarak değerlendirilmesi kararını almıştır",
+     "talimat": {
+      "sinif": "uygun",
+      "kural": "yasal_zorunlu_tutar",
+      "sayfa": 20,
+      "sutun": "baslik",
+      "karar": "rapor bu paranın Ulusal Petrol Stoku Komisyonu kararıyla bankada bloke ve faizde tutulduğunu yazıyor (sayfa 29)",
+      "aciklama_sayfa": 29
+     }
+    },
+    {
+     "label": "Vadeli mevduat faiz tahakkukları",
+     "value": 2534300,
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_gelirleri",
+      "sayfa": 20,
       "sutun": "baslik"
      }
     }

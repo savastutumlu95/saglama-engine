@@ -14,7 +14,7 @@ import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal
 
-PARSER_VERSION = "0.4.22.3"
+PARSER_VERSION = "0.4.23"
 
 # --------------------------------------------------------------------------- #
 # Turkish text normalization
@@ -383,7 +383,10 @@ _LEASE_FAMILY = re.compile(
     # 0.4.20: «Kısa/Uzun Vadeli Kiralama Borçları» (BINBN 30.09.2026 p4; the
     # parser review's F1 wording, until now only flagged as an incomplete read)
     r"|^" + _RELATED_PARTY + r"(?:(?:kisa|uzun) vadeli )?kiralama (?:yukumlulukleri|borclari)$"
-    r"|^" + _RELATED_PARTY + r"(?:uzun vadeli )?kiralama yukumluluklerinin kisa vadeli (?:kisimlari|kismi)$"
+    r"|^" + _RELATED_PARTY + r"(?:uzun vadeli )?kiralama (?:yukumluluklerinin|borclarinin|islemlerinin) kisa vadeli (?:kisimlari|kismi)$"
+    # 0.4.23: «Uzun vadeli kiralama işlemlerinin kısa vadeli kısımları» (AKSEN, SRVGY 30.06.2026), «Uzun Vadeli Kiralama
+    # Borçlarının Kısa Vadeli Kısımları» (DOFRB 30.09.2025, GRSEL 31.03.2026), «Kısa vadeli faaliyet kiralamasından borçlar» (EYGYO 30.06.2026)
+    r"|^(?:(?:kisa|uzun) vadeli )?faaliyet kiralamasindan borclar$"
     r"|^(?:(?:kisa|uzun) vadeli )?kira yukumlulukleri$"
     r"|^(?:(?:kisa|uzun) vadeli )?kullanim hakki (?:varliklarina iliskin )?yukumlulukler(?:i)?$")
 
@@ -393,13 +396,13 @@ _LEASE_FAMILY = re.compile(
 _FINANCE_LEASE_FAMILY = re.compile(
     r"^(?:(?:kisa|uzun) vadeli )?finansal kiralama islem(?:ler)?inden "
     r"(?:kaynaklanan |dogan )?(?:(?:kisa|uzun) vadeli )?(?:borclar|yukumlulukler|yukumlukler)$"
-    r"|^(?:(?:kisa|uzun) vadeli )?finansal kiralama (?:yukumlulukleri|borclari)$"
+    r"|^(?:(?:kisa|uzun) vadeli )?finansal kira(?:la)?ma (?:yukumlulukleri|borclari)$"      # «Finansal Kirama Yükümlülükleri» (KOCMT 30.06.2026 p. 5)
     # 0.4.21.6: the current portion as a row of its own, «Uzun vadeli finansal
     # kiralama yükümlülüklerinin kısaya düşen kısmı» (KLRHO 30.06.2026 p5, KV)
     r"|^(?:uzun vadeli )?finansal kiralama (?:yukumluluklerinin|borclarinin) "
     r"(?:kisa vadeli|kisaya dusen) (?:kisimlari|kismi)$")
 _OTHER_FINANCIAL_FAMILY = re.compile(
-    r"^(?:(?:kisa|uzun) vadeli )?diger finansal (?:yukumlulukler|yukumlukler|borclar)$")
+    r"^(?:(?:kisa|uzun) vadeli )?diger (?:(?:kisa|uzun) vadeli )?finansal (?:yukumlulukler|yukumlukler|borclar)$")      # «Diğer Uzun Vadeli Finansal Yükümlülükler» (MEGMT)
 
 
 def _extra_liability_category(caption_norm: str) -> str | None:

@@ -53,7 +53,7 @@ def test_net_is_only_what_the_label_calls_net():
 @pytest.mark.parametrize("ekran,etiket,neden", [
     ("gelir", "Reeskont faiz gelirleri", "reeskont"), ("gelir", "Faiz ve vade farkı gelirleri", "iki_kalem"), ("gelir", "Elektrik gelirleri", "kural_yok"),
     ("gelir", "Fon Gerçeğe Uygun Değer Farkları", "fon"), ("varlik", "Nakit", "nakit"), ("varlik", "Hacı Ömer Sabancı Holding A.Ş.", "pay"),
-    ("varlik", "Ziraat Portföy-Halkbank Kısa Vadeli Kira Sertifikası Katılım Fonu", "fon_banka"), ("varlik", "Vadesiz bloke mevduat", "bloke"),
+    ("varlik", "İşbank A.Ş. Yeşil Fon", "fon"), ("varlik", "Vadeli ve vadesiz bloke mevduat", "bloke"),
     ("borc", "TL", "borc_adi"), ("borc", "Dipnot tablosunun yuvarlama farkı", "yuvarlama"), ("borc", "İlişkili taraflardan bono ihracı", "alt_sinir_disi"),
 ])
 def test_the_reason_beside_an_open_row(ekran, etiket, neden):

@@ -13,7 +13,7 @@
  "konsolide": true,
  "unit": "TL",
  "parse_confidence": "full",
- "parser_version": "0.4.22.3",
+ "parser_version": "0.4.23",
  "warnings": [
   "page 3: current assets read without an opening row: rows 9–18 add up exactly to «Toplam dönen varlıklar» 4382038174 (row 19)"
  ],
@@ -22,6 +22,191 @@
   "sha256": "52aaf05d0d12bc96b956da2256da9b8ae2d55b270f5395440dc10c8b8818e536",
   "fetched_at": "2026-11-16T02:23:37Z",
   "file": "63929867380491339930092026-tarihli-Finansal-Tablo-ve-Dipnotlari.pdf"
+ },
+ "bolumler": {
+  "surum": "1",
+  "donen": {
+   "toplam": 4382038174,
+   "satirlar": [
+    {
+     "ad": "Nakit ve nakit benzerleri",
+     "tutar": 201631162,
+     "sayfa": 3
+    },
+    {
+     "ad": "Ticari alacaklar",
+     "tutar": 1589541421,
+     "sayfa": 3,
+     "dokum": 2
+    },
+    {
+     "ad": "Diğer alacaklar",
+     "tutar": 150048679,
+     "sayfa": 3,
+     "dokum": 1
+    },
+    {
+     "ad": "Stoklar",
+     "tutar": 1624203238,
+     "sayfa": 3
+    },
+    {
+     "ad": "Peşin ödenmiş giderler",
+     "tutar": 540784802,
+     "sayfa": 3
+    },
+    {
+     "ad": "Cari dönem vergisiyle ilgili varlıklar",
+     "tutar": 46040706,
+     "sayfa": 3
+    },
+    {
+     "ad": "Diğer dönen varlıklar",
+     "tutar": 229788166,
+     "sayfa": 3
+    }
+   ]
+  },
+  "duran": {
+   "toplam": 2742333520,
+   "satirlar": [
+    {
+     "ad": "Diğer alacaklar",
+     "tutar": 2636,
+     "sayfa": 3,
+     "dokum": 1
+    },
+    {
+     "ad": "Finansal yatırımlar",
+     "tutar": 14359594,
+     "sayfa": 3
+    },
+    {
+     "ad": "Maddi duran varlıklar",
+     "tutar": 2390774392,
+     "sayfa": 3
+    },
+    {
+     "ad": "Kullanım hakkı varlıkları",
+     "tutar": 244532462,
+     "sayfa": 3
+    },
+    {
+     "ad": "Maddi olmayan duran varlıklar",
+     "tutar": 92664436,
+     "sayfa": 3,
+     "dokum": 2
+    }
+   ]
+  },
+  "kv": {
+   "toplam": 3506950896,
+   "satirlar": [
+    {
+     "ad": "Banka kredileri",
+     "tutar": 1547984156,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Uzun vadeli banka kredilerinin kısa vadeli kısımları",
+     "tutar": 40604270,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Kiralama işlemlerinden borçlar",
+     "tutar": 68019049,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Diğer kısa vadeli borçlanmalar",
+     "tutar": 4711,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Ticari borçlar",
+     "tutar": 345251572,
+     "sayfa": 4,
+     "sinif": "ticari borçlar",
+     "dokum": 2
+    },
+    {
+     "ad": "Diğer borçlar",
+     "tutar": 1272192772,
+     "sayfa": 4,
+     "sinif": "borc",
+     "dokum": 1
+    },
+    {
+     "ad": "Çalışanlara sağlanan faydalara ilişkin borçlar",
+     "tutar": 17580609,
+     "sayfa": 4,
+     "sinif": "çalışanlara borçlar"
+    },
+    {
+     "ad": "Ertelenmiş gelirler",
+     "tutar": 155903280,
+     "sayfa": 4,
+     "sinif": "ertelenmiş gelirler"
+    },
+    {
+     "ad": "Kısa vadeli karşılıklar",
+     "tutar": 40517519,
+     "sayfa": 4,
+     "sinif": "karşılıklar",
+     "dokum": 2
+    },
+    {
+     "ad": "Diğer kısa vadeli yükümlülükler",
+     "tutar": 18892958,
+     "sayfa": 4,
+     "sinif": "diğer yükümlülükler"
+    }
+   ]
+  },
+  "uv": {
+   "toplam": 830404223,
+   "satirlar": [
+    {
+     "ad": "Banka kredileri",
+     "tutar": 591726722,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Kiralama işlemlerinden borçlar",
+     "tutar": 125663556,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Uzun vadeli karşılıklar",
+     "tutar": 41672500,
+     "sayfa": 4,
+     "sinif": "karşılıklar",
+     "dokum": 1
+    },
+    {
+     "ad": "Ertelenmiş vergi yükümlülüğü",
+     "tutar": 71341445,
+     "sayfa": 4,
+     "sinif": "vergi"
+    }
+   ]
+  },
+  "ozkaynak": {
+   "toplam": 2787016575,
+   "satirlar": [
+    {
+     "ad": "Ana ortaklığa ait özkaynaklar",
+     "tutar": 2787016575,
+     "sayfa": 4
+    }
+   ]
+  }
  },
  "net_income_evidence": [],
  "expense_income_evidence": [

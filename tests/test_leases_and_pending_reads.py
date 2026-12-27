@@ -140,8 +140,8 @@ def test_other_standalone_rows_stay_added_as_a_precaution(tmp_path, tkbb):
     assert borc.components["J_bilanco_kiralama"] == 250
     assert borc.numerator == 750                     # 300 + 400 + 50 (the other row stays) + 250 - 250
     note = borc.numerator_note
-    assert note.index("Bilançodaki kiralama satırlarından") < note.index(EXTENSION_ADDED_NOTE)
-    assert "Bu bir varsayımdır: bu kalemlerin faizli olduğu ispatlanmış değildir." in note
+    assert note.index("Bilançodaki kiralama satırlarından") < note.index(EXTENSION_ADDED_NOTE.format(tutar="50 bin TL"))
+    assert "Bu bir varsayımdır" not in note              # since 24.12.2026 the sentence names the amount itself
     assert "Rehber 6.2 kiralama borçlarını uygun borçlar arasında sayar; ancak" not in note
 
 

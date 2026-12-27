@@ -1,13 +1,13 @@
 {
  "page": "https://www.saglama.com/hisse/YEOTK",
- "read_at": "2026-12-24T04:01:51Z",
+ "read_at": "2026-12-27T12:17:12Z",
  "period_end": "2026-09-30",
  "document_url": "https://www.kap.org.tr/tr/Bildirim/1693502",
  "document_sha256": "2cda7bb9ca018d053279763a0775b93d98a21626291d506312856e0df032ab16",
  "ratios": {
   "debt": {
-   "lower": "8.55",
-   "upper": "33.64"
+   "lower": "14.78",
+   "upper": "33.51"
   },
   "assets": {
    "lower": "1.29",

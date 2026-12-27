@@ -13,7 +13,7 @@
  "konsolide": true,
  "unit": "bin TL",
  "parse_confidence": "full",
- "parser_version": "0.4.22.3",
+ "parser_version": "0.4.23",
  "warnings": [
   "page 6: net-only income presentation 'Yatırım faaliyetlerinden gelirler/(giderler)'; gross yatirim_faaliyetlerinden_gelirler not proven on statement; net result is not gross income or zero evidence (materiality review)"
  ],
@@ -22,6 +22,226 @@
   "sha256": "262399c180dea4964675c40c9cd2b08725ff5f4a7e735339f82c86949e7c7b46",
   "fetched_at": "2026-11-16T02:37:33Z",
   "file": "tupras-konsolide-spk-30092026.pdf"
+ },
+ "bolumler": {
+  "surum": "1",
+  "donen": {
+   "toplam": 517984807,
+   "satirlar": [
+    {
+     "ad": "Nakit ve nakit benzerleri",
+     "tutar": 255497869,
+     "sayfa": 3
+    },
+    {
+     "ad": "Finansal yatırımlar",
+     "tutar": 74,
+     "sayfa": 3
+    },
+    {
+     "ad": "Ticari alacaklar",
+     "tutar": 127699900,
+     "sayfa": 3,
+     "dokum": 2
+    },
+    {
+     "ad": "Diğer alacaklar",
+     "tutar": 830609,
+     "sayfa": 3,
+     "dokum": 1
+    },
+    {
+     "ad": "Türev araçlar",
+     "tutar": 3882454,
+     "sayfa": 3
+    },
+    {
+     "ad": "Stoklar",
+     "tutar": 103905636,
+     "sayfa": 3
+    },
+    {
+     "ad": "Peşin ödenmiş giderler",
+     "tutar": 4896370,
+     "sayfa": 3
+    },
+    {
+     "ad": "Diğer dönen varlıklar",
+     "tutar": 21271895,
+     "sayfa": 3
+    }
+   ]
+  },
+  "duran": {
+   "toplam": 454098155,
+   "satirlar": [
+    {
+     "ad": "Finansal yatırımlar",
+     "tutar": 1248997,
+     "sayfa": 3
+    },
+    {
+     "ad": "Özkaynak yöntemiyle değerlenen yatırımlar",
+     "tutar": 21363538,
+     "sayfa": 3
+    },
+    {
+     "ad": "Maddi duran varlıklar",
+     "tutar": 378076200,
+     "sayfa": 3
+    },
+    {
+     "ad": "Kullanım hakkı varlıkları",
+     "tutar": 1263589,
+     "sayfa": 3
+    },
+    {
+     "ad": "Maddi olmayan duran varlıklar",
+     "tutar": 11630468,
+     "sayfa": 3,
+     "dokum": 2
+    },
+    {
+     "ad": "Türev araçlar",
+     "tutar": 251091,
+     "sayfa": 3
+    },
+    {
+     "ad": "Peşin ödenmiş giderler",
+     "tutar": 12775745,
+     "sayfa": 3
+    },
+    {
+     "ad": "Ertelenmiş vergi varlığı",
+     "tutar": 858430,
+     "sayfa": 3
+    },
+    {
+     "ad": "Diğer duran varlıklar",
+     "tutar": 26630097,
+     "sayfa": 3
+    }
+   ]
+  },
+  "kv": {
+   "toplam": 375329141,
+   "satirlar": [
+    {
+     "ad": "Kısa vadeli borçlanmalar",
+     "tutar": 5196549,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Uzun vadeli borçlanmaların kısa vadeli kısımları",
+     "tutar": 5240235,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Ticari borçlar",
+     "tutar": 255539715,
+     "sayfa": 4,
+     "sinif": "ticari borçlar",
+     "dokum": 2
+    },
+    {
+     "ad": "Çalışanlara sağlanan faydalar kapsamında borçlar",
+     "tutar": 1520980,
+     "sayfa": 4,
+     "sinif": "çalışanlara borçlar"
+    },
+    {
+     "ad": "Diğer borçlar",
+     "tutar": 7135716,
+     "sayfa": 4,
+     "sinif": "borc",
+     "dokum": 2
+    },
+    {
+     "ad": "Türev araçlar",
+     "tutar": 25103472,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Ertelenmiş gelirler",
+     "tutar": 1129335,
+     "sayfa": 4,
+     "sinif": "ertelenmiş gelirler"
+    },
+    {
+     "ad": "Dönem karı vergi yükümlülüğü",
+     "tutar": 19104758,
+     "sayfa": 4,
+     "sinif": "vergi"
+    },
+    {
+     "ad": "Kısa vadeli karşılıklar",
+     "tutar": 8229095,
+     "sayfa": 4,
+     "sinif": "karşılıklar",
+     "dokum": 2
+    },
+    {
+     "ad": "Diğer kısa vadeli yükümlülükler",
+     "tutar": 47129286,
+     "sayfa": 4,
+     "sinif": "diğer yükümlülükler"
+    }
+   ]
+  },
+  "uv": {
+   "toplam": 65928010,
+   "satirlar": [
+    {
+     "ad": "Uzun vadeli borçlanmalar",
+     "tutar": 40959689,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Uzun vadeli karşılıklar",
+     "tutar": 3692451,
+     "sayfa": 4,
+     "sinif": "karşılıklar",
+     "dokum": 2
+    },
+    {
+     "ad": "Türev araçlar",
+     "tutar": 228042,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Ertelenmiş vergi yükümlülüğü",
+     "tutar": 21027772,
+     "sayfa": 4,
+     "sinif": "vergi"
+    },
+    {
+     "ad": "Diğer uzun vadeli yükümlülükler",
+     "tutar": 20056,
+     "sayfa": 4,
+     "sinif": "diğer yükümlülükler"
+    }
+   ]
+  },
+  "ozkaynak": {
+   "toplam": 530825811,
+   "satirlar": [
+    {
+     "ad": "Ana ortaklığa ait özkaynaklar",
+     "tutar": 522888885,
+     "sayfa": 5
+    },
+    {
+     "ad": "Kontrol gücü olmayan paylar",
+     "tutar": 7936926,
+     "sayfa": 5
+    }
+   ]
+  }
  },
  "net_income_evidence": [
   {

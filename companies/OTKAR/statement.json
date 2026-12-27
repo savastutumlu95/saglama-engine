@@ -13,13 +13,237 @@
  "konsolide": true,
  "unit": "bin TL",
  "parse_confidence": "full",
- "parser_version": "0.4.22.3",
+ "parser_version": "0.4.23",
  "warnings": [],
  "source": {
   "url": "https://www.otokar.com.tr/getmedia/6a0a9295-aaa0-42c3-9bb8-32b765c8aab4/otokar-spk-30-09-2026",
   "sha256": "f081899cdca52ab785dac8294c9fb788a1ca988466a1945efb2bee835fc46513",
   "fetched_at": "2026-11-05T10:25:40Z",
   "file": "OTKAR_finansal_rapor_30.09.2026.pdf"
+ },
+ "bolumler": {
+  "surum": "1",
+  "donen": {
+   "toplam": 45270473,
+   "satirlar": [
+    {
+     "ad": "Nakit ve nakit benzerleri",
+     "tutar": 3023040,
+     "sayfa": 3
+    },
+    {
+     "ad": "Ticari alacaklar",
+     "tutar": 11590392,
+     "sayfa": 3,
+     "dokum": 2
+    },
+    {
+     "ad": "Diğer alacaklar",
+     "tutar": 8593,
+     "sayfa": 3,
+     "dokum": 1
+    },
+    {
+     "ad": "Stoklar",
+     "tutar": 24886366,
+     "sayfa": 3
+    },
+    {
+     "ad": "Peşin ödenmiş giderler",
+     "tutar": 2088542,
+     "sayfa": 3
+    },
+    {
+     "ad": "Diğer dönen varlıklar",
+     "tutar": 3673540,
+     "sayfa": 3
+    }
+   ]
+  },
+  "duran": {
+   "toplam": 32874502,
+   "satirlar": [
+    {
+     "ad": "Finansal yatırımlar",
+     "tutar": 103263,
+     "sayfa": 3
+    },
+    {
+     "ad": "Diğer alacaklar",
+     "tutar": 15769,
+     "sayfa": 3,
+     "dokum": 1
+    },
+    {
+     "ad": "Türev araçlar",
+     "tutar": 92987,
+     "sayfa": 3
+    },
+    {
+     "ad": "Özkaynak yöntemiyle değerlenen yatırımlar",
+     "tutar": 49241,
+     "sayfa": 3
+    },
+    {
+     "ad": "Maddi duran varlıklar",
+     "tutar": 9618242,
+     "sayfa": 3
+    },
+    {
+     "ad": "Kullanım hakkı varlıkları",
+     "tutar": 79789,
+     "sayfa": 3
+    },
+    {
+     "ad": "Maddi olmayan duran varlıklar",
+     "tutar": 16035222,
+     "sayfa": 3,
+     "dokum": 2
+    },
+    {
+     "ad": "Yatırım amaçlı gayrimenkuller",
+     "tutar": 974777,
+     "sayfa": 3
+    },
+    {
+     "ad": "Peşin ödenmiş giderler",
+     "tutar": 1756476,
+     "sayfa": 3
+    },
+    {
+     "ad": "Ertelenmiş vergi varlığı",
+     "tutar": 2584722,
+     "sayfa": 3
+    },
+    {
+     "ad": "Diğer duran varlıklar",
+     "tutar": 1564014,
+     "sayfa": 3
+    }
+   ]
+  },
+  "kv": {
+   "toplam": 43025176,
+   "satirlar": [
+    {
+     "ad": "Kısa vadeli borçlanmalar",
+     "tutar": 14705488,
+     "sayfa": 4,
+     "sinif": "borc",
+     "dokum": 4
+    },
+    {
+     "ad": "Uzun vadeli borçlanmaların kısa vadeli kısımları",
+     "tutar": 10721608,
+     "sayfa": 4,
+     "sinif": "borc",
+     "dokum": 2
+    },
+    {
+     "ad": "Ticari borçlar",
+     "tutar": 8599161,
+     "sayfa": 4,
+     "sinif": "ticari borçlar",
+     "dokum": 2
+    },
+    {
+     "ad": "Çalışanlara sağlanan faydalar kapsamında borçlar",
+     "tutar": 680602,
+     "sayfa": 4,
+     "sinif": "çalışanlara borçlar"
+    },
+    {
+     "ad": "Diğer borçlar",
+     "tutar": 3203104,
+     "sayfa": 4,
+     "sinif": "borc",
+     "dokum": 1
+    },
+    {
+     "ad": "Dönem karı vergi yükümlülüğü",
+     "tutar": 6159,
+     "sayfa": 4,
+     "sinif": "vergi"
+    },
+    {
+     "ad": "Müşteri sözleşmelerinden doğan yükümlülükler",
+     "tutar": 1956979,
+     "sayfa": 4,
+     "sinif": "sözleşme yükümlülükleri"
+    },
+    {
+     "ad": "Türev araçlar",
+     "tutar": 52438,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Devlet teşvik ve yardımları",
+     "tutar": 9308,
+     "sayfa": 4,
+     "sinif": "devlet teşvikleri"
+    },
+    {
+     "ad": "Kısa vadeli karşılıklar",
+     "tutar": 2423364,
+     "sayfa": 4,
+     "sinif": "karşılıklar",
+     "dokum": 2
+    },
+    {
+     "ad": "Diğer kısa vadeli yükümlülükler",
+     "tutar": 666965,
+     "sayfa": 4,
+     "sinif": "diğer yükümlülükler"
+    }
+   ]
+  },
+  "uv": {
+   "toplam": 31546023,
+   "satirlar": [
+    {
+     "ad": "Uzun vadeli borçlanmalar",
+     "tutar": 29609738,
+     "sayfa": 4,
+     "sinif": "borc",
+     "dokum": 3
+    },
+    {
+     "ad": "Müşteri sözleşmelerinden doğan yükümlülükler",
+     "tutar": 550988,
+     "sayfa": 4,
+     "sinif": "sözleşme yükümlülükleri"
+    },
+    {
+     "ad": "Devlet teşvik ve yardımları",
+     "tutar": 40121,
+     "sayfa": 4,
+     "sinif": "devlet teşvikleri"
+    },
+    {
+     "ad": "Uzun vadeli karşılıklar",
+     "tutar": 1345176,
+     "sayfa": 4,
+     "sinif": "karşılıklar",
+     "dokum": 2
+    }
+   ]
+  },
+  "ozkaynak": {
+   "toplam": 3573776,
+   "satirlar": [
+    {
+     "ad": "Ana ortaklığa ait özkaynaklar",
+     "tutar": 3535811,
+     "sayfa": 4
+    },
+    {
+     "ad": "Kontrol gücü olmayan paylar",
+     "tutar": 37965,
+     "sayfa": 4
+    }
+   ]
+  }
  },
  "net_income_evidence": [],
  "expense_income_evidence": [

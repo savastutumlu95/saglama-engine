@@ -13,13 +13,412 @@
  "konsolide": true,
  "unit": "bin TL",
  "parse_confidence": "full",
- "parser_version": "0.4.22.3",
+ "parser_version": "0.4.23",
  "warnings": [],
  "source": {
   "url": "https://www.ttyatirimciiliskileri.com.tr/media/5r2hjiwv/30092026-spk-raporu.pdf",
   "sha256": "ad52357f51c831e84597e6c6ad733bce50cb96bdaac7dc562f3caa1d0262edd8",
   "fetched_at": "2026-11-16T02:37:27Z",
   "file": "30092026-spk-raporu.pdf"
+ },
+ "bolumler": {
+  "surum": "1",
+  "donen": {
+   "toplam": 119350105,
+   "satirlar": [
+    {
+     "ad": "Nakit ve nakit benzerleri",
+     "tutar": 30417553,
+     "sayfa": 3
+    },
+    {
+     "ad": "Finansal yatırımlar",
+     "tutar": 10202,
+     "sayfa": 3
+    },
+    {
+     "ad": "- İlişkili taraflardan ticari alacaklar",
+     "tutar": 1280555,
+     "sayfa": 3
+    },
+    {
+     "ad": "- İlişkili olmayan taraflardan ticari alacaklar",
+     "tutar": 44982017,
+     "sayfa": 3
+    },
+    {
+     "ad": "- Finans sektörü faaliyetlerinden ilişkili olmayan taraflardan alacaklar",
+     "tutar": 713919,
+     "sayfa": 3
+    },
+    {
+     "ad": "- İlişkili olmayan taraflardan diğer alacaklar",
+     "tutar": 466202,
+     "sayfa": 3
+    },
+    {
+     "ad": "varlıkları",
+     "tutar": 10750097,
+     "sayfa": 3
+    },
+    {
+     "ad": "- Alım satım amaçlı türev araçlar",
+     "tutar": 482008,
+     "sayfa": 3
+    },
+    {
+     "ad": "Stoklar",
+     "tutar": 3330952,
+     "sayfa": 3
+    },
+    {
+     "ad": "- İlişkili olmayan taraflara peşin ödenmiş giderler",
+     "tutar": 4307377,
+     "sayfa": 3
+    },
+    {
+     "ad": "Cari dönem vergisiyle ilgili varlıklar",
+     "tutar": 190887,
+     "sayfa": 3
+    },
+    {
+     "ad": "- İlişkili olmayan taraflardan diğer dönen varlıklar",
+     "tutar": 21340839,
+     "sayfa": 3
+    },
+    {
+     "ad": "Satış amaçlı sınıflandırılan duran varlıklar",
+     "tutar": 1077497,
+     "sayfa": 3
+    }
+   ]
+  },
+  "duran": {
+   "toplam": 576369258,
+   "satirlar": [
+    {
+     "ad": "- Finansal yatırımlar",
+     "tutar": 1075736,
+     "sayfa": 3
+    },
+    {
+     "ad": "- İlişkili olmayan taraflardan ticari alacaklar",
+     "tutar": 221515,
+     "sayfa": 3
+    },
+    {
+     "ad": "- Finans sektörü faaliyetlerinden ilişkili olmayan taraflardan alacaklar",
+     "tutar": 864251,
+     "sayfa": 3
+    },
+    {
+     "ad": "- İlişkili olmayan taraflardan diğer alacaklar",
+     "tutar": 140787,
+     "sayfa": 3
+    },
+    {
+     "ad": "- Mal ve hizmet satışlarından doğan sözleşme varlıkları",
+     "tutar": 28259,
+     "sayfa": 3
+    },
+    {
+     "ad": "Kullanım hakkı varlıkları",
+     "tutar": 13402412,
+     "sayfa": 3
+    },
+    {
+     "ad": "Yatırım amaçlı gayrimenkuller",
+     "tutar": 231610,
+     "sayfa": 3
+    },
+    {
+     "ad": "- Arazi ve arsalar",
+     "tutar": 59647132,
+     "sayfa": 3
+    },
+    {
+     "ad": "- Binalar",
+     "tutar": 8081084,
+     "sayfa": 3
+    },
+    {
+     "ad": "- Tesis, makine ve cihazlar",
+     "tutar": 117501289,
+     "sayfa": 3
+    },
+    {
+     "ad": "- Diğer maddi duran varlıklar",
+     "tutar": 43072313,
+     "sayfa": 3
+    },
+    {
+     "ad": "- Şerefiye",
+     "tutar": 1143161,
+     "sayfa": 3
+    },
+    {
+     "ad": "- İmtiyaz sözleşmesinden doğan haklar",
+     "tutar": 196342209,
+     "sayfa": 3
+    },
+    {
+     "ad": "- İmtiyaz sözleşmesi varlıkları",
+     "tutar": 1013910,
+     "sayfa": 3
+    },
+    {
+     "ad": "- Lisanslar",
+     "tutar": 69771685,
+     "sayfa": 3
+    },
+    {
+     "ad": "- Diğer maddi olmayan duran varlıklar",
+     "tutar": 55450979,
+     "sayfa": 3
+    },
+    {
+     "ad": "- İlişkili olmayan taraflara peşin ödenmiş giderler",
+     "tutar": 6361860,
+     "sayfa": 3
+    },
+    {
+     "ad": "Ertelenmiş vergi varlığı",
+     "tutar": 2019066,
+     "sayfa": 3
+    }
+   ]
+  },
+  "kv": {
+   "toplam": 154835232,
+   "satirlar": [
+    {
+     "ad": "- Banka kredileri",
+     "tutar": 431250,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- Banka kredileri",
+     "tutar": 3607371,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- Kiralama işlemlerinden borçlar",
+     "tutar": 183870,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- Banka kredileri",
+     "tutar": 13640836,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- Kiralama işlemlerinden borçlar",
+     "tutar": 2599323,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- İhraç edilmiş borçlanma araçları",
+     "tutar": 2505761,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- İlişkili taraflara ticari borçlar",
+     "tutar": 1080962,
+     "sayfa": 4,
+     "sinif": "ticari borçlar"
+    },
+    {
+     "ad": "- İlişkili olmayan taraflara ticari borçlar",
+     "tutar": 40768517,
+     "sayfa": 4,
+     "sinif": "ticari borçlar"
+    },
+    {
+     "ad": "- Finans sektörü faaliyetlerinden ilişkili olmayan taraflara borçlar",
+     "tutar": 1288957,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Çalışanlara sağlanan faydalar kapsamında borçlar",
+     "tutar": 2825739,
+     "sayfa": 4,
+     "sinif": "çalışanlara borçlar"
+    },
+    {
+     "ad": "- İlişkili olmayan taraflara diğer borçlar",
+     "tutar": 71849863,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- Alım satım amaçlı türev araçlar",
+     "tutar": 1340414,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- Riskten korunma amaçlı türev araçlar",
+     "tutar": 14563,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- Mal ve hizmet satışlarından doğan sözleşme yükümlülükleri",
+     "tutar": 4319056,
+     "sayfa": 4,
+     "sinif": "sözleşme yükümlülükleri"
+    },
+    {
+     "ad": "Dönem karı vergi yükümlülüğü",
+     "tutar": 2217064,
+     "sayfa": 4,
+     "sinif": "vergi"
+    },
+    {
+     "ad": "- Çalışanlara sağlanan faydalara ilişkin kısa vadeli karşılıklar",
+     "tutar": 2900052,
+     "sayfa": 4,
+     "sinif": "karşılıklar"
+    },
+    {
+     "ad": "- Diğer kısa vadeli karşılıklar",
+     "tutar": 507992,
+     "sayfa": 4,
+     "sinif": "karşılıklar"
+    },
+    {
+     "ad": "- İlişkili olmayan taraflara diğer kısa vadeli yükümlülükler",
+     "tutar": 2753642,
+     "sayfa": 4,
+     "sinif": "diğer yükümlülükler"
+    }
+   ]
+  },
+  "uv": {
+   "toplam": 253876104,
+   "satirlar": [
+    {
+     "ad": "- Banka kredileri",
+     "tutar": 44743618,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- Kiralama işlemlerinden borçlar",
+     "tutar": 3082822,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- İhraç edilmiş borçlanma araçları",
+     "tutar": 82908827,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- İlişkili olmayan taraflara diğer borçlar",
+     "tutar": 73319598,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "- Mal ve hizmet satışlarından doğan sözleşme yükümlülükleri",
+     "tutar": 4196521,
+     "sayfa": 4,
+     "sinif": "sözleşme yükümlülükleri"
+    },
+    {
+     "ad": "- Çalışanlara sağlanan faydalara ilişkin uzun vadeli karşılıklar",
+     "tutar": 12450112,
+     "sayfa": 4,
+     "sinif": "karşılıklar"
+    },
+    {
+     "ad": "- Diğer uzun vadeli karşılıklar",
+     "tutar": 10627,
+     "sayfa": 4,
+     "sinif": "karşılıklar"
+    },
+    {
+     "ad": "Ertelenmiş vergi yükümlülüğü",
+     "tutar": 33163979,
+     "sayfa": 4,
+     "sinif": "vergi"
+    }
+   ]
+  },
+  "ozkaynak": {
+   "toplam": 287008027,
+   "satirlar": [
+    {
+     "ad": "Ödenmiş sermaye",
+     "tutar": 3500000,
+     "sayfa": 5
+    },
+    {
+     "ad": "Sermaye düzeltme farkları",
+     "tutar": 121582596,
+     "sayfa": 5
+    },
+    {
+     "ad": "Geri alınmış paylar",
+     "tutar": -99465,
+     "sayfa": 5
+    },
+    {
+     "ad": "- Tanımlanmış fayda planları yeniden ölçüm kayıpları",
+     "tutar": -10108017,
+     "sayfa": 5
+    },
+    {
+     "ad": "- Maddi duran varlıklar yeniden değerleme kazançları",
+     "tutar": 11648055,
+     "sayfa": 5
+    },
+    {
+     "ad": "- Nakit akış riskinden korunma kazançları / (kayıpları)",
+     "tutar": 40210,
+     "sayfa": 5
+    },
+    {
+     "ad": "- Yurt dışındaki işletmeye ilişkin yatırım riskinden korunma kayıpları",
+     "tutar": -16824106,
+     "sayfa": 5
+    },
+    {
+     "ad": "Opsiyonların zaman değerindeki değişikliklere ilişkin kayıplar",
+     "tutar": -25966,
+     "sayfa": 5
+    },
+    {
+     "ad": "Yabancı para çevrim farkları",
+     "tutar": 3709965,
+     "sayfa": 5
+    },
+    {
+     "ad": "Kardan ayrılan kısıtlanmış yedekler",
+     "tutar": 7475438,
+     "sayfa": 5
+    },
+    {
+     "ad": "Geçmiş yıl karları",
+     "tutar": 140323899,
+     "sayfa": 5
+    },
+    {
+     "ad": "Net dönem karı",
+     "tutar": 25785418,
+     "sayfa": 5
+    }
+   ]
+  }
  },
  "net_income_evidence": [],
  "expense_income_evidence": [

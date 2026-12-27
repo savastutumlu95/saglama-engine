@@ -230,8 +230,8 @@
      "label": "Kısa vadeli banka kredileri faiz tahakkukları: TL cinsinden sabit faizli teminatsız banka kredileri",
      "value": 9656,
      "talimat": {
-      "sinif": "belirsiz",
-      "kural": null,
+      "sinif": "faiz",
+      "kural": "faiz_gelirleri",
       "sayfa": 24,
       "sutun": "baslik"
      }
@@ -240,8 +240,8 @@
      "label": "Kısa vadeli banka kredileri faiz tahakkukları: Avro cinsinden değişken faizli teminatsız banka kredileri",
      "value": 22380,
      "talimat": {
-      "sinif": "belirsiz",
-      "kural": null,
+      "sinif": "faiz",
+      "kural": "faiz_gelirleri",
       "sayfa": 24,
       "sutun": "baslik"
      }
@@ -274,8 +274,8 @@
      "label": "Uzun vadeli banka kredileri faiz tahakkukları: ABD Doları cinsinden değişken faizli teminatsız banka kredileri (*)",
      "value": 328639,
      "talimat": {
-      "sinif": "belirsiz",
-      "kural": null,
+      "sinif": "faiz",
+      "kural": "faiz_gelirleri",
       "sayfa": 24,
       "sutun": "baslik"
      }
@@ -284,8 +284,8 @@
      "label": "Uzun vadeli banka kredileri faiz tahakkukları: Avro cinsinden değişken faizli teminatsız banka kredileri (**)",
      "value": 311230,
      "talimat": {
-      "sinif": "belirsiz",
-      "kural": null,
+      "sinif": "faiz",
+      "kural": "faiz_gelirleri",
       "sayfa": 24,
       "sutun": "baslik"
      }
@@ -341,7 +341,12 @@
       "sinif": "uygun",
       "kural": "kira_sertifikasi",
       "sayfa": 27,
-      "sutun": "baslik"
+      "sutun": "baslik",
+      "celiski": {
+       "sayfa": 27,
+       "metin": "Söz konusu tahvil İrlanda Borsası’na kote edilmiştir",
+       "ad": "Toplam ihraç edilmiş kira sertifikaları"
+      }
      }
     },
     {
@@ -351,7 +356,12 @@
       "sinif": "uygun",
       "kural": "kira_sertifikasi",
       "sayfa": 27,
-      "sutun": "baslik"
+      "sutun": "baslik",
+      "celiski": {
+       "sayfa": 27,
+       "metin": "Söz konusu tahvil İrlanda Borsası’na kote edilmiştir",
+       "ad": "Toplam ihraç edilmiş kira sertifikaları"
+      }
      }
     },
     {

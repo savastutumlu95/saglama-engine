@@ -19,16 +19,23 @@
    "value": 4422567878
   }
  ],
- "oran_notu": {
-  "tur": "tablo",
-  "sayfa": 35,
-  "metin": "TL Krediler 1.777.342.244 1.731.686.790 %31-50"
- },
  "talimat": {
   "goz_ile": false,
   "durum": "uygulandi",
-  "kalemler": []
+  "kalemler": [
+   "kv_borclanmalar",
+   "uv_borclanmalarin_kv_kisimlari",
+   "uv_borclanmalar"
+  ]
  },
+ "alt_dusumler": [
+  {
+   "tur": "oransiz_kredi",
+   "value": 376347633,
+   "ad": "CNY Krediler",
+   "sayfa": 35
+  }
+ ],
  "notes": {
   "esas_faaliyetlerden_diger_gelirler": {
    "dipnot_ref": "not.32",
@@ -190,87 +197,6 @@
    "reconciles": true,
    "warnings": []
   },
-  "kv_borclanmalar": {
-   "dipnot_ref": "not.8",
-   "pages": [
-    35
-   ],
-   "heading": "8 KISA VE UZUN VADELİ BORÇLANMALAR VE KISA VADELİ KISIMLARI",
-   "statement_value": 1936397978,
-   "rows": [
-    {
-     "label": "Banka Kredileri",
-     "value": 1210493783
-    },
-    {
-     "label": "Leasing",
-     "value": 33703024
-    },
-    {
-     "label": "Çıkarılmış Tahviller",
-     "value": 690422856
-    },
-    {
-     "label": "Diğer Mali Borçlar",
-     "value": 1778315
-    }
-   ],
-   "total_row": null,
-   "reconciles": true,
-   "warnings": [
-    "joint_reconciled: table totalling 4448260533 covers kv_borclanmalar, uv_borclanmalarin_kv_kisimlari; rows split by subset_sum, less the statement's own separate lines ek_kiralama_borclari_kv (2256749)"
-   ],
-   "joint_captions": [
-    "kv_borclanmalar",
-    "uv_borclanmalarin_kv_kisimlari"
-   ]
-  },
-  "uv_borclanmalarin_kv_kisimlari": {
-   "dipnot_ref": "not.8",
-   "pages": [
-    35
-   ],
-   "heading": "8 KISA VE UZUN VADELİ BORÇLANMALAR VE KISA VADELİ KISIMLARI",
-   "statement_value": 2511862555,
-   "rows": [
-    {
-     "label": "Uzun Vadeli Kredilerin Anapara Taksitleri ve Faizleri",
-     "value": 2511862555
-    }
-   ],
-   "total_row": null,
-   "reconciles": true,
-   "warnings": [
-    "joint_reconciled: table totalling 4448260533 covers kv_borclanmalar, uv_borclanmalarin_kv_kisimlari; rows split by subset_sum, less the statement's own separate lines ek_kiralama_borclari_kv (2256749)"
-   ],
-   "joint_captions": [
-    "kv_borclanmalar",
-    "uv_borclanmalarin_kv_kisimlari"
-   ]
-  },
-  "uv_borclanmalar": {
-   "dipnot_ref": "not.8",
-   "pages": [
-    35
-   ],
-   "heading": "8 KISA VE UZUN VADELİ BORÇLANMALAR VE KISA VADELİ KISIMLARI",
-   "statement_value": 3110360468,
-   "rows": [
-    {
-     "label": "Banka Kredileri",
-     "value": 3096319518
-    },
-    {
-     "label": "Leasing",
-     "value": 14040950
-    }
-   ],
-   "total_row": 3263695852,
-   "reconciles": true,
-   "warnings": [
-    "face_line_excluded: note row 'Kiralama İşlemlerinden Borçlar' 153335384 is the statement's own line ek_kiralama_borclari_uv; left out of this caption"
-   ]
-  },
   "diger_borclar_kv": {
    "dipnot_ref": "not.11",
    "pages": [
@@ -291,6 +217,127 @@
    "total_row": 2624928065,
    "reconciles": true,
    "warnings": []
+  },
+  "kv_borclanmalar": {
+   "dipnot_ref": "not.8",
+   "pages": [
+    35
+   ],
+   "heading": "8 KISA VE UZUN VADELİ BORÇLANMALAR VE KISA VADELİ KISIMLARI",
+   "statement_value": 1936397978,
+   "rows": [
+    {
+     "label": "Banka Kredileri",
+     "value": 1210493783,
+     "rate": "%31-50; %7-13; %3-12",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 35,
+      "sutun": "baslik",
+      "oran_sayfa": 35
+     }
+    },
+    {
+     "label": "Leasing",
+     "value": 33703024,
+     "talimat": {
+      "sinif": "uygun",
+      "kural": "kiralama_borcu",
+      "sayfa": 35,
+      "sutun": "baslik"
+     }
+    },
+    {
+     "label": "Çıkarılmış Tahviller",
+     "value": 690422856,
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "tahvil_bono",
+      "sayfa": 35,
+      "sutun": "baslik"
+     }
+    },
+    {
+     "label": "Diğer Mali Borçlar",
+     "value": 1778315,
+     "talimat": {
+      "sinif": "belirsiz",
+      "kural": "diger",
+      "sayfa": 35,
+      "sutun": "baslik"
+     }
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "reading_instruction: 4 rows read at the places the instruction names"
+   ]
+  },
+  "uv_borclanmalarin_kv_kisimlari": {
+   "dipnot_ref": "not.8",
+   "pages": [
+    35
+   ],
+   "heading": "8 KISA VE UZUN VADELİ BORÇLANMALAR VE KISA VADELİ KISIMLARI",
+   "statement_value": 2511862555,
+   "rows": [
+    {
+     "label": "Uzun Vadeli Kredilerin Anapara Taksitleri ve Faizleri",
+     "value": 2511862555,
+     "rate": "%31-50; %7-13; %3-12",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 35,
+      "sutun": "baslik",
+      "oran_sayfa": 35
+     }
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "reading_instruction: 1 rows read at the places the instruction names"
+   ]
+  },
+  "uv_borclanmalar": {
+   "dipnot_ref": "not.8",
+   "pages": [
+    35
+   ],
+   "heading": "8 KISA VE UZUN VADELİ BORÇLANMALAR VE KISA VADELİ KISIMLARI",
+   "statement_value": 3110360468,
+   "rows": [
+    {
+     "label": "Banka Kredileri",
+     "value": 3096319518,
+     "rate": "%31-50; %7-13; %3-12",
+     "talimat": {
+      "sinif": "faiz",
+      "kural": "faiz_orani",
+      "sayfa": 35,
+      "sutun": "baslik",
+      "oran_sayfa": 35
+     }
+    },
+    {
+     "label": "Leasing",
+     "value": 14040950,
+     "talimat": {
+      "sinif": "uygun",
+      "kural": "kiralama_borcu",
+      "sayfa": 35,
+      "sutun": "baslik"
+     }
+    }
+   ],
+   "total_row": null,
+   "reconciles": true,
+   "warnings": [
+    "reading_instruction: 2 rows read at the places the instruction names"
+   ]
   }
  },
  "bilanco": {}

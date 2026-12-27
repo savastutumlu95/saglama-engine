@@ -1,16 +1,16 @@
 {
  "page": "https://www.saglama.com/hisse/EKSUN",
- "read_at": "2026-12-24T04:01:51Z",
+ "read_at": "2026-12-27T12:17:12Z",
  "period_end": "2026-09-30",
  "document_url": "https://www.eksun.com.tr/userfiles/docs/63929867380491339930092026-tarihli-Finansal-Tablo-ve-Dipnotlari.pdf",
  "ratios": {
   "debt": {
    "lower": "0.00",
-   "upper": "48.46"
+   "upper": "48.58"
   },
   "assets": {
    "lower": "0.00",
-   "upper": "0.51"
+   "upper": "0.20"
   },
   "income": {
    "lower": "0.00",

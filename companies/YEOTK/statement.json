@@ -13,13 +13,248 @@
  "konsolide": true,
  "unit": "TL",
  "parse_confidence": "full",
- "parser_version": "0.4.22.3",
+ "parser_version": "0.4.23",
  "warnings": [],
  "source": {
   "url": "https://yeo.com.tr/dokuman/123/indir",
   "sha256": "45b89aa4b8e9832b21bbc4cdff47e4b9b1919c5fdbb860dbbc11f49a784c0abc",
   "file": "dokuman-123.pdf",
-  "fetched_at": "2026-12-24T03:57:25Z"
+  "fetched_at": "2026-12-27T12:17:10Z"
+ },
+ "bolumler": {
+  "surum": "1",
+  "donen": {
+   "toplam": 24228564342,
+   "satirlar": [
+    {
+     "ad": "Nakit ve Nakit Benzerleri Not.6",
+     "tutar": 2124874790,
+     "sayfa": 3
+    },
+    {
+     "ad": "Finansal Yatırımlar Not.7",
+     "tutar": 190238486,
+     "sayfa": 3
+    },
+    {
+     "ad": "Ticari Alacaklar Not.10",
+     "tutar": 5186302515,
+     "sayfa": 3,
+     "dokum": 2
+    },
+    {
+     "ad": "Diğer Alacaklar Not.11",
+     "tutar": 95499726,
+     "sayfa": 3,
+     "dokum": 1
+    },
+    {
+     "ad": "Müşteri sözleşmelerinden doğan varlıklar Not.12",
+     "tutar": 12521560467,
+     "sayfa": 3,
+     "dokum": 1
+    },
+    {
+     "ad": "Stoklar Not.13",
+     "tutar": 1199865939,
+     "sayfa": 3
+    },
+    {
+     "ad": "Peşin Ödenmiş Giderler Not.15",
+     "tutar": 1885864528,
+     "sayfa": 3
+    },
+    {
+     "ad": "Cari Dönem Vergisi İle İlgili Varlıklar Not.26",
+     "tutar": 35553121,
+     "sayfa": 3
+    },
+    {
+     "ad": "Diğer Dönen Varlıklar Not.27",
+     "tutar": 988804770,
+     "sayfa": 3
+    }
+   ]
+  },
+  "duran": {
+   "toplam": 13235222325,
+   "satirlar": [
+    {
+     "ad": "Diğer Alacaklar Not.11",
+     "tutar": 187002,
+     "sayfa": 3,
+     "dokum": 1
+    },
+    {
+     "ad": "Finansal Yatırımlar Not.7",
+     "tutar": 30953216,
+     "sayfa": 3
+    },
+    {
+     "ad": "Özkaynak Yöntemiyle Değerlenen Yatırımlar Not.16",
+     "tutar": 1047005113,
+     "sayfa": 3
+    },
+    {
+     "ad": "Maddi Duran Varlıklar Not.18",
+     "tutar": 10007736608,
+     "sayfa": 3
+    },
+    {
+     "ad": "Maddi Olmayan Duran Varlıklar Not.20",
+     "tutar": 1415874167,
+     "sayfa": 3,
+     "dokum": 2
+    },
+    {
+     "ad": "Kullanım Hakkı Varlıkları Not.19",
+     "tutar": 147005275,
+     "sayfa": 3
+    },
+    {
+     "ad": "Peşin Ödenmiş Giderler Not.15",
+     "tutar": 9054666,
+     "sayfa": 3
+    },
+    {
+     "ad": "Ertelenmiş Vergi Varlığı Not.36",
+     "tutar": 495634287,
+     "sayfa": 3
+    },
+    {
+     "ad": "Diğer Duran Varlıklar Not.27",
+     "tutar": 81771991,
+     "sayfa": 3
+    }
+   ]
+  },
+  "kv": {
+   "toplam": 21059953515,
+   "satirlar": [
+    {
+     "ad": "Kısa Vadeli Borçlanmalar Not.8",
+     "tutar": 1936397978,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Uzun Vadeli Borçlanmaların Kısa Vadeli Kısımları Not.8",
+     "tutar": 2511862555,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Kiralama İşlemlerinden Kaynaklanan Yükümlülükler Not.8",
+     "tutar": 2256749,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Ticari Borçlar Not.10",
+     "tutar": 7464251282,
+     "sayfa": 4,
+     "sinif": "ticari borçlar",
+     "dokum": 2
+    },
+    {
+     "ad": "Çalışanlara Sağlanan Faydalar Kapsamında Borçlar Not.21",
+     "tutar": 201414978,
+     "sayfa": 4,
+     "sinif": "çalışanlara borçlar"
+    },
+    {
+     "ad": "Diğer Borçlar Not.11",
+     "tutar": 2624928065,
+     "sayfa": 4,
+     "sinif": "borc",
+     "dokum": 2
+    },
+    {
+     "ad": "Müşteri Sözleşmelerinden Doğan Yükümlülükler Not.12",
+     "tutar": 701622487,
+     "sayfa": 4,
+     "sinif": "sözleşme yükümlülükleri"
+    },
+    {
+     "ad": "Ertelenmiş Gelirler Not.15",
+     "tutar": 5227835794,
+     "sayfa": 4,
+     "sinif": "ertelenmiş gelirler"
+    },
+    {
+     "ad": "Dönem Karı Vergi Yükümlülüğü Not.26",
+     "tutar": 52475492,
+     "sayfa": 4,
+     "sinif": "vergi"
+    },
+    {
+     "ad": "Kısa Vadeli Karşılıklar Not.23",
+     "tutar": 91515922,
+     "sayfa": 4,
+     "sinif": "karşılıklar",
+     "dokum": 2
+    },
+    {
+     "ad": "Diğer Kısa Vadeli Yükümlülükler Not.26",
+     "tutar": 245392213,
+     "sayfa": 4,
+     "sinif": "diğer yükümlülükler"
+    }
+   ]
+  },
+  "uv": {
+   "toplam": 9030883321,
+   "satirlar": [
+    {
+     "ad": "Uzun Vadeli Borçlanmalar Not.8",
+     "tutar": 3110360468,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Uzun Vadeli Kiralama İşlemlerinden Kaynaklanan Yükümlülükler Not.8",
+     "tutar": 153335384,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Ticari Borçlar Not.10",
+     "tutar": 4313246329,
+     "sayfa": 4,
+     "sinif": "ticari borçlar",
+     "dokum": 1
+    },
+    {
+     "ad": "UzunVadeli Karşılıklar Not.25",
+     "tutar": 41945457,
+     "sayfa": 4,
+     "sinif": "karşılıklar",
+     "dokum": 1
+    },
+    {
+     "ad": "Ertelenmiş Vergi Yükümlülüğü Not.36",
+     "tutar": 1411995683,
+     "sayfa": 4,
+     "sinif": "vergi"
+    }
+   ]
+  },
+  "ozkaynak": {
+   "toplam": 7372949831,
+   "satirlar": [
+    {
+     "ad": "Ana Ortaklığa Ait Özkaynaklar Not.28",
+     "tutar": 6486628660,
+     "sayfa": 4,
+     "dokum": 9
+    },
+    {
+     "ad": "Kontrol Gücü Olmayan Paylar",
+     "tutar": 886321171,
+     "sayfa": 4
+    }
+   ]
+  }
  },
  "net_income_evidence": [],
  "expense_income_evidence": [

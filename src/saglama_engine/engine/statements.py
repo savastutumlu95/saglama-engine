@@ -384,6 +384,8 @@ class ParsedStatement:
     # engine counts a gross income only through the note of such a line
     # (engine/dipnot.py ``net_presentation_gross``); the line itself is never income.
     net_income_lines: tuple[dict[str, Any], ...] = ()
+    # The note number the balance sheet prints beside what the group's own bank or finance companies owe (KCHOL Not 14, SAHOL Not 20): the page names it
+    finans_borclari_dipnot: str | None = None
     # Amounts the statement itself names as interest, or as debt to a financing
     # institution, outside the lines the KAFİF form lists (ir/talimat.py
     # ``EK_KURALLAR``; rulesets/tkbb_current.yaml ``form_disi_kalemler``): undecided, they
@@ -395,6 +397,13 @@ class ParsedStatement:
     # (ir/talimat.py ``BeyanDusumu``): out of the proven lower bound of the debt
     # screen, still in the upper one.
     beyan_dusumu: dict[str, Any] | None = None
+    # amounts inside loans the note prices together that the note itself calls interest-free, murabaha or a participation
+    # bank's, or for which it prints no rate (ir/talimat.py ``AltDusum``): out of the proven lower bound, still in the upper one
+    alt_dusumler: tuple[dict[str, Any], ...] = ()
+    # participation-bank loans the company declares in its newest form (table J, row 2), in the statement's own unit: they come
+    # off the proven loans of every company (decision of 24.12.2026; engine/beyan_siniri.py ``beyanli``)
+    beyan_j2: dict[str, Any] | None = None
+    beyan_j3: dict[str, Any] | None = None            # row J-3 of the same form: the company's own lease certificates
     # a loan rate the note prints without proving a row by it (ir/talimat.py ``OranNotu``): said, never measured
     oran_notu: dict[str, Any] | None = None
     # interest on trade the statement ties to no debt (ir/talimat.py ``TicariFaiz``): said, never measured
@@ -402,12 +411,14 @@ class ParsedStatement:
     # the income lines as the statement prints them, by engine caption: a line whose own name is net («Yatırım Faaliyetlerinden
     # Gelirler/Giderler», TCKRC, ARENA p5) is said to be net although no note of it was read
     gelir_adlari: dict[str, str] = field(default_factory=dict)
+    # what the section check found in the company's own balance sheet (ir/bolumler.py «notlar»): said, never measured
+    bolum_notlari: tuple[dict[str, Any], ...] = ()
     # the statement lines a written reading instruction read (ir/talimat.py):
     # {"kalemler": [codes], "sayfalar": [pages], "goz_ile": bool}; empty: none
     okuma_talimati: dict[str, Any] = field(default_factory=dict)
 
     def ek_suphe_toplami(self, ekran: str) -> Decimal:
-        return _exact_sum((Decimal(str(x["value"])) for x in self.ek_suphe if x.get("ekran") == ekran),
+        return _exact_sum((Decimal(str(x["value"])) for x in self.ek_suphe if x.get("ekran") == ekran and not x.get("sayilmaz")),
                           f"{self.ticker} ek şüphe {ekran}")
 
     def donem_ici_toplami(self) -> Decimal:
@@ -1091,6 +1102,17 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
             f"({data.get('confidence_basis', 'no basis')}) — only 'full' parses "
             "enter the engine; partial extractions are failures, not zeros"
         )
+    # 24.12.2026 (an outside review): a statement without its largest loan line was measured as complete. The reader writes every
+    # line of the balance sheet beside its totals (ir/bolumler.py); a statement whose lines do not give the totals, or whose
+    # debt is not the debt of its own sections, is refused here again.
+    # A reading without the check is stopped by the publication audit (engine/publication.py SECTION_CHECK_MISSING).
+    if "bolumler" in data:
+        from ..ir.bolumler import BolumHatasi, dogrula
+
+        try:
+            dogrula(data)
+        except BolumHatasi as exc:
+            raise StatementError(f"{ctx}: section check: {exc}") from exc
     warnings = data.get("warnings", [])
     if not isinstance(warnings, list) or any(not isinstance(w, str) for w in warnings):
         raise StatementError(f"{ctx}: 'warnings' must be a list of strings")
@@ -1263,8 +1285,12 @@ def adapt_ir_parser_output(data: dict[str, Any], origin: str = "<dict>") -> dict
         "section_subtotals": {k: str(v) for k, v in section_subtotals.items()},
     }
     out["net_income_lines"] = _net_income_lines_from_ir(data, ctx)
+    ref = ((data.get("line_items") or {}).get("finans_sektoru_borclar") or {}).get("dipnot_ref")
+    if isinstance(ref, str) and ref.strip().isdigit():
+        out["finans_borclari_dipnot"] = ref.strip()
     out["gelir_adlari"] = {k: " ".join(str(items[c].get("caption_text")).split()) for k in GELIR_SUSPECTS for c in _parser_codes(k)
                            if isinstance(items.get(c), dict) and items[c].get("caption_text")}
+    out["bolum_notlari"] = list((data.get("bolumler") or {}).get("notlar") or [])
     mark = data.get("talimat")
     if isinstance(mark, dict) and mark.get("durum") == "uygulandi":
         codes = [c for c in mark.get("kalemler") or [] if isinstance(items.get(c), dict)]
@@ -1478,8 +1504,10 @@ def parse_statement(data: dict[str, Any], origin: str = "<dict>") -> ParsedState
         section_debt=_section_amounts(data.get("section_debt"), ctx, "section_debt"),
         section_subtotals=_section_amounts(data.get("section_subtotals"), ctx, "section_subtotals"),
         net_income_lines=_net_income_lines(data.get("net_income_lines"), ctx),
+        finans_borclari_dipnot=data.get("finans_borclari_dipnot"),
         okuma_talimati=dict(data.get("okuma_talimati") or {}),
         gelir_adlari={str(k): str(v) for k, v in (data.get("gelir_adlari") or {}).items()},
+        bolum_notlari=tuple(dict(x) for x in data.get("bolum_notlari") or []),
     )
 
 

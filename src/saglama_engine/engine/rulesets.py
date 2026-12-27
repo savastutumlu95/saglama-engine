@@ -193,9 +193,10 @@ def _validate_primary_quotes(quote: Any, sources: Any, ctx: str) -> None:
     for entry in quotes:
         if not isinstance(entry, dict) or not str(entry.get("text", "")).strip():
             raise RulesetError(f"{ctx}: empty or malformed primary quote")
-        if not entry.get("clause") or not entry.get("pdf_page"):
-            raise RulesetError(f"{ctx}: quote requires clause and pdf_page")
         source = sources.get(entry.get("source"))
+        web_page = isinstance(source, dict) and str(source.get("file", "")).endswith(".html")      # the exchange's calendar page has no page number
+        if not entry.get("clause") or not (entry.get("pdf_page") or web_page):
+            raise RulesetError(f"{ctx}: quote requires clause and pdf_page")
         if not isinstance(source, dict):
             raise RulesetError(f"{ctx}: quote source is not defined in sources")
         if not source.get("url") or not source.get("file"):
@@ -210,6 +211,27 @@ def _validate_primary_quotes(quote: Any, sources: Any, ctx: str) -> None:
                 raise ValueError("timezone missing")
         except ValueError as exc:
             raise RulesetError(f"{ctx}: source fetched_at requires an aware timestamp") from exc
+
+
+# blocks of the method in force that state TKBB's or the exchange's rule: each stands on its quotation or the file is refused. The two
+# comparison rulesets never answer on a page; there every quote that is present is checked, none is demanded beyond the screens'.
+QUOTED_BLOCKS = {"tkbb_current": frozenset({"rate_rule", "activity_exclusions", "grace_band", "committee_override", "missing_form_rule", "purification"})}
+
+
+def _validate_all_quotes(node: Any, sources: Any, ctx: str, required: frozenset[str]) -> None:
+    """Every block that carries a quote, at any depth, and every block of :data:`QUOTED_BLOCKS` (the outside review of
+    24.12.2026, no. 8: only the three screens and the band were checked; an emptied quote of the rate rule loaded)."""
+    if isinstance(node, dict):
+        if "quote" in node:
+            _validate_primary_quotes(node["quote"], sources, ctx)
+        for key, value in node.items():
+            if key in required and value is not None and not (isinstance(value, dict) and value.get("quote")):
+                raise RulesetError(f"{ctx}.{key}: no quoted clause — alıntısız kural motora giremez")
+            if key != "quote":
+                _validate_all_quotes(value, sources, f"{ctx}.{key}", required)
+    elif isinstance(node, list):
+        for i, value in enumerate(node):
+            _validate_all_quotes(value, sources, f"{ctx}[{i}]", required)
 
 
 def parse_ruleset(raw: dict[str, Any], source_path: Path) -> Ruleset:
@@ -248,6 +270,7 @@ def parse_ruleset(raw: dict[str, Any], source_path: Path) -> Ruleset:
         if not (Decimal(0) < grace_tolerance < Decimal(1)):
             raise RulesetError(f"{ctx}: exceedance_tolerance {grace_tolerance} outside (0,1)")
 
+    _validate_all_quotes(raw, raw.get("sources"), ctx, QUOTED_BLOCKS.get(ruleset_id, frozenset()))
     return Ruleset(
         ruleset_id=ruleset_id,
         version=version,

@@ -13,13 +13,206 @@
  "konsolide": true,
  "unit": "TL",
  "parse_confidence": "full",
- "parser_version": "0.4.22.3",
+ "parser_version": "0.4.23",
  "warnings": [],
  "source": {
   "url": "https://sokmarketyatirimciiliskileri.com/images/PDFs/FinansalRaporlar/4410-1_SOKMarketler_30092026_Sok-Turkish-Report-Word.pdf",
   "sha256": "5f81a2346fd6f9c1834ab10021f129598d83f2bd0732e6ea58c07e9835cd9890",
   "fetched_at": "2026-11-16T02:35:41Z",
   "file": "4410-1_SOKMarketler_30092026_Sok-Turkish-Report-Word.pdf"
+ },
+ "bolumler": {
+  "surum": "1",
+  "donen": {
+   "toplam": 57574531564,
+   "satirlar": [
+    {
+     "ad": "Nakit ve nakit benzerleri",
+     "tutar": 19127548693,
+     "sayfa": 3
+    },
+    {
+     "ad": "Ticari alacaklar",
+     "tutar": 870353968,
+     "sayfa": 3,
+     "dokum": 2
+    },
+    {
+     "ad": "Diğer alacaklar",
+     "tutar": 146481262,
+     "sayfa": 3
+    },
+    {
+     "ad": "Stoklar",
+     "tutar": 36129017979,
+     "sayfa": 3
+    },
+    {
+     "ad": "Peşin ödenmiş giderler",
+     "tutar": 485368855,
+     "sayfa": 3,
+     "dokum": 1
+    },
+    {
+     "ad": "Diğer dönen varlıklar",
+     "tutar": 815760807,
+     "sayfa": 3
+    }
+   ]
+  },
+  "duran": {
+   "toplam": 74266226011,
+   "satirlar": [
+    {
+     "ad": "Diğer alacaklar",
+     "tutar": 134411827,
+     "sayfa": 3
+    },
+    {
+     "ad": "Maddi duran varlıklar",
+     "tutar": 28843022750,
+     "sayfa": 3
+    },
+    {
+     "ad": "Kullanım hakkı varlıkları",
+     "tutar": 30466386008,
+     "sayfa": 3
+    },
+    {
+     "ad": "Maddi olmayan duran varlıklar",
+     "tutar": 14822405426,
+     "sayfa": 3,
+     "dokum": 2
+    }
+   ]
+  },
+  "kv": {
+   "toplam": 70919116699,
+   "satirlar": [
+    {
+     "ad": "Kiralama işlemlerinden kaynaklanan yükümlülükler",
+     "tutar": 7273415415,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Ticari borçlar",
+     "tutar": 56285268715,
+     "sayfa": 4,
+     "sinif": "ticari borçlar",
+     "dokum": 2
+    },
+    {
+     "ad": "Çalışanlara sağlanan faydalar kapsamında borçlar",
+     "tutar": 3004373130,
+     "sayfa": 4,
+     "sinif": "çalışanlara borçlar"
+    },
+    {
+     "ad": "Diğer borçlar",
+     "tutar": 24041979,
+     "sayfa": 4,
+     "sinif": "borc",
+     "dokum": 1
+    },
+    {
+     "ad": "Ertelenmiş gelirler",
+     "tutar": 906537780,
+     "sayfa": 4,
+     "sinif": "ertelenmiş gelirler",
+     "dokum": 1
+    },
+    {
+     "ad": "Diğer kısa vadeli karşılıklar",
+     "tutar": 2943740056,
+     "sayfa": 4,
+     "sinif": "karşılıklar",
+     "dokum": 2
+    },
+    {
+     "ad": "Diğer kısa vadeli yükümlülükler",
+     "tutar": 481739624,
+     "sayfa": 4,
+     "sinif": "diğer yükümlülükler"
+    }
+   ]
+  },
+  "uv": {
+   "toplam": 17822807938,
+   "satirlar": [
+    {
+     "ad": "Kiralama işlemlerinden kaynaklanan yükümlülükler",
+     "tutar": 11727756975,
+     "sayfa": 4,
+     "sinif": "borc"
+    },
+    {
+     "ad": "Çalışanlara sağlanan faydalara ilişkin uzun vadeli karşılıklar",
+     "tutar": 903875089,
+     "sayfa": 4,
+     "sinif": "karşılıklar"
+    },
+    {
+     "ad": "Ertelenmiş vergi yükümlülükleri",
+     "tutar": 5138925467,
+     "sayfa": 4,
+     "sinif": "vergi"
+    },
+    {
+     "ad": "Diğer borçlar",
+     "tutar": 586330,
+     "sayfa": 4,
+     "sinif": "borc",
+     "dokum": 1
+    },
+    {
+     "ad": "Ertelenmiş gelirler",
+     "tutar": 51664077,
+     "sayfa": 4,
+     "sinif": "ertelenmiş gelirler"
+    }
+   ]
+  },
+  "ozkaynak": {
+   "toplam": 43098832938,
+   "satirlar": [
+    {
+     "ad": "Ödenmiş sermaye",
+     "tutar": 593290008,
+     "sayfa": 4
+    },
+    {
+     "ad": "Sermaye düzeltmesi farkları",
+     "tutar": 9959257418,
+     "sayfa": 4
+    },
+    {
+     "ad": "Tanımlanmış fayda yeniden ölçüm kayıpları",
+     "tutar": -2082203275,
+     "sayfa": 4
+    },
+    {
+     "ad": "Kardan ayrılan kısıtlanmış yedekler",
+     "tutar": 546543666,
+     "sayfa": 4
+    },
+    {
+     "ad": "birleşmelerin etkisi",
+     "tutar": 680227160,
+     "sayfa": 4
+    },
+    {
+     "ad": "Geçmiş yıllar karları",
+     "tutar": 33839025292,
+     "sayfa": 4
+    },
+    {
+     "ad": "Net dönem karı / (zararı)",
+     "tutar": -437307331,
+     "sayfa": 4
+    }
+   ]
+  }
  },
  "net_income_evidence": [],
  "expense_income_evidence": [

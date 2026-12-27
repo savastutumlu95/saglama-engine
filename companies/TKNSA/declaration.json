@@ -1,0 +1,74 @@
+{
+ "ticker": "TKNSA",
+ "period": "2026/6A",
+ "unit": "1.000 TL",
+ "source_url": "https://www.kap.org.tr/tr/kfif/4028e4a240f2ef470140f31ac6aa006f",
+ "faaliyet": {
+  "q1": "HAYIR",
+  "q2": "HAYIR",
+  "q3": "HAYIR",
+  "q4": "HAYIR"
+ },
+ "tables": {
+  "B": {
+   "rows": [
+    {
+     "label": "1) Rehber madde 3.2.2 kapsamına girecek şekilde, sağlığa zararlı tütün ürünlerinin perakende satışı ve sunumundan elde edilen gelirlerin toplamı",
+     "value": "0"
+    },
+    {
+     "label": "2) Rehber madde 3.2.3 kapsamına girecek şekilde, katılım finansı ilkelerine uygun faaliyet göstermeyen şirketlere sunulan iş ve hizmetlerden elde edilen gelirlerin toplamı",
+     "value": "0"
+    },
+    {
+     "label": "3) Rehber madde 3.2.4 kapsamına girecek şekilde, katılım finansı ilkelerine uygun faaliyet göstermeyen şirketlerden elde edilen kira gelirlerinin toplamı",
+     "value": "0"
+    },
+    {
+     "label": "4) Rehber madde 3.2.5 kapsamına girecek şekilde, reklam, marka, sponsorluk ve aracılık faaliyetlerinden elde edilen gelirlerin toplamı",
+     "value": "0"
+    }
+   ]
+  },
+  "E": {
+   "rows": [
+    {
+     "label": "1) Hasılat",
+     "value": "46.402.485"
+    },
+    {
+     "label": "2) Esas Faaliyetlerden Diğer Gelirler",
+     "value": "282.076"
+    },
+    {
+     "label": "3) Finansman Gelirleri",
+     "value": "54.364"
+    },
+    {
+     "label": "4) Yatırım Faaliyetlerinden Gelirler",
+     "value": "0"
+    },
+    {
+     "label": "5) Finans Sektörü Faaliyetleri Hasılatı",
+     "value": "0"
+    },
+    {
+     "label": "6) Özkaynak Yöntemiyle Değerlenen Yatırımların Karlarından Paylar",
+     "value": "0"
+    }
+   ]
+  },
+  "J": {
+   "rows": [
+    {
+     "label": "2) Katılım bankalarından alınmış krediler",
+     "value": "0"
+    },
+    {
+     "label": "3) Kira sertifikası, sukuk vb. faizsiz finansal araçlarda yapılmış ihraçlar",
+     "value": "0"
+    }
+   ]
+  }
+ }
+}
