@@ -24,7 +24,7 @@ Testler çalışır ve 16 gerçek şirketin oranları gözünüzün önünde yen
 
 Ölçüm bir fetva ya da yatırım tavsiyesi değildir. Borsa İstanbul ve TKBB ile bir bağım yok.
 
-Kodu yapay zekâ ajanlarıyla yazdım, çoğunu Claude Code ile. Ne yapacağına ben karar veririm, ben denetlerim, yazdığı sonuçtan ben sorumluyum.
+Ne yapacağına ben karar veririm, ben denetlerim, yazdığı sonuçtan ben sorumluyum.
 
 Lisans: [AGPL-3.0](LICENSE). Kapalı bir üründe kullanmak isterseniz savas@saglama.com adresine yazın.
 

@@ -87,7 +87,7 @@ This is the engine that has run on the site since 27 December 2026. Apart from c
 
 The commits before the release come from the private repository, with their dates, order and authors. A script kept only these files. I shortened most messages, because the originals also spoke of other work, and each commit names the private one it came from. [How that was done](docs/history.md).
 
-I built this with coding agents, mostly Claude Code, and the commits say so. I decide what it does, I review it, and I answer for what it prints.
+I decide what it does, I check it, and I answer for what it prints.
 
 ## What I would tidy
 
