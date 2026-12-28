@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1 (28 December 2026)
+
+**A correction: a sentence about a company was wrong.** Since 1.2.0, `liabilities/README.md` said that KIMMR prints two subtotals that its own breakdown contradicts, and two remarks in `lines.csv` named amounts for them. That is not true. On page 4 of its report nine heading lines stand without any amount, and there is nothing for the breakdown to contradict. The mistake was mine and not the company's. README and remarks now say what the page shows: these nine amounts are the sums of the lines below them.
+
+- No amount in the list changes, and no ratio and no answer of any company.
+- I then held every amount of the list against a picture of its page. KIMMR is the only company with such lines.
+- SELVA's printed total of the short-term liabilities stands on page 4 of its report. The list said page 8.
+
 ## 1.2.0 (27 December 2026)
 
 **An unknown liability line stops the statement.** Until now a line stopped it when its name was on a list of debt wordings and could not be placed. A name on no list passed as "something else", and eight names for a loan did. The rule is turned round: a line counts as "not debt" only when its name is on the list of captions that are not debt. The 16 tests that were expected to fail pass now as ordinary tests.

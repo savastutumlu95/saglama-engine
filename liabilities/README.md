@@ -32,5 +32,5 @@ This list is for checking. It holds the liability lines of one statement for eac
 **Three companies need a word.**
 
 - SELVA left a line out of its own table. The section is short by 423,599 thousand lira. Its cash flow statement on page 8 shows that this is deferred income.
-- KIMMR prints two subtotals that its own breakdown contradicts. The amounts here are those of the breakdown, and the remark says what is printed.
+- KIMMR prints no amount on some of its heading lines. Their amounts here are the sums of the lines below.
 - TTRAK prints a line that only says "short-term liabilities", with no note. It is undecided and counts in the upper end.

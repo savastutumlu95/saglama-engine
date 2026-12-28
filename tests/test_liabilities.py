@@ -27,8 +27,8 @@ KINDS = {
     "özkaynak yöntemiyle değerlenen yatırımlardan yükümlülükler": "liabilities from associates",
     "garanti ve teknik karşılıklar": "guarantees and insurance reserves",
 }
-# two companies whose own print does not add up (liabilities/README.md)
-SLIPS = {("SELVA", "line left out by the company"), ("KIMMR", "printed as 24938261"), ("KIMMR", "printed as 89254071")}
+# what is unusual in two companies' tables (liabilities/README.md)
+SLIPS = {("SELVA", "line left out by the company"), ("KIMMR", "no amount printed: sum of the lines below")}
 
 
 def test_every_company_has_one_statement_and_the_place_of_its_report():
@@ -61,6 +61,14 @@ def test_every_breakdown_gives_the_line_above_it():
         for line, amounts in parts.items():
             above = next(int(r["amount"]) for r in rows if r["line"] == line)
             assert bolumler.cozumle(amounts, above) is not None, (key, line)
+
+
+def test_a_heading_without_an_amount_is_the_exact_sum_of_the_lines_below():
+    headings = [r for r in ROWS if r["remark"] == "no amount printed: sum of the lines below"]
+    assert len(headings) == 9
+    for h in headings:
+        below = [int(r["amount"]) for r in SECTIONS[h["company"], h["period_end"], h["section"]] if r["part_of"] == h["line"]]
+        assert below and sum(below) == int(h["amount"]), h
 
 
 def test_every_line_is_placed_by_its_printed_name():

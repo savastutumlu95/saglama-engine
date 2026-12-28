@@ -3642,29 +3642,29 @@ KGYO,2026-09-30,TL,long-term,10,line,,,Ertelenmiş vergi yükümlülüğü,29003
 KGYO,2026-09-30,TL,long-term,11,total,,,Toplam Uzun Vadeli Yükümlülükler,6628895026,,,4,
 KIMMR,2026-09-30,TL,short-term,1,line,,,Kısa Vadeli Borçlanmalar,413027048,debt,,4,
 KIMMR,2026-09-30,TL,short-term,2,line,,,Uzun Vadeli Borçlanmaların Kısa Vadeli Kısımları,5553720,debt,,4,
-KIMMR,2026-09-30,TL,short-term,3,line,,,Kiralama İşlemlerinden Kaynaklanan Yükümlülükler,267188803,debt,,4,
+KIMMR,2026-09-30,TL,short-term,3,line,,,Kiralama İşlemlerinden Kaynaklanan Yükümlülükler,267188803,debt,,4,no amount printed: sum of the lines below
 KIMMR,2026-09-30,TL,short-term,4,breakdown,3,,İlişkili Olmayan Taraflardan Kiralama İşlemlerinden Borçlar,267188803,debt,,4,
-KIMMR,2026-09-30,TL,short-term,5,line,,,Ticari Borçlar,2772045248,other,trade payables,4,
+KIMMR,2026-09-30,TL,short-term,5,line,,,Ticari Borçlar,2772045248,other,trade payables,4,no amount printed: sum of the lines below
 KIMMR,2026-09-30,TL,short-term,6,breakdown,5,,İlişkili Taraflara Ticari Borçlar,3654234,other,trade payables,4,
 KIMMR,2026-09-30,TL,short-term,7,breakdown,5,,İlişkili Olmayan Taraflara Ticari Borçlar,2768391014,other,trade payables,4,
 KIMMR,2026-09-30,TL,short-term,8,line,,,Çalışanlara Sağlanan Faydalar Kapsamında Borçlar,153829746,other,payables to employees,4,
-KIMMR,2026-09-30,TL,short-term,9,line,,,Diğer Borçlar,16077210,debt,,4,
+KIMMR,2026-09-30,TL,short-term,9,line,,,Diğer Borçlar,16077210,debt,,4,no amount printed: sum of the lines below
 KIMMR,2026-09-30,TL,short-term,10,breakdown,9,,İlişkili Taraflara Diğer Borçlar,15394543,debt,,4,
 KIMMR,2026-09-30,TL,short-term,11,breakdown,9,,İlişkili Olmayan Taraflara Diğer Borçlar,682667,debt,,4,
-KIMMR,2026-09-30,TL,short-term,12,line,,,Ertelenmiş Gelirler,6606734,other,deferred income,4,
+KIMMR,2026-09-30,TL,short-term,12,line,,,Ertelenmiş Gelirler,6606734,other,deferred income,4,no amount printed: sum of the lines below
 KIMMR,2026-09-30,TL,short-term,13,breakdown,12,,İlişkili Olmayan Taraflardan Ertelenmiş Gelirler,6606734,other,deferred income,4,
 KIMMR,2026-09-30,TL,short-term,14,line,,,Dönem Karı Vergi Yükümlülüğü,40707307,other,taxes,4,
-KIMMR,2026-09-30,TL,short-term,15,line,,,Kısa Vadeli Karşılıklar,24463710,other,provisions,4,printed as 24938261
+KIMMR,2026-09-30,TL,short-term,15,line,,,Kısa Vadeli Karşılıklar,24463710,other,provisions,4,no amount printed: sum of the lines below
 KIMMR,2026-09-30,TL,short-term,16,breakdown,15,,Çalışanlara Sağlanan Faydalara İlişkin Kısa Vadeli Karşılıklar,24463710,other,provisions,4,
 KIMMR,2026-09-30,TL,short-term,17,line,,,Diğer Kısa Vadeli Yükümlülükler,33208544,other,other liabilities,4,
 KIMMR,2026-09-30,TL,short-term,18,total,,,Toplam Kısa Vadeli Yükümlülükler,3732708070,,,4,
-KIMMR,2026-09-30,TL,long-term,1,line,,,Kiralama İşlemlerinden Kaynaklanan Yükümlülükler,1807359846,debt,,4,
+KIMMR,2026-09-30,TL,long-term,1,line,,,Kiralama İşlemlerinden Kaynaklanan Yükümlülükler,1807359846,debt,,4,no amount printed: sum of the lines below
 KIMMR,2026-09-30,TL,long-term,2,breakdown,1,,İlişkili Olmayan Taraflardan Kiralama İşlemlerinden Borçlar,1807359846,debt,,4,
-KIMMR,2026-09-30,TL,long-term,3,line,,,Diğer Borçlar,454658,debt,,4,
+KIMMR,2026-09-30,TL,long-term,3,line,,,Diğer Borçlar,454658,debt,,4,no amount printed: sum of the lines below
 KIMMR,2026-09-30,TL,long-term,4,breakdown,3,,İlişkili Olmayan Taraflara Diğer Borçlar,454658,debt,,4,
-KIMMR,2026-09-30,TL,long-term,5,line,,,Ertelenmiş Gelirler (Sözleşme Yükümlülükleri Dışında Kalanlar),346219,other,deferred income,4,
+KIMMR,2026-09-30,TL,long-term,5,line,,,Ertelenmiş Gelirler (Sözleşme Yükümlülükleri Dışında Kalanlar),346219,other,deferred income,4,no amount printed: sum of the lines below
 KIMMR,2026-09-30,TL,long-term,6,breakdown,5,,İlişkili Olmayan Taraflardan Ertelenmiş Gelirler,346219,other,deferred income,4,
-KIMMR,2026-09-30,TL,long-term,7,line,,,Uzun Vadeli Karşılıklar,91272498,other,provisions,4,printed as 89254071
+KIMMR,2026-09-30,TL,long-term,7,line,,,Uzun Vadeli Karşılıklar,91272498,other,provisions,4,no amount printed: sum of the lines below
 KIMMR,2026-09-30,TL,long-term,8,breakdown,7,,Çalışanlara Sağlanan Faydalara İlişkin Uzun Vadeli Karşılıklar,81635078,other,provisions,4,
 KIMMR,2026-09-30,TL,long-term,9,breakdown,7,,Diğer Uzun Vadeli Karşılıklar,9637420,other,provisions,4,
 KIMMR,2026-09-30,TL,long-term,10,line,,,Ertelenmiş Vergi Yükümlülüğü,295150959,other,taxes,4,
@@ -5856,7 +5856,7 @@ SELVA,2026-09-30,bin TL,short-term,8,line,,,Çalışanlara sağlanan faydalara i
 SELVA,2026-09-30,bin TL,short-term,9,line,,,Diğer karşılıklar,6146,other,provisions,4,
 SELVA,2026-09-30,bin TL,short-term,10,line,,,Diğer kısa vadeli yükümlülükler,2707,other,other liabilities,4,
 SELVA,2026-09-30,bin TL,short-term,11,line,,,İlişkili taraflardan ertelenmiş gelirler,423599,other,deferred income,8,line left out by the company
-SELVA,2026-09-30,bin TL,short-term,12,total,,,Toplam Kısa Vadeli Yükümlülükler,1860813,,,8,
+SELVA,2026-09-30,bin TL,short-term,12,total,,,Toplam Kısa Vadeli Yükümlülükler,1860813,,,4,
 SELVA,2026-09-30,bin TL,long-term,1,line,,,Uzun vadeli borçlanmalar,96108,debt,,4,
 SELVA,2026-09-30,bin TL,long-term,2,line,,,Çalışanlara sağlanan faydalara ilişkin karşılıklar,29287,other,provisions,4,
 SELVA,2026-09-30,bin TL,long-term,3,line,,,Ertelenmiş vergi yükümlülüğü,589818,other,taxes,4,
