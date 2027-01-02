@@ -2,7 +2,7 @@
 
 [![checks](https://github.com/savastutumlu95/saglama-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/savastutumlu95/saglama-engine/actions/workflows/ci.yml)
 
-Is this company's stock acceptable under the rules of Islamic finance? In Turkey the published standard answers with three ratios: how much interest-bearing debt a company has, how much money it keeps in interest, and how much of its income comes from there. [saglama.com](https://www.saglama.com/en) works them out for 325 listed companies from their own financial statements, 232 of the 236 in Borsa Istanbul's participation index among them, and prints beside every figure the page or note it came from.
+Is this company's stock acceptable under the rules of Islamic finance? In Turkey the published standard answers with three ratios: how much interest-bearing debt a company has, how much money it keeps in interest, and how much of its income comes from there. [saglama.com](https://www.saglama.com/en) works them out for more than 320 listed companies from their own financial statements, 232 of the 236 in Borsa Istanbul's participation index among them, and prints beside every figure the page or note it came from.
 
 This is the code that does it. Clone it and run one command:
 
@@ -81,7 +81,7 @@ Where the program's reading rules miss an amount, an AI writes an instruction fo
 - **The companies' reports.** They belong to the companies and are to be read there: on the company's own site, or on KAP, the public disclosure platform. [`companies/`](companies) and [`liabilities/`](liabilities) hold single facts only, each with the page, and say where each report stands.
 - **The other 309 companies,** except for their liability lines, which are in [`liabilities/`](liabilities). These 16 were chosen to cover every kind of answer and the known mistakes. 14 of the statements come from the companies' own sites, and 2 from the report the company filed on KAP, the public disclosure platform (RNPOL and MARBL).
 
-This is the engine that has run on the site since 27 December 2026. Apart from comments, its 18 modules are the same as in production. That day both gave the same result, to the last word, for all 327 statements I had, and the figures printed for all 325 companies on the site. Later changes follow here as ordinary commits. The [changelog](CHANGELOG.md) says what each version can do that the one before could not.
+This is the engine as it went live on the site on 27 December 2026. Apart from comments, its 18 modules were the same as in production. That day both gave the same result, to the last word, for all 327 statements I had, and the figures printed for all 325 companies on the site. The site has had two releases since, on 28 December and 2 January, mostly about which amounts a note really proves. Those changes come here with the next version. The [changelog](CHANGELOG.md) says what each version can do that the one before could not.
 
 ## The history is real, and it is cut
 
